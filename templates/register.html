@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - Attendance System</title>
+    <title>Attendance System - Register</title>
     <style>
         * {
             margin: 0;
@@ -14,77 +14,71 @@
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
+            min-height: 100vh;
             padding: 20px;
         }
 
         .register-container {
             background: white;
-            padding: 40px;
             border-radius: 10px;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            padding: 40px;
             width: 100%;
             max-width: 400px;
         }
 
-        h1 {
+        .register-header {
             text-align: center;
-            color: #333;
             margin-bottom: 30px;
+        }
+
+        .register-header h1 {
+            color: #333;
             font-size: 28px;
+            margin-bottom: 10px;
         }
 
-        .error {
-            background-color: #fee;
-            color: #c33;
-            padding: 12px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-            border-left: 4px solid #c33;
-        }
-
-        .success {
-            background-color: #efe;
-            color: #3c3;
-            padding: 12px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-            border-left: 4px solid #3c3;
+        .register-header p {
+            color: #666;
+            font-size: 14px;
         }
 
         .form-group {
             margin-bottom: 20px;
         }
 
-        label {
+        .form-group label {
             display: block;
             margin-bottom: 8px;
-            color: #555;
+            color: #333;
             font-weight: 500;
+            font-size: 14px;
         }
 
-        input[type="text"],
-        input[type="email"],
-        input[type="password"] {
+        .form-group input {
             width: 100%;
             padding: 12px;
-            border: 2px solid #ddd;
+            border: 2px solid #e0e0e0;
             border-radius: 5px;
-            font-size: 16px;
+            font-size: 14px;
             transition: border-color 0.3s;
         }
 
-        input[type="text"]:focus,
-        input[type="email"]:focus,
-        input[type="password"]:focus {
+        .form-group input:focus {
             outline: none;
             border-color: #667eea;
         }
 
-        button {
+        .form-help {
+            font-size: 12px;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        .register-btn {
             width: 100%;
             padding: 12px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -97,18 +91,44 @@
             transition: transform 0.2s;
         }
 
-        button:hover {
+        .register-btn:hover {
             transform: translateY(-2px);
         }
 
-        button:active {
+        .register-btn:active {
             transform: translateY(0);
+        }
+
+        .error {
+            background-color: #fee;
+            color: #c33;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #c33;
+            font-size: 14px;
+        }
+
+        .success {
+            background-color: #efe;
+            color: #3c3;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3c3;
+            font-size: 14px;
         }
 
         .login-link {
             text-align: center;
             margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .login-link p {
             color: #666;
+            font-size: 14px;
         }
 
         .login-link a {
@@ -120,55 +140,52 @@
         .login-link a:hover {
             text-decoration: underline;
         }
-
-        .form-help {
-            font-size: 12px;
-            color: #999;
-            margin-top: 4px;
-        }
     </style>
 </head>
 <body>
     <div class="register-container">
-        <h1>Create Account</h1>
-        
+        <div class="register-header">
+            <h1>🎓 Create Account</h1>
+            <p>Join Attendance System</p>
+        </div>
+
         {% if error %}
-            <div class="error">{{ error }}</div>
+        <div class="error">{{ error }}</div>
         {% endif %}
-        
+
         {% if success %}
-            <div class="success">{{ success }}</div>
+        <div class="success">{{ success }}</div>
         {% endif %}
-        
-        <form method="post">
+
+        <form method="POST">
             <div class="form-group">
                 <label for="username">Username</label>
-                <input type="text" id="username" name="username" placeholder="Choose a username" required>
+                <input type="text" id="username" name="username" required autofocus>
                 <div class="form-help">Must be unique</div>
             </div>
-            
+
             <div class="form-group">
                 <label for="email">Email</label>
-                <input type="email" id="email" name="email" placeholder="Enter your email" required>
+                <input type="email" id="email" name="email" required>
                 <div class="form-help">Must be unique</div>
             </div>
-            
+
             <div class="form-group">
                 <label for="password">Password</label>
-                <input type="password" id="password" name="password" placeholder="Minimum 6 characters" required>
+                <input type="password" id="password" name="password" required>
                 <div class="form-help">At least 6 characters</div>
             </div>
-            
+
             <div class="form-group">
                 <label for="password_confirm">Confirm Password</label>
-                <input type="password" id="password_confirm" name="password_confirm" placeholder="Re-enter your password" required>
+                <input type="password" id="password_confirm" name="password_confirm" required>
             </div>
-            
-            <button type="submit">Register</button>
+
+            <button type="submit" class="register-btn">Create Account</button>
         </form>
-        
+
         <div class="login-link">
-            Already have an account? <a href="{{ url_for('login') }}">Login here</a>
+            <p>Already have an account? <a href="{{ url_for('login') }}">Login here</a></p>
         </div>
     </div>
 </body>
