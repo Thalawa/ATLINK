@@ -1,0 +1,16 @@
+@echo off
+echo Starting Attendance System...
+if not exist venv (
+    echo Creating virtual environment...
+    python -m venv venv
+)
+call .\venv\Scripts\activate
+echo Checking/Installing dependencies...
+pip install -r requirements.txt
+
+echo Applying database migrations...
+python scripts/add_manual_deduction_column.py
+python scripts/fix_db_settings.py
+echo Starting server...
+python app.py
+pause
