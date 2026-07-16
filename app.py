@@ -147,24 +147,26 @@ def get_statuses() -> Dict:
 def init_db():
     """Initialize database with default settings if they don't exist"""
     with app.app_context():
+        # Drop all tables and recreate (fresh start with new schema)
+        db.drop_all()
         db.create_all()
-        # Add default statuses if not exists
-        if not Settings.query.filter_by(key="statuses").first():
-            settings = Settings(key="statuses", value=json.dumps(STATUSES_CONFIG))
-            db.session.add(settings)
-            db.session.commit()
         
-        # Create default admin user if no users exist
-        if not User.query.first():
-            admin = User()
-            admin.username = "admin"
-            admin.email = "admin@attendance.local"
-            admin.set_password("admin")  # Change this password!
-            admin.role = "admin"
-            db.session.add(admin)
-            db.session.commit()
-            print("Default admin user created. Username: admin, Password: admin")
-            print("⚠️  CHANGE THE DEFAULT PASSWORD IMMEDIATELY!")
+        # Add default statuses
+        settings = Settings(key="statuses", value=json.dumps(STATUSES_CONFIG))
+        db.session.add(settings)
+        db.session.commit()
+        
+        # Create default admin user
+        admin = User()
+        admin.username = "admin"
+        admin.email = "admin@attendance.local"
+        admin.set_password("admin")  # Change this password!
+        admin.role = "admin"
+        db.session.add(admin)
+        db.session.commit()
+        print("✅ Database initialized successfully!")
+        print("Default admin user created. Username: admin, Password: admin")
+        print("⚠️  CHANGE THE DEFAULT PASSWORD IMMEDIATELY!")
 
 
 init_db()
