@@ -123,6 +123,15 @@
         .register-link a:hover {
             text-decoration: underline;
         }
+
+        .debug-info {
+            margin-top: 20px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 5px;
+            font-size: 12px;
+            color: #666;
+        }
     </style>
 </head>
 <body>
@@ -136,7 +145,7 @@
         <div class="error">{{ error }}</div>
         {% endif %}
 
-        <form method="POST">
+        <form method="POST" id="loginForm">
             <div class="form-group">
                 <label for="username">Username</label>
                 <input type="text" id="username" name="username" required autofocus>
@@ -153,6 +162,31 @@
         <div class="register-link">
             <p>Don't have an account? <a href="{{ url_for('register') }}">Register here</a></p>
         </div>
+
+        <!-- Debug info (remove in production) -->
+        <div class="debug-info">
+            <strong>Debug Info:</strong><br>
+            Current URL: <span id="currentUrl"></span><br>
+            Form action: <span id="formAction"></span><br>
+            Method: <span id="formMethod"></span>
+        </div>
     </div>
+
+    <script>
+        // Simple client-side debugging
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('currentUrl').textContent = window.location.href;
+            document.getElementById('formAction').textContent = document.getElementById('loginForm').action || 'Current page';
+            document.getElementById('formMethod').textContent = document.getElementById('loginForm').method.toUpperCase();
+
+            // Log form submission
+            document.getElementById('loginForm').addEventListener('submit', function(e) {
+                console.log('Form submitted:', {
+                    username: document.getElementById('username').value,
+                    password: document.getElementById('password').value ? '[hidden]' : ''
+                });
+            });
+        });
+    </script>
 </body>
 </html>

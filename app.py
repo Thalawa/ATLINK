@@ -164,9 +164,9 @@ def init_db():
         admin.role = "admin"
         db.session.add(admin)
         db.session.commit()
-        print("✅ Database initialized successfully!")
+        print("[OK] Database initialized successfully!")
         print("Default admin user created. Username: admin, Password: admin")
-        print("⚠️  CHANGE THE DEFAULT PASSWORD IMMEDIATELY!")
+        print("[WARNING] CHANGE THE DEFAULT PASSWORD IMMEDIATELY!")
 
 
 init_db()
