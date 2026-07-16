@@ -11,6 +11,7 @@ from io import BytesIO
 from typing import Dict, List, Tuple
 from threading import Timer
 import sys
+from functools import wraps
 
 # Helper functions for PyInstaller paths
 def resource_path(relative_path):
@@ -63,7 +64,7 @@ class User(UserMixin, db.Model):
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
-    is_admin = db.Column(db.Boolean, default=False)
+    role = db.Column(db.String(20), default="user")  # "admin" or "user"
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     def set_password(self, password):
@@ -73,6 +74,10 @@ class User(UserMixin, db.Model):
     def check_password(self, password):
         """Check if provided password matches hash"""
         return check_password_hash(self.password_hash, password)
+    
+    def is_admin(self):
+        """Check if user is admin"""
+        return self.role == "admin"
 
 
 class Settings(db.Model):
@@ -118,6 +123,16 @@ def load_user(user_id):
     return User.query.get(int(user_id))
 
 
+def admin_required(f):
+    """Decorator to require admin role"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not current_user.is_authenticated or not current_user.is_admin():
+            return jsonify({"error": "Admin access required"}), 403
+        return f(*args, **kwargs)
+    return decorated_function
+
+
 def get_statuses() -> Dict:
     """Retrieve current status configuration from database or return defaults"""
     settings = Settings.query.filter_by(key="statuses").first()
@@ -145,7 +160,7 @@ def init_db():
             admin.username = "admin"
             admin.email = "admin@attendance.local"
             admin.set_password("admin")  # Change this password!
-            admin.is_admin = True
+            admin.role = "admin"
             db.session.add(admin)
             db.session.commit()
             print("Default admin user created. Username: admin, Password: admin")
@@ -232,11 +247,12 @@ def register():
                 return jsonify({"error": error}), 400
             return render_template("register.html", error=error)
         
-        # Create new user
+        # Create new user with "user" role (read-only)
         user = User()
         user.username = username
         user.email = email
         user.set_password(password)
+        user.role = "user"  # Regular users are read-only
         db.session.add(user)
         db.session.commit()
         
@@ -260,7 +276,7 @@ def logout():
 @login_required
 def index():
     """Render main application page"""
-    return render_template("index.html")
+    return render_template("index.html", is_admin=current_user.is_admin())
 
 
 @app.route("/api/settings", methods=["GET", "POST"])
@@ -270,7 +286,7 @@ def settings():
     POST: Update status configurations (admin only)
     """
     if request.method == "POST":
-        if not current_user.is_admin:
+        if not current_user.is_admin():
             return jsonify({"error": "Admin access required"}), 403
         
         data = request.json
@@ -293,10 +309,14 @@ def settings():
 @app.route("/api/students", methods=["GET", "POST"])
 @login_required
 def students():
-    """GET: List all students
-    POST: Add a new student
+    """GET: List all students (all users)
+    POST: Add a new student (admin only)
     """
     if request.method == "POST":
+        # Only admins can add students
+        if not current_user.is_admin():
+            return jsonify({"error": "Admin access required"}), 403
+        
         data = request.json
         required_fields = ["rank", "name", "country", "group_name"]
         if not all(field in data for field in required_fields):
@@ -312,7 +332,7 @@ def students():
         db.session.commit()
         return jsonify({"id": student.id, "message": "Student added successfully"}), 201
 
-    # Fetch statistics for each student
+    # Fetch statistics for each student (all users can view)
     statuses_config = get_statuses()
     all_students = Student.query.all()
     results = []
@@ -339,8 +359,9 @@ def students():
 
 @app.route("/api/students/<int:id>", methods=["DELETE"])
 @login_required
+@admin_required
 def delete_student(id):
-    """Delete a student by ID"""
+    """Delete a student by ID (admin only)"""
     student = Student.query.get_or_404(id)
     db.session.delete(student)
     db.session.commit()
@@ -349,8 +370,9 @@ def delete_student(id):
 
 @app.route("/api/students/<int:id>/manual-deduction", methods=["PATCH"])
 @login_required
+@admin_required
 def update_manual_deduction(id):
-    """Update manual deduction for a student"""
+    """Update manual deduction for a student (admin only)"""
     student = Student.query.get_or_404(id)
     data = request.json
     
@@ -368,10 +390,14 @@ def update_manual_deduction(id):
 @app.route("/api/attendance", methods=["GET", "POST"])
 @login_required
 def attendance():
-    """GET: Retrieve attendance records (optionally filtered by date)
-    POST: Create or update an attendance record
+    """GET: Retrieve attendance records (all users)
+    POST: Create or update an attendance record (admin only)
     """
     if request.method == "POST":
+        # Only admins can modify attendance
+        if not current_user.is_admin():
+            return jsonify({"error": "Admin access required"}), 403
+        
         data = request.json
         required_fields = ["student_id", "date", "status"]
         if not all(field in data for field in required_fields):
@@ -398,6 +424,7 @@ def attendance():
         db.session.commit()
         return jsonify({"message": "Attendance recorded successfully"}), 201
 
+    # All users can read attendance
     date_str = request.args.get("date")
     if date_str:
         try:
@@ -424,7 +451,7 @@ def attendance():
 @app.route("/api/attendance/range")
 @login_required
 def attendance_range():
-    """Get attendance records within a date range"""
+    """Get attendance records within a date range (all users)"""
     try:
         start_date = datetime.strptime(request.args.get("start"), "%Y-%m-%d").date()
         end_date = datetime.strptime(request.args.get("end"), "%Y-%m-%d").date()
@@ -453,8 +480,9 @@ def attendance_range():
 
 @app.route("/api/import-excel", methods=["POST"])
 @login_required
+@admin_required
 def import_excel():
-    """Import student and attendance data from Excel file"""
+    """Import student and attendance data from Excel file (admin only)"""
     if "file" not in request.files:
         return jsonify({"error": "No file provided"}), 400
 
@@ -549,11 +577,9 @@ def import_excel():
 
 @app.route('/api/shutdown', methods=['POST'])
 @login_required
+@admin_required
 def shutdown():
     """Shutdown the Flask server and exit the process (admin only)."""
-    if not current_user.is_admin:
-        return jsonify({"error": "Admin access required"}), 403
-    
     print("Shutdown requested. Closing application...")
     # Delay exit slightly to allow response to reach client
     Timer(0.5, lambda: os._exit(0)).start()
@@ -563,7 +589,7 @@ def shutdown():
 @app.route("/api/export", methods=["POST"])
 @login_required
 def export_excel():
-    """Export attendance data to Excel format"""
+    """Export attendance data to Excel format (all users can export)"""
     try:
         data = request.json
         start_date = datetime.strptime(data["start_date"], "%Y-%m-%d").date()
