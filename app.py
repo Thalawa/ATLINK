@@ -1,5 +1,7 @@
-from flask import Flask, render_template, request, jsonify, send_file
+from flask import Flask, render_template, request, jsonify, send_file, redirect, url_for
 from flask_sqlalchemy import SQLAlchemy
+from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
+from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, timedelta, date
 import json
 import os
@@ -36,7 +38,13 @@ app = Flask(__name__,
 
 app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{os.path.join(instance_path, 'attendance.db')}"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "your-secret-key-change-this-in-production")
+
 db = SQLAlchemy(app)
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = "login"
+login_manager.login_message = "Please log in to access this page."
 
 # Attendance status configurations with display names, colors, and weights
 STATUSES_CONFIG = {
@@ -46,6 +54,25 @@ STATUSES_CONFIG = {
     "excused": {"ar": "عارضة", "en": "Excused", "color": "#f59e0b", "weight": 2.0},
     "late": {"ar": "تأخير", "en": "Late", "color": "#8b5cf6", "weight": 0.5},
 }
+
+
+class User(UserMixin, db.Model):
+    """Model for user authentication"""
+    
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    is_admin = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def set_password(self, password):
+        """Hash and set password"""
+        self.password_hash = generate_password_hash(password)
+    
+    def check_password(self, password):
+        """Check if provided password matches hash"""
+        return check_password_hash(self.password_hash, password)
 
 
 class Settings(db.Model):
@@ -85,6 +112,12 @@ class Attendance(db.Model):
     )
 
 
+@login_manager.user_loader
+def load_user(user_id):
+    """Load user by ID for Flask-Login"""
+    return User.query.get(int(user_id))
+
+
 def get_statuses() -> Dict:
     """Retrieve current status configuration from database or return defaults"""
     settings = Settings.query.filter_by(key="statuses").first()
@@ -105,23 +138,141 @@ def init_db():
             settings = Settings(key="statuses", value=json.dumps(STATUSES_CONFIG))
             db.session.add(settings)
             db.session.commit()
+        
+        # Create default admin user if no users exist
+        if not User.query.first():
+            admin = User()
+            admin.username = "admin"
+            admin.email = "admin@attendance.local"
+            admin.set_password("admin")  # Change this password!
+            admin.is_admin = True
+            db.session.add(admin)
+            db.session.commit()
+            print("Default admin user created. Username: admin, Password: admin")
+            print("⚠️  CHANGE THE DEFAULT PASSWORD IMMEDIATELY!")
 
 
 init_db()
 
 
+# Authentication Routes
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    """Handle user login"""
+    if current_user.is_authenticated:
+        return redirect(url_for("index"))
+    
+    if request.method == "POST":
+        data = request.form if request.form else request.json
+        username = data.get("username")
+        password = data.get("password")
+        
+        if not username or not password:
+            error = "Username and password required"
+            if request.json:
+                return jsonify({"error": error}), 400
+            return render_template("login.html", error=error)
+        
+        user = User.query.filter_by(username=username).first()
+        
+        if user and user.check_password(password):
+            login_user(user)
+            next_page = request.args.get("next")
+            return redirect(next_page) if next_page else redirect(url_for("index"))
+        else:
+            error = "Invalid username or password"
+            if request.json:
+                return jsonify({"error": error}), 401
+            return render_template("login.html", error=error)
+    
+    return render_template("login.html")
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    """Handle user registration"""
+    if current_user.is_authenticated:
+        return redirect(url_for("index"))
+    
+    if request.method == "POST":
+        data = request.form if request.form else request.json
+        username = data.get("username")
+        email = data.get("email")
+        password = data.get("password")
+        password_confirm = data.get("password_confirm")
+        
+        # Validation
+        if not all([username, email, password, password_confirm]):
+            error = "All fields are required"
+            if request.json:
+                return jsonify({"error": error}), 400
+            return render_template("register.html", error=error)
+        
+        if len(password) < 6:
+            error = "Password must be at least 6 characters"
+            if request.json:
+                return jsonify({"error": error}), 400
+            return render_template("register.html", error=error)
+        
+        if password != password_confirm:
+            error = "Passwords do not match"
+            if request.json:
+                return jsonify({"error": error}), 400
+            return render_template("register.html", error=error)
+        
+        if User.query.filter_by(username=username).first():
+            error = "Username already exists"
+            if request.json:
+                return jsonify({"error": error}), 400
+            return render_template("register.html", error=error)
+        
+        if User.query.filter_by(email=email).first():
+            error = "Email already exists"
+            if request.json:
+                return jsonify({"error": error}), 400
+            return render_template("register.html", error=error)
+        
+        # Create new user
+        user = User()
+        user.username = username
+        user.email = email
+        user.set_password(password)
+        db.session.add(user)
+        db.session.commit()
+        
+        message = "Account created successfully! Please log in."
+        if request.json:
+            return jsonify({"message": message}), 201
+        return render_template("register.html", success=message)
+    
+    return render_template("register.html")
+
+
+@app.route("/logout")
+@login_required
+def logout():
+    """Handle user logout"""
+    logout_user()
+    return redirect(url_for("login"))
+
+
 @app.route("/")
+@login_required
 def index():
     """Render main application page"""
     return render_template("index.html")
 
 
 @app.route("/api/settings", methods=["GET", "POST"])
+@login_required
 def settings():
     """GET: Return current status configurations
-    POST: Update status configurations
+    POST: Update status configurations (admin only)
     """
     if request.method == "POST":
+        if not current_user.is_admin:
+            return jsonify({"error": "Admin access required"}), 403
+        
         data = request.json
         if "statuses" not in data:
             return jsonify({"error": "Missing statuses field"}), 400
@@ -140,6 +291,7 @@ def settings():
 
 
 @app.route("/api/students", methods=["GET", "POST"])
+@login_required
 def students():
     """GET: List all students
     POST: Add a new student
@@ -186,6 +338,7 @@ def students():
 
 
 @app.route("/api/students/<int:id>", methods=["DELETE"])
+@login_required
 def delete_student(id):
     """Delete a student by ID"""
     student = Student.query.get_or_404(id)
@@ -195,6 +348,7 @@ def delete_student(id):
 
 
 @app.route("/api/students/<int:id>/manual-deduction", methods=["PATCH"])
+@login_required
 def update_manual_deduction(id):
     """Update manual deduction for a student"""
     student = Student.query.get_or_404(id)
@@ -212,6 +366,7 @@ def update_manual_deduction(id):
 
 
 @app.route("/api/attendance", methods=["GET", "POST"])
+@login_required
 def attendance():
     """GET: Retrieve attendance records (optionally filtered by date)
     POST: Create or update an attendance record
@@ -267,6 +422,7 @@ def attendance():
 
 
 @app.route("/api/attendance/range")
+@login_required
 def attendance_range():
     """Get attendance records within a date range"""
     try:
@@ -296,6 +452,7 @@ def attendance_range():
 
 
 @app.route("/api/import-excel", methods=["POST"])
+@login_required
 def import_excel():
     """Import student and attendance data from Excel file"""
     if "file" not in request.files:
@@ -391,14 +548,20 @@ def import_excel():
 
 
 @app.route('/api/shutdown', methods=['POST'])
+@login_required
 def shutdown():
-    """Shutdown the Flask server and exit the process."""
+    """Shutdown the Flask server and exit the process (admin only)."""
+    if not current_user.is_admin:
+        return jsonify({"error": "Admin access required"}), 403
+    
     print("Shutdown requested. Closing application...")
     # Delay exit slightly to allow response to reach client
     Timer(0.5, lambda: os._exit(0)).start()
     return jsonify({"message": "Server shutting down..."})
 
+
 @app.route("/api/export", methods=["POST"])
+@login_required
 def export_excel():
     """Export attendance data to Excel format"""
     try:
