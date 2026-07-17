@@ -208,60 +208,70 @@ def login():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     """Handle user registration"""
+    # Allow registration only if not already authenticated
     if current_user.is_authenticated:
         return redirect(url_for("index"))
     
     if request.method == "POST":
-        data = request.form if request.form else request.json
+        if request.is_json:
+            data = request.get_json()
+        else:
+            data = request.form.to_dict()
+        
         username = data.get("username")
         email = data.get("email")
         password = data.get("password")
         password_confirm = data.get("password_confirm")
         
-        # Validation
         if not all([username, email, password, password_confirm]):
             error = "All fields are required"
-            if request.json:
+            if request.is_json:
                 return jsonify({"error": error}), 400
             return render_template("register.html", error=error)
         
         if len(password) < 6:
             error = "Password must be at least 6 characters"
-            if request.json:
+            if request.is_json:
                 return jsonify({"error": error}), 400
             return render_template("register.html", error=error)
         
         if password != password_confirm:
             error = "Passwords do not match"
-            if request.json:
+            if request.is_json:
                 return jsonify({"error": error}), 400
             return render_template("register.html", error=error)
         
         if User.query.filter_by(username=username).first():
             error = "Username already exists"
-            if request.json:
+            if request.is_json:
                 return jsonify({"error": error}), 400
             return render_template("register.html", error=error)
         
         if User.query.filter_by(email=email).first():
             error = "Email already exists"
-            if request.json:
+            if request.is_json:
                 return jsonify({"error": error}), 400
             return render_template("register.html", error=error)
         
-        # Create new user with "user" role (read-only)
-        user = User()
-        user.username = username
-        user.email = email
-        user.set_password(password)
-        user.role = "user"  # Regular users are read-only
-        db.session.add(user)
-        db.session.commit()
-        
-        message = "Account created successfully! Please log in."
-        if request.json:
-            return jsonify({"message": message}), 201
-        return render_template("register.html", success=message)
+        try:
+            user = User()
+            user.username = username
+            user.email = email
+            user.set_password(password)
+            user.role = "user"
+            db.session.add(user)
+            db.session.commit()
+            
+            message = "Account created successfully! Please log in."
+            if request.is_json:
+                return jsonify({"message": message}), 201
+            return render_template("register.html", success=message)
+        except Exception as e:
+            db.session.rollback()
+            error = f"Registration failed: {str(e)}"
+            if request.is_json:
+                return jsonify({"error": error}), 500
+            return render_template("register.html", error=error)
     
     return render_template("register.html")
 
