@@ -176,9 +176,6 @@ init_db()
 @app.route("/login", methods=["GET", "POST"])
 def login():
     """Handle user login"""
-    if current_user.is_authenticated:
-        return redirect(url_for("index"))
-    
     if request.method == "POST":
         data = request.form if request.form else request.json
         username = data.get("username")
@@ -195,7 +192,7 @@ def login():
         if user and user.check_password(password):
             login_user(user)
             next_page = request.args.get("next")
-            return redirect(next_page) if next_page else redirect(url_for("index"))
+            return redirect(next_page) if next_page else redirect(url_for("dashboard"))
         else:
             error = "Invalid username or password"
             if request.json:
@@ -207,11 +204,7 @@ def login():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
-    """Handle user registration"""
-    # Allow registration only if not already authenticated
-    if current_user.is_authenticated:
-        return redirect(url_for("index"))
-    
+    """Handle user registration - allows all users including admins to create new accounts"""
     if request.method == "POST":
         if request.is_json:
             data = request.get_json()
@@ -285,9 +278,15 @@ def logout():
 
 
 @app.route("/")
-@login_required
 def index():
-    """Render main application page"""
+    """Always redirect to login page"""
+    return redirect(url_for("login"))
+
+
+@app.route("/dashboard")
+@login_required
+def dashboard():
+    """Render main application page (authenticated users only)"""
     return render_template("index.html", is_admin=current_user.is_admin())
 
 
@@ -334,11 +333,15 @@ def students():
         if not all(field in data for field in required_fields):
             return jsonify({"error": "Missing required fields"}), 400
 
+        group_name = str(data["group_name"]).strip()
+        if not group_name:
+            return jsonify({"error": "Group name is required"}), 400
+
         student = Student(
             rank=data["rank"],
             name=data["name"],
             country=data["country"],
-            group_name=data["group_name"],
+            group_name=group_name,
         )
         db.session.add(student)
         db.session.commit()
@@ -378,6 +381,23 @@ def delete_student(id):
     db.session.delete(student)
     db.session.commit()
     return jsonify({"message": "Student deleted successfully"})
+
+
+@app.route("/api/students/clear-all", methods=["POST"])
+@login_required
+@admin_required
+def clear_all_students():
+    """Delete all students and their attendance records (admin only)"""
+    try:
+        # Delete all attendance records first (due to foreign key constraint)
+        Attendance.query.delete()
+        # Delete all students
+        Student.query.delete()
+        db.session.commit()
+        return jsonify({"message": "All students and attendance records have been deleted successfully"})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": f"Failed to clear students: {str(e)}"}), 500
 
 
 @app.route("/api/students/<int:id>/manual-deduction", methods=["PATCH"])
@@ -503,8 +523,15 @@ def import_excel():
         return jsonify({"error": "No file selected"}), 400
 
     try:
+        file.seek(0)  # Reset file pointer
         wb = load_workbook(file)
-        ws = wb.active
+        
+        # Get sheet name from form data, use active sheet if not specified
+        sheet_name = request.form.get('sheet') if request.form else None
+        if sheet_name and sheet_name in wb.sheetnames:
+            ws = wb[sheet_name]
+        else:
+            ws = wb.active
 
         students_added = 0
         attendance_added = 0
@@ -518,60 +545,131 @@ def import_excel():
             "تأخير": "late",
         }
 
+        # Read header row to identify column positions
+        # Try multiple rows for headers (some files have blank rows at top)
+        headers = None
+        header_row_idx = None
+        for try_row in [1, 2, 3, 4, 5]:
+            temp_headers = [cell.value for cell in ws[try_row]]
+            if any(temp_headers):  # Found non-empty row
+                headers = temp_headers
+                header_row_idx = try_row
+                break
+        
+        if not headers:
+            return jsonify({"error": "Could not find header row in Excel file"}), 400
+        
+        # Find column indices by header name
+        rank_col = None
+        name_col = None
+        country_col = None
+        group_col = None
+        date_columns = []
+        
+        for idx, header in enumerate(headers):
+            if header is None:
+                continue
+            header_str = str(header).strip()
+            # More flexible matching for Arabic headers - remove slashes and extra spaces
+            header_clean = header_str.replace("/", " ").replace("\\", " ").replace("-", " ")
+            # Normalize multiple spaces to single space
+            header_clean = " ".join(header_clean.split())
+            
+            if "رتبة" in header_clean or "Rank" in header_clean:
+                rank_col = idx
+            elif "اسم" in header_clean or "Name" in header_clean:
+                name_col = idx
+            elif "دولة" in header_clean or "سلاح" in header_clean or "Country" in header_clean:
+                country_col = idx
+            elif "جماعة" in header_clean or "Group" in header_clean:
+                group_col = idx
+            else:
+                # Try to parse as date header
+                try:
+                    if "\n" in header_str:
+                        date_part = header_str.split("\n")[1]
+                        date_obj = datetime.strptime(date_part, "%d/%m")
+                        date_columns.append((idx, date_obj))
+                except (ValueError, IndexError):
+                    pass
+        
+        # Fallback: if headers not found by name, try positional mapping (common in exported files)
+        if rank_col is None or name_col is None or group_col is None:
+            # Try to use first 4 columns as fallback
+            if len(headers) >= 4:
+                if rank_col is None:
+                    rank_col = 0
+                if name_col is None:
+                    name_col = 1
+                if country_col is None:
+                    country_col = 2
+                if group_col is None:
+                    group_col = 3
+        
+        # Validate required columns found
+        if rank_col is None or name_col is None or group_col is None:
+            found_headers = [str(h) for h in headers if h is not None]
+            return jsonify({
+                "error": f"Could not find required columns (Rank, Name, Group). Found headers: {', '.join(found_headers[:10])}. Please ensure your Excel file has columns for Rank, Name, and Group."
+            }), 400
+
         # Batch operations for efficiency
         new_students = []
         new_attendances = []
 
-        for row_idx in range(6, ws.max_row + 1):  # Start from row 6
+        for row_idx in range(2, ws.max_row + 1):  # Start from row 2 (after header row)
             row_data = [cell.value for cell in ws[row_idx]]
-
-            # Skip empty rows
-            if not row_data or (not row_data[1] and not row_data[2]):
+            
+            # Skip if row is empty or missing name
+            if not row_data or not row_data[name_col]:
                 continue
-
-            # Check if student already exists (by name and group to be safe)
+            
+            # Extract student data
+            rank = str(row_data[rank_col] or "").strip()
+            name = str(row_data[name_col] or "").strip()
+            country = str(row_data[country_col] or "").strip() if country_col is not None and len(row_data) > country_col else ""
+            group_name = str(row_data[group_col] or "").strip()
+            
+            # Skip if no name
+            if not name:
+                continue
+            
+            # Check if student already exists (by name and group)
             student = Student.query.filter_by(
-                name=row_data[2] or "", 
-                group_name=row_data[4] or ""
+                name=name,
+                group_name=group_name
             ).first()
 
             if not student:
                 student = Student(
-                    rank=row_data[1] or "",
-                    name=row_data[2] or "",
-                    country=row_data[3] or "",
-                    group_name=row_data[4] or "",
+                    rank=rank,
+                    name=name,
+                    country=country,
+                    group_name=group_name,
                 )
                 db.session.add(student)
                 db.session.flush()  # Get student ID
                 students_added += 1
-            else:
-                # Update existing student details if they changed
-                student.rank = row_data[1] or student.rank
-                student.country = row_data[3] or student.country
-
-            # Process attendance columns starting from column F (index 5)
-            # Look for date headers in row 5 (0-indexed row 4)
-            for col_idx in range(5, min(ws.max_column, 100)):  # Limit to 100 columns
-                cell_val = row_data[col_idx] if col_idx < len(row_data) else None
+            
+            # Process attendance for each date column
+            for col_idx, att_date in date_columns:
+                if col_idx >= len(row_data):
+                    continue
+                    
+                cell_val = row_data[col_idx]
                 if not cell_val:
                     continue
 
                 status_key = str(cell_val).strip()
                 if status_key in STATUS_MAP:
-                    # Get date from row 5 (index 4)
-                    date_cell = ws.cell(row=5, column=col_idx + 1)
-                    if date_cell.value and isinstance(date_cell.value, datetime):
-                        att_date = date_cell.value.date()
-
-                        attendance = Attendance(
-                            student_id=student.id,
-                            date=att_date,
-                            status=STATUS_MAP[status_key],
-                        )
-                        new_attendances.append(attendance)
-                        db.session.add(attendance)
-                        attendance_added += 1
+                    attendance = Attendance(
+                        student_id=student.id,
+                        date=att_date,
+                        status=STATUS_MAP[status_key],
+                    )
+                    new_attendances.append(attendance)
+                    db.session.add(attendance)
+                    attendance_added += 1
 
         # Commit all changes in one transaction
         db.session.commit()
