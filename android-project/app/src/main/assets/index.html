@@ -818,6 +818,22 @@
             'late':    { ar: 'تأخير', color: '#8b5cf6', weight: 0.5 }
         };
 
+        const COUNTRY_WHITELIST = [
+            'السعودية','الإمارات','الأردن','الكويت','قطر','البحرين','عمان','اليمن',
+            'العراق','سوريا','لبنان','ليبيا','تونس','الجزائر','المغرب','السودان',
+            'الصومال','فلسطين','تنزانيا','أريتريا','جيبوتي','موريتانيا','جزر القمر',
+            'مالي','النيجر','تشاد','السنغال','غامبيا','غينيا','سيراليون','ليبيريا',
+            'غانا','نيجيريا','الكاميرون','أوغندا','كينيا','رواندا','بوروندي','زامبيا',
+            'زيمبابوي','موزمبيق','مدغشقر','ملاوي','بوتسوانا','ناميبيا','أنغولا',
+            'أستراليا','كندا','أمريكا','بريطانيا','فرنسا','ألمانيا','إيطاليا',
+            'إسبانيا','البرتغال','هولندا','بلجيكا','السويد','النرويج','الدنمارك',
+            'فنلندا','سويسرا','النمسا','اليونان','تركيا','إيران','باكستان','أفغانستان',
+            'الهند','بنجلاديش','سريلانكا','نيبال','ميانمار','تايلاند','ماليزيا',
+            'إندونيسيا','الفلبين','فييتنام','كمبوديا','لاوس','سنغافورة','كوريا',
+            'اليابان','الصين','منغوليا','روسيا','أوكرانيا','بولندا','التشيك',
+            'رومانيا','بلغاريا','صربيا','كرواتيا','سلوفينيا','أيسلندا','أيرلندا'
+        ];
+
         let customStatuses = {};
         let students = [];
         let attendanceData = {};
@@ -882,11 +898,24 @@
                     for: { total: 0, present: 0 }
                 };
 
+                function isForeigner(country) {
+                    if (!country || country.trim() === '') return false;
+                    const normalized = country.toLowerCase().trim();
+                    const words = normalized.split(/[\s\/\-\,\(\)\.\:]+/);
+                    return COUNTRY_WHITELIST.some(c => {
+                        const cLower = c.toLowerCase();
+                        if (cLower.includes(' ')) {
+                            return normalized.includes(cLower);
+                        }
+                        return words.includes(cLower);
+                    });
+                }
+
                 students.forEach((student, idx) => {
                     const status = dayAttendance[student.id] || 'present';
                     counts[status]++;
                     
-                    const isEgyptian = (!student.country || student.country === 'مصر' || student.country === 'المصرية');
+                    const isEgyptian = !isForeigner(student.country);
                     const cat = isEgyptian ? 'egy' : 'for';
                     stats[cat].total++;
                     

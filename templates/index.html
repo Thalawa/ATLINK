@@ -940,7 +940,14 @@
                 function isForeigner(country) {
                     if (!country || country.trim() === '') return false;
                     const normalized = country.toLowerCase().trim();
-                    return COUNTRY_WHITELIST.some(c => normalized.includes(c.toLowerCase()));
+                    const words = normalized.split(/[\s\/\-\,\(\)\.\:]+/);
+                    return COUNTRY_WHITELIST.some(c => {
+                        const cLower = c.toLowerCase();
+                        if (cLower.includes(' ')) {
+                            return normalized.includes(cLower);
+                        }
+                        return words.includes(cLower);
+                    });
                 }
 
                 students.forEach((student, idx) => {
