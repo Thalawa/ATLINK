@@ -383,6 +383,7 @@
             <div class="flex justify-between items-center mb-4 border-b pb-4 no-print">
                 <h3 class="text-2xl font-bold text-gray-800">التقرير اليومي للمخالفات</h3>
                 <div class="flex gap-3">
+                    <button onclick="toggleReportDesignPanel()" class="btn bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"><i class="fas fa-cog"></i> تخصيص التقرير</button>
                     <button onclick="printDailyReport()" class="btn btn-blue"><i class="fas fa-print"></i> طباعة التقرير</button>
                     <button onclick="hideDailyReportModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-2xl"></i></button>
                 </div>
@@ -392,12 +393,43 @@
                 <input type="date" id="dailyReportDate" class="date-input w-full md:w-64" onchange="loadDailyReport()">
             </div>
 
+            <!-- Report Customization / Design Panel -->
+            <div id="reportDesignPanel" class="hidden no-print bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 transition-all duration-300">
+                <h4 class="font-bold text-lg mb-3 text-gray-800 border-b pb-2">تخصيص ترويسة وتوقيع التقرير</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">السطر الأول في الترويسة (الأيمن)</label>
+                        <input type="text" id="inputHeaderLine1" class="w-full p-2 border rounded text-sm" placeholder="الأكاديمية العسكرية للدراسات العليا والإستراتيجية">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">السطر الثاني في الترويسة (الأيمن)</label>
+                        <input type="text" id="inputHeaderLine2" class="w-full p-2 border rounded text-sm" placeholder="كلية الحرب العليا">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-gray-600 mb-1">عنوان التقرير الرئيسي</label>
+                        <input type="text" id="inputReportTitle" class="w-full p-2 border rounded text-sm" placeholder="يومية تمام الدارسين للدورة (٤٩) حرب عليا">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">اسم صاحب التوقيع</label>
+                        <input type="text" id="inputSignatureName" class="w-full p-2 border rounded text-sm" placeholder="لواء أح / أسامة مصطفى على">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">منصب صاحب التوقيع</label>
+                        <input type="text" id="inputSignatureTitle" class="w-full p-2 border rounded text-sm" placeholder="مدير كلية الحرب العليا">
+                    </div>
+                </div>
+                <div class="mt-4 flex gap-2 justify-end">
+                    <button onclick="saveReportDesign()" class="btn btn-blue text-xs py-2 px-4">حفظ التغييرات</button>
+                    <button onclick="resetReportDesign()" class="btn bg-gray-200 text-gray-700 hover:bg-gray-300 text-xs py-2 px-4">إعادة تعيين الافتراضي</button>
+                </div>
+            </div>
+
             <!-- Official Military Academy Print Header -->
             <div id="printHeader" class="hidden print-block w-full mb-6">
                 <div class="flex justify-between items-start mb-6">
                     <div class="text-right">
-                        <div class="font-bold border-b border-gray-400 pb-1 mb-1">الأكاديمية العسكرية للدراسات العليا والإستراتيجية</div>
-                        <div class="font-bold border-b border-gray-400 pb-1 mb-1">كلية الحرب العليا</div>
+                        <div id="printHeaderLine1" class="font-bold border-b border-gray-400 pb-1 mb-1">الأكاديمية العسكرية للدراسات العليا والإستراتيجية</div>
+                        <div id="printHeaderLine2" class="font-bold border-b border-gray-400 pb-1 mb-1">كلية الحرب العليا</div>
                     </div>
                     <div class="text-left text-sm font-bold">
                         <div>التاريــخ : <span id="printDateDisplay"></span></div>
@@ -405,7 +437,7 @@
                 </div>
                 
                 <div class="text-center py-4 border-y-2 border-black my-6">
-                    <h1 class="text-2xl font-black mb-1">يومية تمام الدارسين للدورة (٤٩) حرب عليا</h1>
+                    <h1 id="printTitle" class="text-2xl font-black mb-1">يومية تمام الدارسين للدورة (٤٩) حرب عليا</h1>
                     <h2 class="text-xl font-bold" id="printFullDateTitle"></h2>
                 </div>
             </div>
@@ -473,8 +505,8 @@
             <div id="printFooter" class="hidden print-block mt-16 text-left pl-32">
                 <div class="inline-block text-center font-bold">
                     <div>التوقيع /</div>
-                    <div class="mt-10">لواء أح / أسامة مصطفى على</div>
-                    <div class="text-sm">مدير كلية الحرب العليا</div>
+                    <div id="printSignatureName" class="mt-10">لواء أح / أسامة مصطفى على</div>
+                    <div id="printSignatureTitle" class="text-sm">مدير كلية الحرب العليا</div>
                 </div>
             </div>
         </div>
@@ -978,6 +1010,84 @@
             return { ...DEFAULT_STATUS_OPTIONS, ...customStatuses };
         }
 
+        // Report Customization Functions
+        const DEFAULT_REPORT_DESIGN = {
+            headerLine1: "الأكاديمية العسكرية للدراسات العليا والإستراتيجية",
+            headerLine2: "كلية الحرب العليا",
+            reportTitle: "يومية تمام الدارسين للدورة (٤٩) حرب عليا",
+            signatureName: "لواء أح / أسامة مصطفى على",
+            signatureTitle: "مدير كلية الحرب العليا"
+        };
+
+        function loadReportDesign() {
+            let design = localStorage.getItem('report_design_config');
+            if (design) {
+                try {
+                    design = JSON.parse(design);
+                } catch (e) {
+                    design = DEFAULT_REPORT_DESIGN;
+                }
+            } else {
+                design = DEFAULT_REPORT_DESIGN;
+            }
+            
+            // Apply to print header and footer elements
+            const elHeader1 = document.getElementById('printHeaderLine1');
+            const elHeader2 = document.getElementById('printHeaderLine2');
+            const elTitle = document.getElementById('printTitle');
+            const elSigName = document.getElementById('printSignatureName');
+            const elSigTitle = document.getElementById('printSignatureTitle');
+
+            if (elHeader1) elHeader1.textContent = design.headerLine1 || DEFAULT_REPORT_DESIGN.headerLine1;
+            if (elHeader2) elHeader2.textContent = design.headerLine2 || DEFAULT_REPORT_DESIGN.headerLine2;
+            if (elTitle) elTitle.textContent = design.reportTitle || DEFAULT_REPORT_DESIGN.reportTitle;
+            if (elSigName) elSigName.textContent = design.signatureName || DEFAULT_REPORT_DESIGN.signatureName;
+            if (elSigTitle) elSigTitle.textContent = design.signatureTitle || DEFAULT_REPORT_DESIGN.signatureTitle;
+
+            // Apply to form inputs if they exist
+            const inHeader1 = document.getElementById('inputHeaderLine1');
+            const inHeader2 = document.getElementById('inputHeaderLine2');
+            const inTitle = document.getElementById('inputReportTitle');
+            const inSigName = document.getElementById('inputSignatureName');
+            const inSigTitle = document.getElementById('inputSignatureTitle');
+
+            if (inHeader1) inHeader1.value = design.headerLine1 || DEFAULT_REPORT_DESIGN.headerLine1;
+            if (inHeader2) inHeader2.value = design.headerLine2 || DEFAULT_REPORT_DESIGN.headerLine2;
+            if (inTitle) inTitle.value = design.reportTitle || DEFAULT_REPORT_DESIGN.reportTitle;
+            if (inSigName) inSigName.value = design.signatureName || DEFAULT_REPORT_DESIGN.signatureName;
+            if (inSigTitle) inSigTitle.value = design.signatureTitle || DEFAULT_REPORT_DESIGN.signatureTitle;
+        }
+
+        function toggleReportDesignPanel() {
+            const panel = document.getElementById('reportDesignPanel');
+            if (panel) {
+                panel.classList.toggle('hidden');
+            }
+        }
+
+        function saveReportDesign() {
+            const design = {
+                headerLine1: document.getElementById('inputHeaderLine1').value.trim(),
+                headerLine2: document.getElementById('inputHeaderLine2').value.trim(),
+                reportTitle: document.getElementById('inputReportTitle').value.trim(),
+                signatureName: document.getElementById('inputSignatureName').value.trim(),
+                signatureTitle: document.getElementById('inputSignatureTitle').value.trim()
+            };
+            
+            localStorage.setItem('report_design_config', JSON.stringify(design));
+            loadReportDesign();
+            toggleReportDesignPanel();
+        }
+
+        function resetReportDesign() {
+            if (confirm("هل أنت متأكد من إعادة تعيين تصميم التقرير إلى القيم الافتراضية؟")) {
+                localStorage.removeItem('report_design_config');
+                loadReportDesign();
+                const panel = document.getElementById('reportDesignPanel');
+                if (panel) panel.classList.add('hidden');
+            }
+        }
+
         async function init() {
             try {
                 const res = await fetch('/api/settings');
@@ -992,6 +1102,7 @@
             }
             
             updateStatusClasses();
+            loadReportDesign();
             await loadAttendance();
         }
 

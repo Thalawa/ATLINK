@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,6 +16,7 @@
             font-display: swap;
             src: url('static/fonts/cairo-400.ttf') format('truetype');
         }
+
         @font-face {
             font-family: 'Cairo';
             font-style: normal;
@@ -22,6 +24,7 @@
             font-display: swap;
             src: url('static/fonts/cairo-600.ttf') format('truetype');
         }
+
         @font-face {
             font-family: 'Cairo';
             font-style: normal;
@@ -29,6 +32,7 @@
             font-display: swap;
             src: url('static/fonts/cairo-700.ttf') format('truetype');
         }
+
         @font-face {
             font-family: 'Cairo';
             font-style: normal;
@@ -36,16 +40,16 @@
             font-display: swap;
             src: url('static/fonts/cairo-800.ttf') format('truetype');
         }
-        
+
         :root {
             --primary-bg: #f4f5f7;
             --text-main: #1f2937;
             --navy-header: #1e3a8a;
             --navy-light: #2563eb;
         }
-        
-        body { 
-            font-family: 'Cairo', sans-serif; 
+
+        body {
+            font-family: 'Cairo', sans-serif;
             background-color: var(--primary-bg);
             color: var(--text-main);
             -webkit-font-smoothing: antialiased;
@@ -71,7 +75,7 @@
             background: white;
             padding: 1.5rem;
             border-radius: 0.5rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
             margin-bottom: 1.5rem;
         }
 
@@ -84,7 +88,7 @@
             margin-bottom: 1rem;
             border-bottom: 2px solid #e5e7eb;
         }
-        
+
         .tab-btn {
             padding: 0.5rem 1.5rem;
             border-radius: 0.5rem 0.5rem 0 0;
@@ -97,8 +101,11 @@
             cursor: pointer;
             transition: all 0.2s;
         }
-        
-        .tab-btn:hover { background: #f3f4f6; }
+
+        .tab-btn:hover {
+            background: #f3f4f6;
+        }
+
         .tab-btn.active {
             background: white;
             color: var(--navy-light);
@@ -108,7 +115,12 @@
         }
 
         /* Search Input */
-        .search-wrapper { position: relative; width: 100%; max-width: 400px; }
+        .search-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+        }
+
         .search-wrapper input {
             width: 100%;
             padding: 0.5rem 2.5rem 0.5rem 1rem;
@@ -116,41 +128,131 @@
             border: 1px solid #d1d5db;
             transition: all 0.2s;
         }
-        .search-wrapper input:focus { border-color: var(--navy-light); outline: none; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
-        .search-wrapper i { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); color: #9ca3af; }
+
+        .search-wrapper input:focus {
+            border-color: var(--navy-light);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .search-wrapper i {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+        }
 
         /* Table */
         .table-container {
             background: white;
             border-radius: 0.5rem;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
             overflow-x: auto;
         }
-        table { width: 100%; border-collapse: separate; border-spacing: 0; }
-        th { background: var(--navy-header); color: white; padding: 0.75rem 1rem; text-align: right; font-weight: 700; white-space: nowrap; border-bottom: 1px solid #1e3a8a; }
-        td { padding: 0.5rem 1rem; border-bottom: 1px solid #e5e7eb; white-space: nowrap; vertical-align: middle; }
-        .student-row:hover { background: #f8fafc; }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        th {
+            background: var(--navy-header);
+            color: white;
+            padding: 0.75rem 1rem;
+            text-align: right;
+            font-weight: 700;
+            white-space: nowrap;
+            border-bottom: 1px solid #1e3a8a;
+        }
+
+        td {
+            padding: 0.5rem 1rem;
+            border-bottom: 1px solid #e5e7eb;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .student-row:hover {
+            background: #f8fafc;
+        }
 
         /* Action Buttons */
         .btn {
-            display: inline-flex; align-items: center; justify-content: center;
-            gap: 0.5rem; padding: 0.5rem 1rem; border-radius: 0.5rem;
-            font-weight: 700; transition: all 0.2s; color: white; border: none; cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 700;
+            transition: all 0.2s;
+            color: white;
+            border: none;
+            cursor: pointer;
         }
-        .btn-gray { background: #4b5563; } .btn-gray:hover { background: #374151; }
-        .btn-purple { background: #7c3aed; } .btn-purple:hover { background: #6d28d9; }
-        .btn-green { background: #16a34a; } .btn-green:hover { background: #15803d; }
-        .btn-blue { background: #2563eb; } .btn-blue:hover { background: #1d4ed8; }
-        
-        .date-input { border: 1px solid #d1d5db; border-radius: 0.5rem; padding: 0.5rem; }
+
+        .btn-gray {
+            background: #4b5563;
+        }
+
+        .btn-gray:hover {
+            background: #374151;
+        }
+
+        .btn-purple {
+            background: #7c3aed;
+        }
+
+        .btn-purple:hover {
+            background: #6d28d9;
+        }
+
+        .btn-green {
+            background: #16a34a;
+        }
+
+        .btn-green:hover {
+            background: #15803d;
+        }
+
+        .btn-blue {
+            background: #2563eb;
+        }
+
+        .btn-blue:hover {
+            background: #1d4ed8;
+        }
+
+        .date-input {
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+        }
 
         /* Scrollbars */
-        ::-webkit-scrollbar { height: 8px; width: 8px; }
-        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+        ::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
     </style>
 </head>
+
 <body>
 
     <header class="dashboard-header flex justify-between items-center flex-wrap gap-4">
@@ -159,26 +261,32 @@
             <h2 class="text-lg opacity-90 font-semibold mt-1">Attendance Tracking System</h2>
         </div>
         <div class="flex flex-wrap gap-3">
-            <button onclick="exitApp()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-all shadow-lg active:scale-95">
+            <button onclick="exitApp()"
+                class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-all shadow-lg active:scale-95">
                 <i class="fas fa-power-off"></i>
                 <span>خروج</span>
             </button>
-            <button onclick="showDailyReportModal()" class="btn bg-white bg-opacity-10 hover:bg-opacity-20 border border-white border-opacity-30"><i class="fas fa-file-alt"></i> التقرير اليومي</button>
-            <button onclick="showSettingsModal()" class="btn btn-gray bg-white bg-opacity-20 hover:bg-opacity-30"><i class="fas fa-cog"></i> إعدادات</button>
-            <button onclick="showImportModal()" class="btn btn-purple"><i class="fas fa-file-import"></i> استيراد</button>
+            <button onclick="showDailyReportModal()"
+                class="btn bg-white bg-opacity-10 hover:bg-opacity-20 border border-white border-opacity-30"><i
+                    class="fas fa-file-alt"></i> التقرير اليومي</button>
+            <button onclick="showSettingsModal()" class="btn btn-gray bg-white bg-opacity-20 hover:bg-opacity-30"><i
+                    class="fas fa-cog"></i> إعدادات</button>
+            <button onclick="showImportModal()" class="btn btn-purple"><i class="fas fa-file-import"></i>
+                استيراد</button>
             <button onclick="showExportModal()" class="btn btn-green"><i class="fas fa-file-excel"></i> تصدير</button>
             <button onclick="showAddStudentModal()" class="btn btn-blue"><i class="fas fa-plus"></i> إضافة طالب</button>
             {% if is_admin %}
-            <button onclick="clearAllStudents()" class="btn bg-red-600 hover:bg-red-700"><i class="fas fa-trash-alt"></i> مسح جميع الطلاب</button>
+            <button onclick="clearAllStudents()" class="btn bg-red-600 hover:bg-red-700"><i
+                    class="fas fa-trash-alt"></i> مسح جميع الطلاب</button>
             {% endif %}
         </div>
     </header>
 
     <main class="main-container">
-        
+
         <!-- Controls -->
         <div class="controls-card">
-            
+
             <!-- Summary Stats Container -->
             <div id="statsContainer" class="flex gap-4 overflow-x-auto pb-4 mb-4 border-b border-gray-100">
                 <!-- Summary boxes injected by JS -->
@@ -203,7 +311,8 @@
                         <input type="date" id="endDate" class="date-input w-40">
                     </div>
                     <div>
-                        <button onclick="loadAttendance()" class="btn btn-blue py-2 px-6 h-[42px]"><i class="fas fa-sync"></i> تحديث</button>
+                        <button onclick="loadAttendance()" class="btn btn-blue py-2 px-6 h-[42px]"><i
+                                class="fas fa-sync"></i> تحديث</button>
                     </div>
                 </div>
             </div>
@@ -227,34 +336,40 @@
                 </tbody>
             </table>
         </div>
-        
+
     </main>
 
     <!-- Modals -->
-    
+
     <!-- Add Student Modal -->
-    <div id="addStudentModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
+    <div id="addStudentModal"
+        class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
         <div class="bg-white rounded-lg p-6 w-full max-w-md relative">
             <h3 class="text-xl font-bold mb-4 text-gray-900">إضافة طالب جديد</h3>
             <form id="addStudentForm" class="text-gray-900">
                 <div class="mb-4">
                     <label class="block text-sm font-bold text-gray-700">الرتبة</label>
-                    <input type="text" name="rank" required class="mt-1 block w-full rounded border-gray-300 border p-2">
+                    <input type="text" name="rank" required
+                        class="mt-1 block w-full rounded border-gray-300 border p-2">
                 </div>
                 <div class="mb-4">
                     <label class="block text-sm font-bold text-gray-700">الاسم</label>
-                    <input type="text" name="name" required class="mt-1 block w-full rounded border-gray-300 border p-2">
+                    <input type="text" name="name" required
+                        class="mt-1 block w-full rounded border-gray-300 border p-2">
                 </div>
                 <div class="mb-4">
                     <label class="block text-sm font-bold text-gray-700">الدولة / السلاح</label>
-                    <input type="text" name="country" required class="mt-1 block w-full rounded border-gray-300 border p-2">
+                    <input type="text" name="country" required
+                        class="mt-1 block w-full rounded border-gray-300 border p-2">
                 </div>
                 <div class="mb-4">
                     <label class="block text-sm font-bold text-gray-700">الجماعة</label>
-                    <input type="text" name="group_name" required class="mt-1 block w-full rounded border-gray-300 border p-2">
+                    <input type="text" name="group_name" required
+                        class="mt-1 block w-full rounded border-gray-300 border p-2">
                 </div>
                 <div class="flex justify-end gap-3 mt-6">
-                    <button type="button" onclick="hideAddStudentModal()" class="px-4 py-2 text-gray-600 font-bold">إلغاء</button>
+                    <button type="button" onclick="hideAddStudentModal()"
+                        class="px-4 py-2 text-gray-600 font-bold">إلغاء</button>
                     <button type="submit" class="btn btn-blue">حفظ</button>
                 </div>
             </form>
@@ -268,7 +383,8 @@
             <form id="importForm" enctype="multipart/form-data" class="text-gray-900">
                 <div class="mb-4">
                     <label class="block text-sm font-bold text-gray-700">اختر ملف</label>
-                    <input type="file" name="file" id="importFile" accept=".xlsx,.xls" required class="mt-2 block w-full">
+                    <input type="file" name="file" id="importFile" accept=".xlsx,.xls" required
+                        class="mt-2 block w-full">
                 </div>
                 <div class="mb-4" id="sheetSelectContainer" style="display:none;">
                     <label class="block text-sm font-bold text-gray-700">اختر الورقة</label>
@@ -277,7 +393,8 @@
                     </select>
                 </div>
                 <div class="flex justify-end gap-3 mt-6">
-                    <button type="button" onclick="hideImportModal()" class="px-4 py-2 text-gray-600 font-bold">إلغاء</button>
+                    <button type="button" onclick="hideImportModal()"
+                        class="px-4 py-2 text-gray-600 font-bold">إلغاء</button>
                     <button type="submit" class="btn btn-purple">استيراد</button>
                 </div>
             </form>
@@ -291,14 +408,17 @@
             <form id="exportForm">
                 <div class="mb-4">
                     <label class="block text-sm font-bold text-gray-700">من تاريخ</label>
-                    <input type="date" name="start_date" id="exportStartDate" required class="mt-1 block w-full rounded border border-gray-300 p-2">
+                    <input type="date" name="start_date" id="exportStartDate" required
+                        class="mt-1 block w-full rounded border border-gray-300 p-2">
                 </div>
                 <div class="mb-4">
                     <label class="block text-sm font-bold text-gray-700">إلى تاريخ</label>
-                    <input type="date" name="end_date" id="exportEndDate" required class="mt-1 block w-full rounded border border-gray-300 p-2">
+                    <input type="date" name="end_date" id="exportEndDate" required
+                        class="mt-1 block w-full rounded border border-gray-300 p-2">
                 </div>
                 <div class="flex justify-end gap-3 mt-6">
-                    <button type="button" onclick="hideExportModal()" class="px-4 py-2 text-gray-600 font-bold">إلغاء</button>
+                    <button type="button" onclick="hideExportModal()"
+                        class="px-4 py-2 text-gray-600 font-bold">إلغاء</button>
                     <button type="submit" class="btn btn-green">تصدير ملف Excel</button>
                 </div>
             </form>
@@ -310,24 +430,27 @@
         <div class="bg-white rounded-lg p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto relative text-gray-900">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-2xl font-bold">إعدادات الحالات والخصم</h3>
-                <button onclick="hideSettingsModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-xl"></i></button>
+                <button onclick="hideSettingsModal()" class="text-gray-500 hover:text-gray-700"><i
+                        class="fas fa-times text-xl"></i></button>
             </div>
-            
+
             <p class="text-sm text-gray-600 mb-6 font-bold">
                 تعديل الحالات، الألوان، وقيمة الخصم. (الحالات الأساسية لا يمكن حذفها ولكن يمكن تعديلها).
             </p>
-            
+
             <div id="statusesList" class="space-y-3 mb-6">
                 <!-- Statuses loaded dynamically -->
             </div>
-            
+
             <hr class="my-6 border-gray-200">
             <h4 class="font-bold text-lg mb-4">إضافة حالة جديدة</h4>
-            
-            <form id="addStatusForm" class="grid grid-cols-1 md:grid-cols-5 gap-3 bg-gray-50 p-4 rounded-lg border border-gray-200">
+
+            <form id="addStatusForm"
+                class="grid grid-cols-1 md:grid-cols-5 gap-3 bg-gray-50 p-4 rounded-lg border border-gray-200">
                 <div>
                     <label class="block text-sm font-bold text-gray-700">الرمز الإنجليزي</label>
-                    <input type="text" name="code" required placeholder="e.g., mission" class="mt-1 w-full border rounded p-2">
+                    <input type="text" name="code" required placeholder="e.g., mission"
+                        class="mt-1 w-full border rounded p-2">
                 </div>
                 <div>
                     <label class="block text-sm font-bold text-gray-700">الاسم عرض</label>
@@ -335,14 +458,17 @@
                 </div>
                 <div>
                     <label class="block text-sm font-bold text-gray-700">نقاط الخصم</label>
-                    <input type="number" name="weight" step="0.25" min="0" required placeholder="e.g., 0" class="mt-1 w-full border rounded p-2 text-red-600 font-bold">
+                    <input type="number" name="weight" step="0.25" min="0" required placeholder="e.g., 0"
+                        class="mt-1 w-full border rounded p-2 text-red-600 font-bold">
                 </div>
                 <div>
                     <label class="block text-sm font-bold text-gray-700">اللون</label>
-                    <input type="color" name="color" value="#3b82f6" class="mt-1 w-full h-10 border rounded cursor-pointer">
+                    <input type="color" name="color" value="#3b82f6"
+                        class="mt-1 w-full h-10 border rounded cursor-pointer">
                 </div>
                 <div class="flex items-end">
-                    <button type="submit" class="btn btn-blue w-full h-[42px] mt-1"><i class="fas fa-plus"></i> إضافة</button>
+                    <button type="submit" class="btn btn-blue w-full h-[42px] mt-1"><i class="fas fa-plus"></i>
+                        إضافة</button>
                 </div>
             </form>
         </div>
@@ -353,18 +479,28 @@
         <div class="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto relative text-gray-900">
             <div class="flex justify-between items-center mb-4 border-b pb-4">
                 <h3 class="text-2xl font-bold text-blue-900" id="reportStudentName">تقرير الدارس</h3>
-                <button onclick="hideStudentReportModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-2xl"></i></button>
-            </div>
-            
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-4 bg-gray-50 p-4 rounded-lg mb-6 border border-gray-200 text-lg shadow-sm">
-                <div class="md:col-span-1"><span class="text-gray-500 text-sm block">الرتبة</span> <span class="font-bold text-gray-800" id="reportStudentRank"></span></div>
-                <div class="md:col-span-1"><span class="text-gray-500 text-sm block">السلاح</span> <span class="font-bold text-gray-800" id="reportStudentCountry"></span></div>
-                <div class="md:col-span-1"><span class="text-gray-500 text-sm block">الجماعة</span> <span class="font-bold text-gray-800" id="reportStudentGroup"></span></div>
-                <div class="md:col-span-1 md:border-r md:border-gray-300 md:pr-4"><span class="text-gray-500 text-sm block">إجمالي الخصم الكلي</span> <span class="font-black text-red-600 text-2xl" id="reportTotalDeduction"></span></div>
-                <div class="md:col-span-1 md:border-r md:border-gray-300 md:pr-4"><span class="text-gray-500 text-sm block">الدرجة النهائية الكلية</span> <span class="font-black text-green-600 text-2xl" id="reportFinalScore"></span></div>
+                <button onclick="hideStudentReportModal()" class="text-gray-500 hover:text-gray-700"><i
+                        class="fas fa-times text-2xl"></i></button>
             </div>
 
-            <h4 class="font-bold text-xl mb-4 text-gray-800"><i class="fas fa-history text-gray-400 ml-2"></i>سجل الحضور والغياب التاريخي</h4>
+            <div
+                class="grid grid-cols-2 md:grid-cols-5 gap-4 bg-gray-50 p-4 rounded-lg mb-6 border border-gray-200 text-lg shadow-sm">
+                <div class="md:col-span-1"><span class="text-gray-500 text-sm block">الرتبة</span> <span
+                        class="font-bold text-gray-800" id="reportStudentRank"></span></div>
+                <div class="md:col-span-1"><span class="text-gray-500 text-sm block">السلاح</span> <span
+                        class="font-bold text-gray-800" id="reportStudentCountry"></span></div>
+                <div class="md:col-span-1"><span class="text-gray-500 text-sm block">الجماعة</span> <span
+                        class="font-bold text-gray-800" id="reportStudentGroup"></span></div>
+                <div class="md:col-span-1 md:border-r md:border-gray-300 md:pr-4"><span
+                        class="text-gray-500 text-sm block">إجمالي الخصم الكلي</span> <span
+                        class="font-black text-red-600 text-2xl" id="reportTotalDeduction"></span></div>
+                <div class="md:col-span-1 md:border-r md:border-gray-300 md:pr-4"><span
+                        class="text-gray-500 text-sm block">الدرجة النهائية الكلية</span> <span
+                        class="font-black text-green-600 text-2xl" id="reportFinalScore"></span></div>
+            </div>
+
+            <h4 class="font-bold text-xl mb-4 text-gray-800"><i class="fas fa-history text-gray-400 ml-2"></i>سجل الحضور
+                والغياب التاريخي</h4>
             <div class="overflow-y-auto max-h-80 border border-gray-200 rounded-lg shadow-inner">
                 <table class="w-full text-right" id="reportTable">
                     <thead class="bg-gray-100 text-gray-600 sticky top-0">
@@ -379,7 +515,7 @@
                     </tbody>
                 </table>
             </div>
-            
+
             <div class="mt-6 flex justify-end">
                 <button onclick="hideStudentReportModal()" class="btn btn-gray">إغلاق التقرير</button>
             </div>
@@ -388,12 +524,18 @@
 
     <!-- Daily Report Modal -->
     <div id="dailyReportModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[80] pt-10">
-        <div class="bg-white rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto relative text-gray-900 printable-area">
+        <div
+            class="bg-white rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto relative text-gray-900 printable-area">
             <div class="flex justify-between items-center mb-4 border-b pb-4 no-print">
                 <h3 class="text-2xl font-bold text-gray-800">التقرير اليومي للمخالفات</h3>
                 <div class="flex gap-3">
-                    <button onclick="printDailyReport()" class="btn btn-blue"><i class="fas fa-print"></i> طباعة التقرير</button>
-                    <button onclick="hideDailyReportModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-2xl"></i></button>
+                    <button onclick="toggleReportDesignPanel()"
+                        class="btn bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"><i
+                            class="fas fa-cog"></i> تخصيص التقرير</button>
+                    <button onclick="printDailyReport()" class="btn btn-blue"><i class="fas fa-print"></i> طباعة
+                        التقرير</button>
+                    <button onclick="hideDailyReportModal()" class="text-gray-500 hover:text-gray-700"><i
+                            class="fas fa-times text-2xl"></i></button>
                 </div>
             </div>
             <div class="mb-6 no-print">
@@ -401,20 +543,63 @@
                 <input type="date" id="dailyReportDate" class="date-input w-full md:w-64" onchange="loadDailyReport()">
             </div>
 
+            <!-- Report Customization / Design Panel -->
+            <div id="reportDesignPanel"
+                class="hidden no-print bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 transition-all duration-300">
+                <h4 class="font-bold text-lg mb-3 text-gray-800 border-b pb-2">تخصيص ترويسة وتوقيع التقرير</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">السطر الأول في الترويسة
+                            (الأيمن)</label>
+                        <input type="text" id="inputHeaderLine1" class="w-full p-2 border rounded text-sm"
+                            placeholder="الأكاديمية العسكرية للدراسات العليا والإستراتيجية">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">السطر الثاني في الترويسة
+                            (الأيمن)</label>
+                        <input type="text" id="inputHeaderLine2" class="w-full p-2 border rounded text-sm"
+                            placeholder="كلية الحرب العليا">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-gray-600 mb-1">عنوان التقرير الرئيسي</label>
+                        <input type="text" id="inputReportTitle" class="w-full p-2 border rounded text-sm"
+                            placeholder="يومية تمام الدارسين للدورة (٤٩) حرب عليا">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">اسم صاحب التوقيع</label>
+                        <input type="text" id="inputSignatureName" class="w-full p-2 border rounded text-sm"
+                            placeholder="لواء أح / أسامة مصطفى على">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">منصب صاحب التوقيع</label>
+                        <input type="text" id="inputSignatureTitle" class="w-full p-2 border rounded text-sm"
+                            placeholder="مدير كلية الحرب العليا">
+                    </div>
+                </div>
+                <div class="mt-4 flex gap-2 justify-end">
+                    <button onclick="saveReportDesign()" class="btn btn-blue text-xs py-2 px-4">حفظ التغييرات</button>
+                    <button onclick="resetReportDesign()"
+                        class="btn bg-gray-200 text-gray-700 hover:bg-gray-300 text-xs py-2 px-4">إعادة تعيين
+                        الافتراضي</button>
+                </div>
+            </div>
+
             <!-- Official Military Academy Print Header -->
             <div id="printHeader" class="hidden print-block w-full mb-6">
                 <div class="flex justify-between items-start mb-6">
                     <div class="text-right">
-                        <div class="font-bold border-b border-gray-400 pb-1 mb-1">الأكاديمية العسكرية للدراسات العليا والإستراتيجية</div>
-                        <div class="font-bold border-b border-gray-400 pb-1 mb-1">كلية الحرب العليا</div>
+                        <div id="printHeaderLine1" class="font-bold border-b border-gray-400 pb-1 mb-1">الأكاديمية
+                            العسكرية للدراسات العليا والإستراتيجية</div>
+                        <div id="printHeaderLine2" class="font-bold border-b border-gray-400 pb-1 mb-1">كلية الحرب
+                            العليا</div>
                     </div>
                     <div class="text-left text-sm font-bold">
                         <div>التاريــخ : <span id="printDateDisplay"></span></div>
                     </div>
                 </div>
-                
+
                 <div class="text-center py-4 border-y-2 border-black my-6">
-                    <h1 class="text-2xl font-black mb-1">يومية تمام الدارسين للدورة (٤٩) حرب عليا</h1>
+                    <h1 id="printTitle" class="text-2xl font-black mb-1">يومية تمام الدارسين للدورة (٤٩) حرب عليا</h1>
                     <h2 class="text-xl font-bold" id="printFullDateTitle"></h2>
                 </div>
             </div>
@@ -457,7 +642,8 @@
                 </table>
             </div>
 
-            <h4 class="font-bold text-xl mb-4 text-red-700 border-r-4 border-red-700 pr-3 no-print">كشف الدارسين المخالفين (غير الموجودين)</h4>
+            <h4 class="font-bold text-xl mb-4 text-red-700 border-r-4 border-red-700 pr-3 no-print">كشف الدارسين
+                المخالفين (غير الموجودين)</h4>
             <h4 class="hidden print-block font-bold mb-4 text-xl">أولاً : الخوارج :</h4>
 
             <div class="border border-gray-200 rounded-lg overflow-hidden print-no-border">
@@ -497,8 +683,8 @@
             <div id="printFooter" class="hidden print-block mt-16 text-left pl-32">
                 <div class="inline-block text-center font-bold">
                     <div>التوقيع /</div>
-                    <div class="mt-10">لواء أح / أسامة مصطفى على</div>
-                    <div class="text-sm">مدير كلية الحرب العليا</div>
+                    <div id="printSignatureName" class="mt-10">لواء أح / أسامة مصطفى على</div>
+                    <div id="printSignatureTitle" class="text-sm">مدير كلية الحرب العليا</div>
                 </div>
             </div>
         </div>
@@ -506,7 +692,10 @@
 
     <style>
         @media print {
-            body > *:not(#dailyReportModal) { display: none !important; }
+            body>*:not(#dailyReportModal) {
+                display: none !important;
+            }
+
             #dailyReportModal {
                 position: static !important;
                 background: white !important;
@@ -515,35 +704,89 @@
                 padding: 0 !important;
                 border-radius: 0 !important;
             }
+
             .printable-area {
                 position: static !important;
                 overflow: visible !important;
                 max-height: none !important;
             }
-            .no-print { display: none !important; }
-            .print-block { display: block !important; }
-            .print-grid { display: grid !important; }
-            #foreignByCountryTable { display: block !important; }
-            .bg-white { background: white !important; }
-            .shadow-sm { box-shadow: none !important; }
-            .print-no-border { border: none !important; border-radius: 0 !important; }
-            .print-text-black { color: black !important; }
-            .print-no-bg { background: transparent !important; border: 1px solid black !important; }
-            table { border: 1.5px solid black !important; border-collapse: collapse !important; width: 100% !important; margin-bottom: 20px; }
-            th, td { border: 1.5px solid black !important; padding: 6px 10px !important; color: black !important; background: transparent !important; }
-            thead tr { background-color: #f2f2f2 !important; -webkit-print-color-adjust: exact; }
-            h1, h2, h3, h4 { color: black !important; font-family: 'Simplified Arabic', 'serif' !important; }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .print-block {
+                display: block !important;
+            }
+
+            .print-grid {
+                display: grid !important;
+            }
+
+            #foreignByCountryTable {
+                display: block !important;
+            }
+
+            .bg-white {
+                background: white !important;
+            }
+
+            .shadow-sm {
+                box-shadow: none !important;
+            }
+
+            .print-no-border {
+                border: none !important;
+                border-radius: 0 !important;
+            }
+
+            .print-text-black {
+                color: black !important;
+            }
+
+            .print-no-bg {
+                background: transparent !important;
+                border: 1px solid black !important;
+            }
+
+            table {
+                border: 1.5px solid black !important;
+                border-collapse: collapse !important;
+                width: 100% !important;
+                margin-bottom: 20px;
+            }
+
+            th,
+            td {
+                border: 1.5px solid black !important;
+                padding: 6px 10px !important;
+                color: black !important;
+                background: transparent !important;
+            }
+
+            thead tr {
+                background-color: #f2f2f2 !important;
+                -webkit-print-color-adjust: exact;
+            }
+
+            h1,
+            h2,
+            h3,
+            h4 {
+                color: black !important;
+                font-family: 'Simplified Arabic', 'serif' !important;
+            }
         }
     </style>
     <script>
         // --- Android SQLite Database and Excel Intercept Bridge ---
         if (window.AndroidDbBridge) {
             const originalFetch = window.fetch;
-            window.fetch = async function(url, options = {}) {
+            window.fetch = async function (url, options = {}) {
                 try {
                     const parsedUrl = new URL(url, window.location.origin);
                     const path = parsedUrl.pathname;
-                    
+
                     if (path === '/api/settings') {
                         if (options.method === 'POST') {
                             const body = JSON.parse(options.body);
@@ -560,7 +803,7 @@
                             };
                         }
                     }
-                    
+
                     if (path === '/api/students') {
                         if (options.method === 'POST') {
                             const res = window.AndroidDbBridge.addStudent(options.body);
@@ -577,7 +820,7 @@
                             };
                         }
                     }
-                    
+
                     if (path.startsWith('/api/students/')) {
                         const parts = path.split('/');
                         const studentId = parseInt(parts[3]);
@@ -597,7 +840,7 @@
                             };
                         }
                     }
-                    
+
                     if (path === '/api/attendance') {
                         if (options.method === 'POST') {
                             window.AndroidDbBridge.saveAttendance(options.body);
@@ -615,7 +858,7 @@
                             };
                         }
                     }
-                    
+
                     if (path === '/api/attendance/range') {
                         const start = parsedUrl.searchParams.get('start') || '';
                         const end = parsedUrl.searchParams.get('end') || '';
@@ -625,7 +868,7 @@
                             json: async () => JSON.parse(res)
                         };
                     }
-                    
+
                     if (path === '/api/import-excel') {
                         if (options.method === 'POST') {
                             const formData = options.body;
@@ -646,7 +889,7 @@
                             };
                         }
                     }
-                    
+
                     if (path === '/api/export') {
                         if (options.method === 'POST') {
                             const body = JSON.parse(options.body);
@@ -661,7 +904,7 @@
                             };
                         }
                     }
-                    
+
                     if (path === '/api/shutdown') {
                         window.AndroidDbBridge.exitApp();
                         return {
@@ -669,7 +912,7 @@
                             json: async () => ({ message: "Server shutting down..." })
                         };
                     }
-                    
+
                     return {
                         ok: false,
                         status: 404,
@@ -689,17 +932,17 @@
         async function parseExcelImport(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
-                reader.onload = function(e) {
+                reader.onload = function (e) {
                     try {
                         const data = new Uint8Array(e.target.result);
                         const workbook = XLSX.read(data, { type: 'array', cellDates: true });
                         const firstSheetName = workbook.SheetNames[0];
                         const ws = workbook.Sheets[firstSheetName];
-                        
+
                         const range = XLSX.utils.decode_range(ws['!ref']);
                         let studentsAdded = 0;
                         let attendanceAdded = 0;
-                        
+
                         const STATUS_MAP = {
                             "حاضر": "present",
                             "غائب": "absent",
@@ -774,7 +1017,7 @@
             const start = new Date(startDateStr);
             const end = new Date(endDateStr);
             const allStatuses = getAllStatuses();
-            
+
             const dates = [];
             let curr = new Date(start);
             while (curr <= end) {
@@ -784,25 +1027,25 @@
                 }
                 curr.setDate(curr.getDate() + 1);
             }
-            
+
             const headers = [
                 "الرتبة / Rank",
                 "الأسم / Name",
                 "الدولة / السلاح / Country",
                 "الجماعة / Group"
             ];
-            
+
             const dayNames = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
             dates.forEach(d => {
                 headers.push(`${dayNames[d.getDay()]}\n${d.getDate()}/${d.getMonth() + 1}`);
             });
-            
+
             headers.push("خصم الفترة\nPeriod Deductions");
             headers.push("خصم إضافي\nManual Deduction");
             headers.push("المجموع النهائي\nFinal Score (100)");
-            
+
             const dataRows = [headers];
-            
+
             const sortedStudents = [...students].sort((a, b) => {
                 let wa = getGroupSortWeight(a.group_name), wb = getGroupSortWeight(b.group_name);
                 if (wa !== wb) return wa - wb;
@@ -810,11 +1053,11 @@
                 if (groupComp !== 0) return groupComp;
                 return a.rank.localeCompare(b.rank);
             });
-            
+
             sortedStudents.forEach(student => {
                 const row = [student.rank, student.name, student.country, student.group_name];
                 let periodDeductions = 0.0;
-                
+
                 dates.forEach(d => {
                     const dStr = d.toISOString().split('T')[0];
                     const key = `${student.id}_${dStr}`;
@@ -823,19 +1066,19 @@
                     periodDeductions += weight;
                     row.push(allStatuses[status]?.ar || status);
                 });
-                
+
                 row.push(periodDeductions);
                 row.push(student.manual_deduction || 0);
                 row.push(student.total_score !== undefined ? student.total_score : 100);
-                
+
                 dataRows.push(row);
             });
-            
+
             const wb = XLSX.utils.book_new();
             const ws = XLSX.utils.aoa_to_sheet(dataRows);
             ws['!views'] = [{ RTL: true }];
             ws['!cols'] = [{ wch: 20 }, { wch: 30 }, { wch: 20 }, { wch: 15 }];
-            
+
             XLSX.utils.book_append_sheet(wb, ws, "Attendance");
             return XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
         }
@@ -848,26 +1091,26 @@
 
         const DEFAULT_STATUS_OPTIONS = {
             'present': { ar: 'حاضر', color: '#22c55e', weight: 0.0 },
-            'absent':  { ar: 'غائب', color: '#ef4444', weight: 4.0 },
+            'absent': { ar: 'غائب', color: '#ef4444', weight: 4.0 },
             'medical': { ar: 'عيادة', color: '#3b82f6', weight: 1.0 },
             'excused': { ar: 'عارضة', color: '#f59e0b', weight: 2.0 },
-            'late':    { ar: 'تأخير', color: '#8b5cf6', weight: 0.5 }
+            'late': { ar: 'تأخير', color: '#8b5cf6', weight: 0.5 }
         };
 
         const COUNTRY_WHITELIST = [
-            'السعودية','الإمارات','الأردن','الكويت','قطر','البحرين','عمان','اليمن',
-            'العراق','سوريا','لبنان','ليبيا','تونس','الجزائر','المغرب','السودان',
-            'الصومال','فلسطين','تنزانيا','أريتريا','جيبوتي','موريتانيا','جزر القمر',
-            'مالي','النيجر','تشاد','السنغال','غامبيا','غينيا','سيراليون','ليبيريا',
-            'غانا','نيجيريا','الكاميرون','أوغندا','كينيا','رواندا','بوروندي','زامبيا',
-            'زيمبابوي','موزمبيق','مدغشقر','ملاوي','بوتسوانا','ناميبيا','أنغولا',
-            'أستراليا','كندا','أمريكا','بريطانيا','فرنسا','ألمانيا','إيطاليا',
-            'إسبانيا','البرتغال','هولندا','بلجيكا','السويد','النرويج','الدنمارك',
-            'فنلندا','سويسرا','النمسا','اليونان','تركيا','إيران','باكستان','أفغانستان',
-            'الهند','بنجلاديش','سريلانكا','نيبال','ميانمار','تايلاند','ماليزيا',
-            'إندونيسيا','الفلبين','فييتنام','كمبوديا','لاوس','سنغافورة','كوريا',
-            'اليابان','الصين','منغوليا','روسيا','أوكرانيا','بولندا','التشيك',
-            'رومانيا','بلغاريا','صربيا','كرواتيا','سلوفينيا','أيسلندا','أيرلندا'
+            'السعودية', 'الإمارات', 'الأردن', 'الكويت', 'قطر', 'البحرين', 'عمان', 'اليمن',
+            'العراق', 'سوريا', 'لبنان', 'ليبيا', 'تونس', 'الجزائر', 'المغرب', 'السودان',
+            'الصومال', 'فلسطين', 'تنزانيا', 'أريتريا', 'جيبوتي', 'موريتانيا', 'جزر القمر',
+            'مالي', 'النيجر', 'تشاد', 'السنغال', 'غامبيا', 'غينيا', 'سيراليون', 'ليبيريا',
+            'غانا', 'نيجيريا', 'الكاميرون', 'أوغندا', 'كينيا', 'رواندا', 'بوروندي', 'زامبيا',
+            'زيمبابوي', 'موزمبيق', 'مدغشقر', 'ملاوي', 'بوتسوانا', 'ناميبيا', 'أنغولا',
+            'أستراليا', 'كندا', 'أمريكا', 'بريطانيا', 'فرنسا', 'ألمانيا', 'إيطاليا',
+            'إسبانيا', 'البرتغال', 'هولندا', 'بلجيكا', 'السويد', 'النرويج', 'الدنمارك',
+            'فنلندا', 'سويسرا', 'النمسا', 'اليونان', 'تركيا', 'إيران', 'باكستان', 'أفغانستان',
+            'الهند', 'بنجلاديش', 'سريلانكا', 'نيبال', 'ميانمار', 'تايلاند', 'ماليزيا',
+            'إندونيسيا', 'الفلبين', 'فييتنام', 'كمبوديا', 'لاوس', 'سنغافورة', 'كوريا',
+            'اليابان', 'الصين', 'منغوليا', 'روسيا', 'أوكرانيا', 'بولندا', 'التشيك',
+            'رومانيا', 'بلغاريا', 'صربيا', 'كرواتيا', 'سلوفينيا', 'أيسلندا', 'أيرلندا'
         ];
 
         let customStatuses = {};
@@ -888,17 +1131,17 @@
         function hideAddStudentModal() { document.getElementById('addStudentModal').classList.add('hidden'); }
         function showImportModal() { document.getElementById('importModal').classList.remove('hidden'); }
         function hideImportModal() { document.getElementById('importModal').classList.add('hidden'); }
-        function showExportModal() { 
+        function showExportModal() {
             document.getElementById('exportStartDate').value = document.getElementById('startDate').value;
             document.getElementById('exportEndDate').value = document.getElementById('endDate').value;
-            document.getElementById('exportModal').classList.remove('hidden'); 
+            document.getElementById('exportModal').classList.remove('hidden');
         }
         function hideExportModal() { document.getElementById('exportModal').classList.add('hidden'); }
         function showSettingsModal() { document.getElementById('settingsModal').classList.remove('hidden'); loadStatusesForModal(); }
         function hideSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
-        function showDailyReportModal() { 
+        function showDailyReportModal() {
             document.getElementById('dailyReportDate').value = new Date().toISOString().split('T')[0];
-            document.getElementById('dailyReportModal').classList.remove('hidden'); 
+            document.getElementById('dailyReportModal').classList.remove('hidden');
             loadDailyReport();
         }
         function hideDailyReportModal() { document.getElementById('dailyReportModal').classList.add('hidden'); }
@@ -911,24 +1154,24 @@
             const d = new Date(date);
             const dayNames = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
             const arabicDay = dayNames[d.getDay()];
-            
+
             document.getElementById('printDateDisplay').textContent = date;
             document.getElementById('printFullDateTitle').textContent = `عن يوم ${arabicDay} الموافق ${date}م`;
-            
+
             const tbody = document.getElementById('dailyReportTableBody');
             const statsContainer = document.getElementById('dailyReportStats');
             tbody.innerHTML = '<tr><td colspan="6" class="text-center p-8">جاري التحميل...</td></tr>';
-            
+
             try {
                 const res = await fetch(`/api/attendance?date=${date}`);
                 const data = await res.json();
                 const dayAttendance = {};
                 data.forEach(r => { dayAttendance[r.student_id] = r.status; });
-                
+
                 const allStatuses = getAllStatuses();
                 const counts = {};
                 for (const code of Object.keys(allStatuses)) { counts[code] = 0; }
-                
+
                 let infringersHtml = '';
                 let isEgyptianMap = {};
                 let stats = {
@@ -953,19 +1196,19 @@
                 students.forEach((student, idx) => {
                     const isEgyptian = !isForeigner(student.country);
                     const cat = isEgyptian ? 'egy' : 'for';
-                    
+
                     const lastStatus = studentLastStatus[student.id]?.status;
                     const dayStatus = dayAttendance[student.id] || lastStatus || 'present';
                     const status = dayStatus;
                     counts[status]++;
-                    
+
                     stats[cat].total++;
-                    
+
                     if (!isEgyptian) {
                         const countryName = student.country.trim();
                         countryCounts[countryName] = (countryCounts[countryName] || 0) + 1;
                     }
-                    
+
                     if (status === 'present') {
                         stats[cat].present++;
                     } else {
@@ -987,9 +1230,9 @@
                 if (infringersHtml === '') {
                     infringersHtml = '<tr><td colspan="6" class="text-center p-8 text-green-600 font-bold">لا يوجد غياب أو مخالفات لهذا اليوم. الجميع حاضر.</td></tr>';
                 }
-                
+
                 tbody.innerHTML = infringersHtml;
-                
+
                 // Screen Statistics View
                 statsContainer.innerHTML = `
                     <div class="bg-green-50 p-4 rounded border border-green-200 text-center">
@@ -997,7 +1240,7 @@
                         <div class="text-3xl font-black">${stats.egy.present + stats.for.present}</div>
                     </div>
                 `;
-                
+
                 // Update official print summary table
                 document.getElementById('printEgyStrength').textContent = stats.egy.total;
                 document.getElementById('printEgyAvailable').textContent = stats.egy.present;
@@ -1038,6 +1281,84 @@
             return { ...DEFAULT_STATUS_OPTIONS, ...customStatuses };
         }
 
+        // Report Customization Functions
+        const DEFAULT_REPORT_DESIGN = {
+            headerLine1: "الأكاديمية العسكرية للدراسات العليا والإستراتيجية",
+            headerLine2: "كلية الحرب العليا",
+            reportTitle: "يومية تمام الدارسين للدورة (50) حرب عليا",
+            signatureName: "لواء أح / أسامة مصطفى على",
+            signatureTitle: "مدير كلية الحرب العليا"
+        };
+
+        function loadReportDesign() {
+            let design = localStorage.getItem('report_design_config');
+            if (design) {
+                try {
+                    design = JSON.parse(design);
+                } catch (e) {
+                    design = DEFAULT_REPORT_DESIGN;
+                }
+            } else {
+                design = DEFAULT_REPORT_DESIGN;
+            }
+
+            // Apply to print header and footer elements
+            const elHeader1 = document.getElementById('printHeaderLine1');
+            const elHeader2 = document.getElementById('printHeaderLine2');
+            const elTitle = document.getElementById('printTitle');
+            const elSigName = document.getElementById('printSignatureName');
+            const elSigTitle = document.getElementById('printSignatureTitle');
+
+            if (elHeader1) elHeader1.textContent = design.headerLine1 || DEFAULT_REPORT_DESIGN.headerLine1;
+            if (elHeader2) elHeader2.textContent = design.headerLine2 || DEFAULT_REPORT_DESIGN.headerLine2;
+            if (elTitle) elTitle.textContent = design.reportTitle || DEFAULT_REPORT_DESIGN.reportTitle;
+            if (elSigName) elSigName.textContent = design.signatureName || DEFAULT_REPORT_DESIGN.signatureName;
+            if (elSigTitle) elSigTitle.textContent = design.signatureTitle || DEFAULT_REPORT_DESIGN.signatureTitle;
+
+            // Apply to form inputs if they exist
+            const inHeader1 = document.getElementById('inputHeaderLine1');
+            const inHeader2 = document.getElementById('inputHeaderLine2');
+            const inTitle = document.getElementById('inputReportTitle');
+            const inSigName = document.getElementById('inputSignatureName');
+            const inSigTitle = document.getElementById('inputSignatureTitle');
+
+            if (inHeader1) inHeader1.value = design.headerLine1 || DEFAULT_REPORT_DESIGN.headerLine1;
+            if (inHeader2) inHeader2.value = design.headerLine2 || DEFAULT_REPORT_DESIGN.headerLine2;
+            if (inTitle) inTitle.value = design.reportTitle || DEFAULT_REPORT_DESIGN.reportTitle;
+            if (inSigName) inSigName.value = design.signatureName || DEFAULT_REPORT_DESIGN.signatureName;
+            if (inSigTitle) inSigTitle.value = design.signatureTitle || DEFAULT_REPORT_DESIGN.signatureTitle;
+        }
+
+        function toggleReportDesignPanel() {
+            const panel = document.getElementById('reportDesignPanel');
+            if (panel) {
+                panel.classList.toggle('hidden');
+            }
+        }
+
+        function saveReportDesign() {
+            const design = {
+                headerLine1: document.getElementById('inputHeaderLine1').value.trim(),
+                headerLine2: document.getElementById('inputHeaderLine2').value.trim(),
+                reportTitle: document.getElementById('inputReportTitle').value.trim(),
+                signatureName: document.getElementById('inputSignatureName').value.trim(),
+                signatureTitle: document.getElementById('inputSignatureTitle').value.trim()
+            };
+
+            localStorage.setItem('report_design_config', JSON.stringify(design));
+            loadReportDesign();
+            toggleReportDesignPanel();
+        }
+
+        function resetReportDesign() {
+            if (confirm("هل أنت متأكد من إعادة تعيين تصميم التقرير إلى القيم الافتراضية؟")) {
+                localStorage.removeItem('report_design_config');
+                loadReportDesign();
+                const panel = document.getElementById('reportDesignPanel');
+                if (panel) panel.classList.add('hidden');
+            }
+        }
+
         async function init() {
             try {
                 const res = await fetch('/api/settings');
@@ -1047,11 +1368,12 @@
                         customStatuses = data;
                     }
                 }
-            } catch (e) { 
-                console.warn("Failed to load settings, using defaults"); 
+            } catch (e) {
+                console.warn("Failed to load settings, using defaults");
             }
-            
+
             updateStatusClasses();
+            loadReportDesign();
             await loadAttendance();
         }
 
@@ -1091,14 +1413,14 @@
         async function loadAttendance() {
             const startDate = document.getElementById('startDate').value;
             const endDate = document.getElementById('endDate').value;
-            
+
             currentDates = getDatesRange(startDate, endDate);
-            
+
             try {
                 const sRes = await fetch('/api/students');
                 if (sRes.ok) students = await sRes.json();
-            } catch(e) { console.error(e); }
-            
+            } catch (e) { console.error(e); }
+
             studentLastStatus = {};
             try {
                 const allRes = await fetch('/api/attendance');
@@ -1111,7 +1433,7 @@
                     });
                 }
             } catch (e) { console.error(e); }
-            
+
             attendanceData = {};
             try {
                 const aRes = await fetch(`/api/attendance/range?start=${startDate}&end=${endDate}`);
@@ -1120,7 +1442,7 @@
                     attendance.forEach(a => { attendanceData[`${a.student_id}_${a.date}`] = a.status; });
                 }
             } catch (e) { console.error(e); }
-            
+
             // Always fetch today's strict numbers explicitly for the global summary boxes
             const todayObj = new Date();
             const todayStr = todayObj.getFullYear() + '-' + String(todayObj.getMonth() + 1).padStart(2, '0') + '-' + String(todayObj.getDate()).padStart(2, '0');
@@ -1132,7 +1454,7 @@
                     tData.forEach(r => { todaysAttendance[r.student_id] = r.status; });
                 }
             } catch (e) { console.error(e); }
-            
+
             updateStatistics();
             renderTabs();
             renderTable();
@@ -1142,20 +1464,20 @@
             const counts = {};
             const allStatuses = getAllStatuses();
             for (const code of Object.keys(allStatuses)) { counts[code] = 0; }
-            
+
             let totalPresent = 0;
             let totalInfringers = 0;
-            
+
             // Base logic: All students are "Present" by default on any given day.
             students.forEach(student => {
                 const status = todaysAttendance[student.id] || 'present';
-                
+
                 if (status === 'present') {
                     totalPresent++;
                 } else {
                     totalInfringers++;
                 }
-                
+
                 if (counts[status] !== undefined) {
                     counts[status]++;
                 }
@@ -1173,7 +1495,7 @@
                 </div>
                 <div class="h-10 w-px bg-gray-300 self-center mx-2"></div>
             `;
-            
+
             for (const [code, data] of Object.entries(allStatuses)) {
                 if (code === 'present') continue;
                 container.innerHTML += `
@@ -1189,7 +1511,7 @@
          * Helper map to easily sort common Arabic group naming conventions.
          */
         function getGroupSortWeight(name) {
-            const map = { 'الأولى':1, 'الثانية':2, 'الثالثة':3, 'الرابعة':4, 'الخامسة':5, 'السادسة':6, 'السابعة':7, 'الثامنة':8, 'التاسعة':9, 'العاشرة':10 };
+            const map = { 'الأولى': 1, 'الثانية': 2, 'الثالثة': 3, 'الرابعة': 4, 'الخامسة': 5, 'السادسة': 6, 'السابعة': 7, 'الثامنة': 8, 'التاسعة': 9, 'العاشرة': 10 };
             for (let word in map) { if (name.includes(word)) return map[word]; }
             return 999;
         }
@@ -1197,14 +1519,14 @@
         function renderTabs() {
             const container = document.getElementById('groupTabs');
             container.innerHTML = '';
-            
+
             // Fixed correct Arabic numbering sorting logic
-            const groups = [...new Set(students.map(s => s.group_name))].sort((a,b) => {
+            const groups = [...new Set(students.map(s => s.group_name))].sort((a, b) => {
                 let wa = getGroupSortWeight(a), wb = getGroupSortWeight(b);
                 if (wa !== wb) return wa - wb;
                 return a.localeCompare(b);
             });
-            
+
             const allBtn = document.createElement('button');
             allBtn.className = `tab-btn ${currentGroupFilter === 'all' ? 'active' : ''}`;
             allBtn.textContent = 'الكل (All)';
@@ -1223,10 +1545,10 @@
         function renderTable() {
             const headerRow = document.getElementById('headerRow');
             const tbody = document.getElementById('attendanceBody');
-            
+
             headerRow.innerHTML = '';
             tbody.innerHTML = '';
-            
+
             // Standard columns
             const fixedHeaders = ['الرتبة', 'الاسم', 'الدولة / السلاح'];
             if (currentGroupFilter === 'all') {
@@ -1237,7 +1559,7 @@
                 th.textContent = h;
                 headerRow.appendChild(th);
             });
-            
+
             // Dynamic Dates
             const dayNames = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
             currentDates.forEach(date => {
@@ -1246,7 +1568,7 @@
                 th.innerHTML = `${dayNames[date.getDay()]}<br><span class="opacity-80 text-sm">${date.getDate()}/${date.getMonth() + 1}</span>`;
                 headerRow.appendChild(th);
             });
-            
+
             // Total Lifetime Deductions Column (Main Deduction Display)
             const totalDeductionsTh = document.createElement('th');
             totalDeductionsTh.className = 'text-center bg-red-600 text-white font-black';
@@ -1269,16 +1591,16 @@
             const actionTh = document.createElement('th');
             actionTh.className = 'text-center w-12 bg-gray-50';
             headerRow.appendChild(actionTh);
-            
+
             const allStatuses = getAllStatuses();
             const searchTerm = document.getElementById('searchInput').value.toLowerCase();
-            
+
             const filteredStudents = students.filter(s => {
                 const searchLower = searchTerm.toLowerCase();
-                const matchesSearch = s.name.toLowerCase().includes(searchLower) || 
-                                    s.rank.toLowerCase().includes(searchLower) || 
-                                    s.country.toLowerCase().includes(searchLower) ||
-                                    s.group_name.toLowerCase().includes(searchLower);
+                const matchesSearch = s.name.toLowerCase().includes(searchLower) ||
+                    s.rank.toLowerCase().includes(searchLower) ||
+                    s.country.toLowerCase().includes(searchLower) ||
+                    s.group_name.toLowerCase().includes(searchLower);
                 const matchesGroup = (currentGroupFilter === 'all' || s.group_name === currentGroupFilter);
                 return matchesSearch && matchesGroup;
             });
@@ -1286,7 +1608,7 @@
             filteredStudents.forEach((student) => {
                 const row = document.createElement('tr');
                 row.className = 'student-row bg-white';
-                
+
                 // Rank
                 const rankTd = document.createElement('td');
                 rankTd.className = 'font-bold text-gray-800';
@@ -1302,25 +1624,25 @@
 
                 // Country & Group
                 const cTd = document.createElement('td'); cTd.textContent = student.country; row.appendChild(cTd);
-                
+
                 if (currentGroupFilter === 'all') {
-                    const gTd = document.createElement('td'); 
+                    const gTd = document.createElement('td');
                     gTd.textContent = student.group_name;
                     gTd.className = 'text-gray-600 font-bold';
                     row.appendChild(gTd);
                 }
-                
+
                 let rangeDeductions = 0;
-                
+
                 // Dates Loop
                 currentDates.forEach(date => {
                     const dateStr = date.toISOString().split('T')[0];
                     const key = `${student.id}_${dateStr}`;
                     const status = attendanceData[key] || 'present';
                     const statusData = allStatuses[status] || allStatuses['present'];
-                    
+
                     rangeDeductions += (statusData.weight || 0);
-                    
+
                     const td = document.createElement('td');
                     td.className = `text-center cursor-pointer transition-colors status-${status}`;
                     td.textContent = statusData.ar || status;
@@ -1328,7 +1650,7 @@
                     td.onclick = () => cycleStatus(student.id, dateStr, td);
                     row.appendChild(td);
                 });
-                
+
                 // Total Lifetime Deductions Column (Shows all deductions ever)
                 const totalDeductionsTd = document.createElement('td');
                 totalDeductionsTd.className = 'text-center font-bold text-lg bg-red-50 border-x border-gray-200';
@@ -1367,7 +1689,7 @@
                 actionTd.className = 'text-center';
                 actionTd.innerHTML = `<button onclick="deleteStudent(${student.id}, '${student.name}')" class="text-red-500 hover:text-white hover:bg-red-600 border border-red-200 bg-red-50 px-2 py-1 rounded transition-colors"><i class="fas fa-trash"></i></button>`;
                 row.appendChild(actionTd);
-                
+
                 tbody.appendChild(row);
             });
         }
@@ -1375,7 +1697,7 @@
         async function cycleStatus(studentId, date, cell) {
             const allStatuses = getAllStatuses();
             const statuses = Object.keys(allStatuses);
-            
+
             let currentStatus = 'present';
             for (const key of statuses) {
                 if (cell.classList.contains(`status-${key}`)) {
@@ -1383,10 +1705,10 @@
                     break;
                 }
             }
-            
+
             const nextIndex = (statuses.indexOf(currentStatus) + 1) % statuses.length;
             const newStatus = statuses[nextIndex];
-            
+
             // Update lifetime statistics locally for immediate feedback
             const student = students.find(s => s.id === studentId);
             if (student) {
@@ -1397,14 +1719,14 @@
             }
 
             attendanceData[`${studentId}_${date}`] = newStatus;
-            
+
             // Sync with todaysAttendance if updating today
             const todayObj = new Date();
             const todayStr = todayObj.getFullYear() + '-' + String(todayObj.getMonth() + 1).padStart(2, '0') + '-' + String(todayObj.getDate()).padStart(2, '0');
             if (date === todayStr) {
                 todaysAttendance[studentId] = newStatus;
             }
-            
+
             updateStatistics();
             renderTable();
 
@@ -1432,50 +1754,50 @@
             document.getElementById('reportStudentRank').textContent = rank;
             document.getElementById('reportStudentCountry').textContent = country;
             document.getElementById('reportStudentGroup').textContent = group;
-            
+
             document.getElementById('studentReportModal').classList.remove('hidden');
             const tbody = document.getElementById('reportTableBody');
             tbody.innerHTML = '<tr><td colspan="3" class="text-center p-8 text-gray-500"><i class="fas fa-spinner fa-spin text-2xl mb-2"></i><br>جاري تحميل السجلات...</td></tr>';
-            
+
             try {
                 const res = await fetch('/api/attendance');
                 const allRecords = await res.json();
-                
+
                 const allStatuses = getAllStatuses();
                 let historicalDeduction = 0;
                 let html = '';
                 let infractionsCount = 0;
-                
+
                 const studentRecords = allRecords.filter(r => r.student_id === studentId);
-                studentRecords.sort((a,b) => new Date(b.date) - new Date(a.date));
-                
+                studentRecords.sort((a, b) => new Date(b.date) - new Date(a.date));
+
                 studentRecords.forEach(r => {
                     const st = allStatuses[r.status] || allStatuses['present'];
                     const w = st.weight || 0;
                     historicalDeduction += w;
-                    
+
                     // Filter out 'present' status visually from report
                     if (r.status === 'present') return;
-                    
+
                     infractionsCount++;
                     const isPenalty = w > 0;
-                    
+
                     html += `<tr class="${isPenalty ? 'bg-red-50' : ''}">
                         <td class="p-3 border-b font-bold text-gray-700">${r.date}</td>
                         <td class="p-3 border-b text-center"><span class="px-3 py-1 rounded shadow-sm text-sm text-white font-bold" style="background-color: ${st.color}">${st.ar}</span></td>
                         <td class="p-3 border-b text-center ${isPenalty ? 'text-red-600 font-black' : 'text-gray-400'}">${isPenalty ? '-' + w : '0'}</td>
                     </tr>`;
                 });
-                
+
                 if (infractionsCount === 0) {
                     html = '<tr><td colspan="3" class="text-center p-8 text-gray-500 font-bold">سجلات ممتازة! لا يوجد غياب أو مخالفات للخصم.</td></tr>';
                 }
-                
+
                 tbody.innerHTML = html;
                 document.getElementById('reportTotalDeduction').textContent = historicalDeduction > 0 ? '-' + historicalDeduction : '0';
                 document.getElementById('reportFinalScore').textContent = 100 - historicalDeduction;
-                
-            } catch(e) {
+
+            } catch (e) {
                 tbody.innerHTML = '<tr><td colspan="3" class="text-center p-4 text-red-500 font-bold">حدث خطأ في تحميل التقرير.</td></tr>';
             }
         }
@@ -1484,14 +1806,14 @@
         function loadStatusesForModal() {
             const container = document.getElementById('statusesList');
             container.innerHTML = '';
-            
+
             // Iterate over the unified allStatuses map
             const allStatuses = getAllStatuses();
-            
+
             for (const [code, data] of Object.entries(allStatuses)) {
                 const wt = data.weight || 0;
                 const isDefault = Object.keys(DEFAULT_STATUS_OPTIONS).includes(code);
-                
+
                 const div = document.createElement('div');
                 div.className = 'flex flex-wrap items-center gap-4 bg-white p-3 rounded-lg border border-gray-200 shadow-sm';
                 div.innerHTML = `
@@ -1508,8 +1830,8 @@
                             class="w-16 border border-gray-300 rounded px-1 py-1 text-center font-bold text-red-600"
                             onchange="updateStatusWeight('${code}', this.value)">
                     </div>
-                    ${isDefault ? 
-                        '<span class="text-xs bg-gray-100 text-gray-500 px-2 py-2 rounded w-10 text-center" title="لا يمكن حذف الحالات الأساسية"><i class="fas fa-lock"></i></span>' : 
+                    ${isDefault ?
+                        '<span class="text-xs bg-gray-100 text-gray-500 px-2 py-2 rounded w-10 text-center" title="لا يمكن حذف الحالات الأساسية"><i class="fas fa-lock"></i></span>' :
                         `<button onclick="deleteStatus('${code}')" class="text-red-500 hover:text-white hover:bg-red-600 border border-red-200 bg-red-50 p-2 rounded w-10 transition-colors"><i class="fas fa-trash"></i></button>`
                     }
                 `;
@@ -1518,23 +1840,23 @@
         }
 
         async function updateStatusWeight(code, weight) {
-            if(!customStatuses[code]) customStatuses[code] = { ...DEFAULT_STATUS_OPTIONS[code] };
+            if (!customStatuses[code]) customStatuses[code] = { ...DEFAULT_STATUS_OPTIONS[code] };
             customStatuses[code].weight = parseFloat(weight) || 0;
             await saveStatuses();
             renderTable();
         }
-        
+
         async function updateStatusColor(code, color) {
-            if(!customStatuses[code]) customStatuses[code] = { ...DEFAULT_STATUS_OPTIONS[code] };
+            if (!customStatuses[code]) customStatuses[code] = { ...DEFAULT_STATUS_OPTIONS[code] };
             customStatuses[code].color = color;
             await saveStatuses();
             updateStatusClasses();
             updateStatistics();
             renderTable();
         }
-        
+
         async function updateStatusName(code, name) {
-            if(!customStatuses[code]) customStatuses[code] = { ...DEFAULT_STATUS_OPTIONS[code] };
+            if (!customStatuses[code]) customStatuses[code] = { ...DEFAULT_STATUS_OPTIONS[code] };
             customStatuses[code].ar = name;
             await saveStatuses();
             loadStatusesForModal();
@@ -1561,7 +1883,7 @@
                 await loadAttendance();
             }
         }
-        
+
         async function saveStatuses() {
             await fetch('/api/settings', {
                 method: 'POST',
@@ -1576,13 +1898,13 @@
             const formData = new FormData(e.target);
             const data = Object.fromEntries(formData);
             const code = data.code.toLowerCase().replace(/\s+/g, '_');
-            
+
             customStatuses[code] = {
                 ar: data.ar,
                 color: data.color,
                 weight: parseFloat(data.weight) || 0
             };
-            
+
             await saveStatuses();
             loadStatusesForModal();
             updateStatusClasses();
@@ -1615,16 +1937,16 @@
         document.getElementById('importFile').addEventListener('change', async (e) => {
             const file = e.target.files[0];
             if (!file) return;
-            
+
             const sheetSelect = document.getElementById('sheetSelect');
             sheetSelect.innerHTML = '<option value="">جاري تحميل الورقات...</option>';
             document.getElementById('sheetSelectContainer').style.display = 'block';
-            
+
             try {
                 const arrayBuffer = await file.arrayBuffer();
                 const workbook = XLSX.read(arrayBuffer, { type: 'array' });
                 const sheetNames = workbook.SheetNames;
-                
+
                 sheetSelect.innerHTML = '<option value="">-- اختر الورقة --</option>';
                 sheetNames.forEach(name => {
                     const option = document.createElement('option');
@@ -1652,17 +1974,17 @@
         async function updateManualDeduction(studentId, value) {
             const val = parseFloat(value) || 0;
             const student = students.find(s => s.id === studentId);
-            
+
             if (student) {
                 // Recalculate lifetime total with NEW manual deduction
                 const diff = val - (student.manual_deduction || 0);
                 student.manual_deduction = val;
                 student.total_deductions = (student.total_deductions || 0) + diff;
                 student.total_score = Math.max(0, 100 - student.total_deductions);
-                
+
                 // Refresh table to update the score column
                 renderTable();
-                
+
                 // Sync with server
                 await fetch(`/api/students/${studentId}/manual-deduction`, {
                     method: 'PATCH',
@@ -1677,7 +1999,7 @@
                 try {
                     await fetch('/api/shutdown', { method: 'POST' });
                     document.body.innerHTML = '<div class="flex h-screen items-center justify-center bg-gray-900 text-white flex-col gap-4 text-center p-4"> <i class="fas fa-power-off text-6xl text-red-500 animate-pulse"></i> <h1 class="text-3xl font-black">تم إغلاق البرنامج بنجاح</h1> <p class="text-xl">يمكنك الآن إغلاق هذه النافذة في المتصفح.</p> </div>';
-                } catch(e) {
+                } catch (e) {
                     window.close();
                 }
             }
@@ -1686,4 +2008,5 @@
         init();
     </script>
 </body>
+
 </html>
