@@ -164,6 +164,7 @@
                 <span>خروج</span>
             </button>
             <button onclick="showDailyReportModal()" class="btn bg-white bg-opacity-10 hover:bg-opacity-20 border border-white border-opacity-30"><i class="fas fa-file-alt"></i> التقرير اليومي</button>
+            <button onclick="showComprehensiveReportModal()" class="btn bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2 shadow-sm"><i class="fas fa-list-alt"></i> تقرير شامل</button>
             <button onclick="showSettingsModal()" class="btn btn-gray bg-white bg-opacity-20 hover:bg-opacity-30"><i class="fas fa-cog"></i> إعدادات</button>
             <button onclick="showImportModal()" class="btn btn-purple"><i class="fas fa-file-import"></i> استيراد</button>
             <button onclick="showExportModal()" class="btn btn-green"><i class="fas fa-file-excel"></i> تصدير</button>
@@ -512,23 +513,234 @@
         </div>
     </div>
 
+    <!-- Comprehensive Report Modal -->
+    <div id="comprehensiveReportModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[80] pt-6 pb-6">
+        <div class="bg-white rounded-lg p-6 w-full max-w-5xl max-h-[92vh] overflow-y-auto relative text-gray-900 printable-area">
+            <div class="flex justify-between items-center mb-4 border-b pb-4 no-print">
+                <div class="flex items-center gap-3">
+                    <h3 class="text-2xl font-bold text-gray-800">التقرير الشامل للدارسين</h3>
+                    <span class="bg-indigo-100 text-indigo-800 text-xs font-semibold px-2.5 py-0.5 rounded border border-indigo-200">شامل وخصومات</span>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="printComprehensiveReport()" class="btn btn-blue flex items-center gap-2"><i class="fas fa-print"></i> طباعة التقرير</button>
+                    <button onclick="hideComprehensiveReportModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-2xl"></i></button>
+                </div>
+            </div>
+
+            <!-- Filter Controls (No Print) -->
+            <div class="mb-6 no-print bg-gray-50 p-4 rounded-lg border border-gray-200 flex flex-wrap gap-6 items-center">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">نوع التقرير للعرض والطباعة:</label>
+                    <select id="compReportFilter" class="p-2 border border-gray-300 rounded-md text-sm font-bold w-64 bg-white shadow-sm focus:ring-2 focus:ring-indigo-500" onchange="renderComprehensiveReport()">
+                        <option value="all">عرض وطباعة جميع الدارسين</option>
+                        <option value="deducted">عرض وطباعة الدارسين المخصوم منهم درجات فقط</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">تصفية بالجماعة:</label>
+                    <select id="compReportGroupFilter" class="p-2 border border-gray-300 rounded-md text-sm font-bold w-48 bg-white shadow-sm focus:ring-2 focus:ring-indigo-500" onchange="renderComprehensiveReport()">
+                        <option value="all">جميع الجماعات</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Official Print Header -->
+            <div id="compPrintHeader" class="hidden print-block w-full mb-4">
+                <div class="flex justify-between items-start mb-2">
+                    <div class="text-right">
+                        <div class="font-bold mb-1">الأكاديمية العسكرية للدراسات العليا والإستراتيجية</div>
+                        <div class="font-bold"><span class="border-b-2 border-black pb-0.5 inline-block">كلية الحرب العليا</span></div>
+                    </div>
+                    <div class="text-left text-sm font-bold">
+                        <div>التاريــخ : <span id="compPrintDateDisplay"></span></div>
+                    </div>
+                </div>
+
+                <div class="text-center py-2 my-3">
+                    <h1 class="text-2xl font-black mb-1 inline-block border-b-2 border-black pb-1">كشف التقرير الشامل لدرجات وخصومات الدارسين</h1>
+                    <h2 class="text-lg font-bold mt-2" id="compReportSubTitle"></h2>
+                </div>
+            </div>
+
+            <!-- Summary Stats Header inside Report Modal -->
+            <div id="compReportSummary" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 text-center no-print">
+                <div class="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                    <div class="text-xs text-blue-700 font-bold">عدد الدارسين المعروضين</div>
+                    <div class="text-2xl font-black text-blue-900" id="compTotalStudentsCount">0</div>
+                </div>
+                <div class="bg-red-50 p-3 rounded-lg border border-red-200">
+                    <div class="text-xs text-red-700 font-bold">عدد الدارسين المخصوم منهم</div>
+                    <div class="text-2xl font-black text-red-900" id="compDeductedStudentsCount">0</div>
+                </div>
+                <div class="bg-amber-50 p-3 rounded-lg border border-amber-200">
+                    <div class="text-xs text-amber-700 font-bold">إجمالي النقاط المخصومة</div>
+                    <div class="text-2xl font-black text-amber-900" id="compTotalDeductionsSum">0</div>
+                </div>
+                <div class="bg-emerald-50 p-3 rounded-lg border border-emerald-200">
+                    <div class="text-xs text-emerald-700 font-bold">نسبة انضباط الدفعة</div>
+                    <div class="text-2xl font-black text-emerald-900" id="compDisciplineRate">100%</div>
+                </div>
+            </div>
+
+            <!-- Main Comprehensive Table -->
+            <div class="border border-gray-200 rounded-lg overflow-hidden print-no-border mb-6">
+                <table class="w-full text-right border-black border-collapse">
+                    <thead class="bg-gray-100 text-gray-800 font-bold">
+                        <tr>
+                            <th class="p-2 border text-center align-middle" style="width: 4%;">م</th>
+                            <th class="p-2 border text-right align-middle" style="width: 12%;">الرتبة</th>
+                            <th class="p-2 border text-right align-middle" style="width: 32%;">الاسم</th>
+                            <th class="p-2 border text-center align-middle" style="width: 18%;">السلاح /<br>الدولة</th>
+                            <th class="p-2 border text-center align-middle" style="width: 10%;">الجماعة</th>
+                            <th class="p-2 border text-center align-middle" style="width: 8%;">خصم<br>إضافي</th>
+                            <th class="p-2 border text-center align-middle" style="width: 8%;">مجموع<br>الخصومات</th>
+                            <th class="p-2 border text-center align-middle" style="width: 8%;">الدرجة<br>النهائية</th>
+                        </tr>
+                    </thead>
+                    <tbody id="compReportTableBody">
+                        <!-- Student rows injected here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Signature Footer -->
+            <div id="compPrintFooter" class="hidden print-block mt-12 text-left pl-24">
+                <div class="inline-block text-center font-bold">
+                    <div>التوقيع /</div>
+                    <div class="mt-8">لواء أح / أسامة مصطفى على</div>
+                    <div class="text-sm">مدير كلية الحرب العليا</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <style>
+        @page {
+            size: A4 portrait;
+            margin: 8mm 10mm;
+        }
+
         @media print {
+            html, body {
+                height: auto !important;
+                overflow: visible !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: white !important;
+            }
+
             body * { visibility: hidden; }
             .printable-area, .printable-area * { visibility: visible; }
-            .printable-area { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 0; }
+            .printable-area { 
+                position: static !important; 
+                top: auto !important; 
+                left: auto !important; 
+                width: 100% !important; 
+                margin: 0 !important; 
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+
+            #compPrintHeader, #compPrintFooter {
+                display: block !important;
+            }
+
             .no-print { display: none !important; }
             .print-block { display: block !important; }
             .print-grid { display: grid !important; }
+
+            #printHeader {
+                margin-bottom: 10px !important;
+            }
+
+            #printHeader > div:first-child {
+                margin-bottom: 6px !important;
+            }
+
+            #printHeader .py-4 {
+                padding-top: 4px !important;
+                padding-bottom: 4px !important;
+                margin-top: 6px !important;
+                margin-bottom: 6px !important;
+            }
+
+            #printHeader h1 {
+                font-size: 16pt !important;
+                margin-bottom: 2px !important;
+            }
+
+            #printHeader h2 {
+                font-size: 12pt !important;
+            }
+
+            #foreignByCountryTable {
+                display: block !important;
+                margin-bottom: 10px !important;
+            }
+
             .bg-white { background: white !important; }
             .shadow-sm { box-shadow: none !important; }
             .print-no-border { border: none !important; border-radius: 0 !important; }
             .print-text-black { color: black !important; }
             .print-no-bg { background: transparent !important; border: 1px solid black !important; }
-            table { border: 1.5px solid black !important; border-collapse: collapse !important; width: 100% !important; margin-bottom: 20px; }
-            th, td { border: 1.5px solid black !important; padding: 6px 10px !important; color: black !important; background: transparent !important; }
-            thead tr { background-color: #f2f2f2 !important; -webkit-print-color-adjust: exact; }
-            h1, h2, h3, h4 { color: black !important; font-family: 'Simplified Arabic', 'serif' !important; }
+
+            table { 
+                border: 1.5px solid black !important; 
+                border-collapse: collapse !important; 
+                width: 100% !important; 
+                margin-bottom: 10px !important; 
+                page-break-inside: auto !important;
+                break-inside: auto !important;
+                table-layout: fixed !important;
+            }
+
+            tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            th, td { 
+                border: 1.2px solid black !important; 
+                padding: 2.5px 3px !important; 
+                font-size: 8.5pt !important;
+                color: black !important; 
+                background: transparent !important; 
+                word-wrap: break-word !important;
+                overflow-wrap: break-word !important;
+                box-sizing: border-box !important;
+                line-height: 1.25 !important;
+                vertical-align: middle !important;
+            }
+
+            thead {
+                display: table-header-group !important;
+            }
+
+            thead tr { 
+                background-color: #f2f2f2 !important; 
+                -webkit-print-color-adjust: exact; 
+                print-color-adjust: exact;
+            }
+
+            h1, h2, h3, h4 { 
+                color: black !important; 
+                font-family: 'Simplified Arabic', 'serif' !important; 
+            }
+
+            .print-block h4 {
+                font-size: 12pt !important;
+                margin-bottom: 4px !important;
+            }
+
+            #printFooter, #compPrintFooter {
+                margin-top: 15px !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            #printSignatureName {
+                margin-top: 16px !important;
+            }
         }
     </style>
     <script>
@@ -898,6 +1110,95 @@
         }
         function hideDailyReportModal() { document.getElementById('dailyReportModal').classList.add('hidden'); }
         function hideStudentReportModal() { document.getElementById('studentReportModal').classList.add('hidden'); }
+
+        function showComprehensiveReportModal() {
+            const groupFilterSelect = document.getElementById('compReportGroupFilter');
+            if (groupFilterSelect) {
+                const groups = [...new Set(students.map(s => s.group_name))].filter(Boolean).sort();
+                let optionsHtml = '<option value="all">جميع الجماعات</option>';
+                groups.forEach(g => {
+                    optionsHtml += `<option value="${g}">${g}</option>`;
+                });
+                groupFilterSelect.innerHTML = optionsHtml;
+            }
+
+            document.getElementById('comprehensiveReportModal').classList.remove('hidden');
+            renderComprehensiveReport();
+        }
+
+        function hideComprehensiveReportModal() {
+            document.getElementById('comprehensiveReportModal').classList.add('hidden');
+        }
+
+        function printComprehensiveReport() {
+            window.print();
+        }
+
+        function renderComprehensiveReport() {
+            const filterType = document.getElementById('compReportFilter').value;
+            const selectedGroup = document.getElementById('compReportGroupFilter').value;
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            document.getElementById('compPrintDateDisplay').textContent = todayStr;
+
+            let filtered = [...students];
+
+            if (selectedGroup !== 'all') {
+                filtered = filtered.filter(s => s.group_name === selectedGroup);
+            }
+
+            if (filterType === 'deducted') {
+                filtered = filtered.filter(s => (s.total_deductions || 0) > 0);
+                document.getElementById('compReportSubTitle').textContent = `الدارسين المخصوم منهم درجات فقط - بتاريخ ${todayStr}م`;
+            } else {
+                document.getElementById('compReportSubTitle').textContent = `جميع الدارسين - بتاريخ ${todayStr}م`;
+            }
+
+            filtered.sort((a, b) => {
+                let comp = (a.group_name || '').localeCompare(b.group_name || '');
+                if (comp !== 0) return comp;
+                return (a.name || '').localeCompare(b.name || '');
+            });
+
+            const totalCount = students.length;
+            const totalDeductedCount = students.filter(s => (s.total_deductions || 0) > 0).length;
+            const sumDeductions = students.reduce((acc, s) => acc + (s.total_deductions || 0), 0);
+            const disciplineRate = totalCount > 0 ? (((totalCount - totalDeductedCount) / totalCount) * 100).toFixed(1) : 100;
+
+            document.getElementById('compTotalStudentsCount').textContent = filtered.length;
+            document.getElementById('compDeductedStudentsCount').textContent = totalDeductedCount;
+            document.getElementById('compTotalDeductionsSum').textContent = sumDeductions.toFixed(1);
+            document.getElementById('compDisciplineRate').textContent = `${disciplineRate}%`;
+
+            const tbody = document.getElementById('compReportTableBody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center p-8 font-bold text-gray-500">لا يوجد بيانات تطابق الخيارات المحددة.</td></tr>`;
+                return;
+            }
+
+            let html = '';
+            filtered.forEach((student, idx) => {
+                const manual = student.manual_deduction || 0;
+                const totalDed = student.total_deductions || 0;
+                const score = student.total_score !== undefined ? student.total_score : Math.max(0, 100 - totalDed);
+                const scoreClass = score < 90 ? 'text-red-600 font-black' : (score < 100 ? 'text-amber-600 font-bold' : 'text-green-700 font-bold');
+
+                html += `
+                    <tr class="${idx % 2 === 1 ? 'bg-gray-50' : 'bg-white'}">
+                        <td class="p-2 border text-center font-semibold">${idx + 1}</td>
+                        <td class="p-2 border font-semibold">${student.rank}</td>
+                        <td class="p-2 border font-bold text-gray-900">${student.name}</td>
+                        <td class="p-2 border">${student.country || '-'}</td>
+                        <td class="p-2 border text-center font-semibold">${student.group_name}</td>
+                        <td class="p-2 border text-center ${manual > 0 ? 'text-red-600 font-bold' : ''}">${manual > 0 ? '-' + manual : '0'}</td>
+                        <td class="p-2 border text-center ${totalDed > 0 ? 'text-red-600 font-black' : 'text-gray-500'}">${totalDed > 0 ? '-' + totalDed : '0'}</td>
+                        <td class="p-2 border text-center ${scoreClass}">${score}</td>
+                    </tr>
+                `;
+            });
+
+            tbody.innerHTML = html;
+        }
 
         function printDailyReport() { window.print(); }
 

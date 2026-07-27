@@ -278,6 +278,41 @@ def logout():
     return redirect(url_for("login"))
 
 
+@app.route("/api/change-password", methods=["POST"])
+@login_required
+def change_password():
+    """Change current logged in user password verifying recent password"""
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
+    
+    current_password = data.get("current_password")
+    new_password = data.get("new_password")
+    confirm_password = data.get("confirm_password")
+    
+    if not all([current_password, new_password, confirm_password]):
+        return jsonify({"error": "جميع الحقول مطلوبة"}), 400
+    
+    if not current_user.check_password(current_password):
+        return jsonify({"error": "كلمة المرور الحالية غير صحيحة"}), 400
+    
+    if len(new_password) < 6:
+        return jsonify({"error": "كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل"}), 400
+    
+    if new_password != confirm_password:
+        return jsonify({"error": "كلمات المرور الجديدة غير متطابقة"}), 400
+    
+    try:
+        current_user.set_password(new_password)
+        db.session.commit()
+        return jsonify({"message": "تم تغيير كلمة المرور بنجاح"}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": f"فشل تغيير كلمة المرور: {str(e)}"}), 500
+
+
+
 @app.route("/")
 def index():
     """Always redirect to login page"""

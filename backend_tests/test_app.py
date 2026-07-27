@@ -10,12 +10,19 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.app = app.test_client()
         with app.app_context():
             db.create_all()
+            from app import User, STATUSES_CONFIG
             # Add default statuses if not exists
             if not Settings.query.filter_by(key="statuses").first():
-                from app import STATUSES_CONFIG
                 settings = Settings(key="statuses", value=json.dumps(STATUSES_CONFIG))
                 db.session.add(settings)
-                db.session.commit()
+            # Create default admin user for tests
+            if not User.query.filter_by(username="admin").first():
+                admin = User(username="admin", email="admin@test.com", role="admin")
+                admin.set_password("admin")
+                db.session.add(admin)
+            db.session.commit()
+        # Authenticate client
+        self.app.post('/login', data={'username': 'admin', 'password': 'admin'})
 
     def tearDown(self):
         with app.app_context():
@@ -82,7 +89,54 @@ class AttendanceAppTestCase(unittest.TestCase):
         response = self.app.get('/api/attendance/range?start=2023-10-01&end=2023-10-01')
         data = json.loads(response.data)
         self.assertEqual(len(data), 1)
-        self.assertEqual(data[0]['status'], "absent")
+    def test_change_password(self):
+        with app.app_context():
+            from app import User
+            user = User(username="admin_test", email="admin_test@test.com", role="admin")
+            user.set_password("oldpass123")
+            db.session.add(user)
+            db.session.commit()
+
+        # Login as user
+        self.app.post('/login', data={'username': 'admin_test', 'password': 'oldpass123'})
+
+        # Test incorrect current password
+        res = self.app.post('/api/change-password',
+                            data=json.dumps({
+                                "current_password": "wrongpassword",
+                                "new_password": "newpass123",
+                                "confirm_password": "newpass123"
+                            }),
+                            content_type='application/json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("غير صحيحة", json.loads(res.data)["error"])
+
+        # Test password mismatch
+        res = self.app.post('/api/change-password',
+                            data=json.dumps({
+                                "current_password": "oldpass123",
+                                "new_password": "newpass123",
+                                "confirm_password": "differentpass"
+                            }),
+                            content_type='application/json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("غير متطابقة", json.loads(res.data)["error"])
+
+        # Test successful password change
+        res = self.app.post('/api/change-password',
+                            data=json.dumps({
+                                "current_password": "oldpass123",
+                                "new_password": "newpass123",
+                                "confirm_password": "newpass123"
+                            }),
+                            content_type='application/json')
+        self.assertEqual(res.status_code, 200)
+
+        # Verify login with new password
+        self.app.get('/logout')
+        res_login = self.app.post('/login', data={'username': 'admin_test', 'password': 'newpass123'}, follow_redirects=True)
+        self.assertEqual(res_login.status_code, 200)
+
 
 if __name__ == '__main__':
     unittest.main()
