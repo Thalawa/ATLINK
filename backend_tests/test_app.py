@@ -17,10 +17,10 @@ class AttendanceAppTestCase(unittest.TestCase):
                 db.session.add(settings)
             # Create default admin user for tests
             if not User.query.filter_by(username="admin").first():
-                admin = User(username="admin", email="admin@test.com", role="admin")
+                admin = User(username="admin", email="admin@test.com", role="admin", password_changed=True)
                 admin.set_password("admin")
                 db.session.add(admin)
-            db.session.commit()
+                db.session.commit()
         # Authenticate client
         self.app.post('/login', data={'username': 'admin', 'password': 'admin'})
 
@@ -135,6 +135,36 @@ class AttendanceAppTestCase(unittest.TestCase):
         # Verify login with new password
         self.app.get('/logout')
         res_login = self.app.post('/login', data={'username': 'admin_test', 'password': 'newpass123'}, follow_redirects=True)
+        self.assertEqual(res_login.status_code, 200)
+
+    def test_force_password_change(self):
+        # Create user with password_changed=False
+        with app.app_context():
+            from app import User
+            user = User(username="force_test", email="force_test@test.com", role="admin")
+            user.set_password("oldpass123")
+            user.password_changed = False
+            db.session.add(user)
+            db.session.commit()
+            uid = user.id
+
+        # Login
+        self.app.post('/login', data={'username': 'force_test', 'password': 'oldpass123'})
+
+        # GET should return 200
+        res = self.app.get('/force-password-change')
+        self.assertEqual(res.status_code, 200)
+
+        # POST should redirect to dashboard on success
+        res = self.app.post('/force-password-change',
+                            data={'current_password': 'oldpass123',
+                                  'new_password': 'newpass123',
+                                  'confirm_password': 'newpass123'})
+        self.assertEqual(res.status_code, 302)
+
+        # Confirm new password works
+        self.app.get('/logout')
+        res_login = self.app.post('/login', data={'username': 'force_test', 'password': 'newpass123'}, follow_redirects=True)
         self.assertEqual(res_login.status_code, 200)
 
 

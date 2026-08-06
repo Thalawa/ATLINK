@@ -1,0 +1,100 @@
+"""Application factory for the attendance system."""
+import os
+import sys
+from datetime import datetime
+
+import json
+from flask import Flask
+from flask_sqlalchemy import SQLAlchemy
+from flask_login import LoginManager
+
+from config import STATUSES_CONFIG, get_statuses
+from csrf import init_csrf
+
+
+def resource_path(relative_path):
+    """Get absolute path to resource, works for dev and for PyInstaller."""
+    try:
+        base_path = sys._MEIPASS
+    except Exception:
+        base_path = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base_path, relative_path)
+
+
+def get_instance_path():
+    """Get instance folder path next to exe or in dev."""
+    if getattr(sys, 'frozen', False):
+        return os.path.join(os.path.dirname(sys.executable), 'instance')
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instance')
+
+
+def create_app():
+    """Create and configure the Flask application."""
+    instance_path = get_instance_path()
+    if not os.path.exists(instance_path):
+        os.makedirs(instance_path)
+
+    app = Flask(
+        __name__,
+        template_folder=resource_path('templates'),
+        static_folder=resource_path('static'),
+    )
+    app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{os.path.join(instance_path, 'attendance.db')}"
+    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+    app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "your-secret-key-change-this-in-production")
+
+    from models import db
+    db.init_app(app)
+
+    login_manager = LoginManager()
+    login_manager.init_app(app)
+    login_manager.login_view = "login"
+    login_manager.login_message = "Please log in to access this page."
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        from models import User
+        return User.query.get(int(user_id))
+
+    # CSRF
+    from csrf import init_csrf
+    init_csrf(app)
+
+    # Register blueprints
+    from routes.auth import bp as auth_bp
+    from routes.api import bp as api_bp
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(api_bp)
+
+    # Make CSRF token available in all templates
+    @app.context_processor
+    def inject_csrf_token():
+        from flask import session
+        return dict(csrf_token=session.get("csrf_token", ""))
+
+    return app
+
+
+def init_db(app):
+    """Initialize database with default settings if they don't exist."""
+    from models import db, User, Settings, Student, Attendance
+
+    with app.app_context():
+        db.create_all()
+        from config import STATUSES_CONFIG
+        if not Settings.query.filter_by(key="statuses").first():
+            settings = Settings(key="statuses", value=json.dumps(STATUSES_CONFIG))
+            db.session.add(settings)
+            db.session.commit()
+
+        if not User.query.filter_by(username="admin").first():
+            admin = User()
+            admin.username = "admin"
+            admin.email = "admin@attendance.local"
+            admin.set_password("admin")
+            admin.role = "admin"
+            db.session.add(admin)
+            db.session.commit()
+            print("[OK] Database initialized successfully!")
+            print("Default admin user created. Username: admin, Password: admin")
+            print("[WARNING] CHANGE THE DEFAULT PASSWORD IMMEDIATELY!")

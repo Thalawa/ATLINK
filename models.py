@@ -1,0 +1,84 @@
+"""Database models for the attendance system."""
+from flask_sqlalchemy import SQLAlchemy
+from flask_login import UserMixin
+from werkzeug.security import generate_password_hash
+from datetime import datetime
+
+db = SQLAlchemy()
+
+
+class User(UserMixin, db.Model):
+    """Model for user authentication"""
+
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    role = db.Column(db.String(20), default="user")  # "admin" or "user"
+    password_changed = db.Column(db.Boolean, default=False)  # forced password change on first login
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def set_password(self, password):
+        """Hash and set password"""
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        """Check if provided password matches hash"""
+        from werkzeug.security import check_password_hash
+        return check_password_hash(self.password_hash, password)
+
+    def is_admin(self):
+        """Check if user is admin"""
+        return self.role == "admin"
+
+
+class Settings(db.Model):
+    """Model for storing application settings"""
+
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(50), unique=True, nullable=False)
+    value = db.Column(db.Text, nullable=False)
+
+
+class Student(db.Model):
+    """Model for student records"""
+
+    id = db.Column(db.Integer, primary_key=True)
+    rank = db.Column(db.String(50), nullable=False)
+    name = db.Column(db.String(100), nullable=False)
+    country = db.Column(db.String(50), nullable=False)
+    group_name = db.Column(db.String(50), nullable=False)
+    manual_deduction = db.Column(db.Float, default=0.0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    attendances = db.relationship(
+        "Attendance", backref="student", lazy=True, cascade="all, delete-orphan"
+    )
+
+
+class Attendance(db.Model):
+    """Model for attendance records"""
+
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("student.id"), nullable=False)
+    date = db.Column(db.Date, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="present")
+
+    __table_args__ = (
+        db.UniqueConstraint("student_id", "date", name="unique_attendance"),
+    )
+
+
+class AuditLog(db.Model):
+    """Model for audit trail"""
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
+    action = db.Column(db.String(50), nullable=False)
+    target_type = db.Column(db.String(50), nullable=False)
+    target_id = db.Column(db.Integer, nullable=True)
+    old_value = db.Column(db.Text, nullable=True)
+    new_value = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    user = db.relationship("User", backref="audit_logs", lazy=True)
