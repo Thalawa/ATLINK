@@ -22,8 +22,10 @@ def index():
 
 
 @bp.route("/dashboard")
+@login_required
 def dashboard():
-    return render_template("index.html", is_admin=current_user.is_admin())
+    is_admin = current_user.is_authenticated and current_user.is_admin()
+    return render_template("index.html", is_admin=is_admin)
 
 
 @bp.route("/register", methods=["GET", "POST"])

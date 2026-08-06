@@ -6,6 +6,13 @@ from app import app, db, User
 from flask import request, redirect, url_for, render_template, session, jsonify
 from flask_login import current_user
 
+with app.app_context():
+    db.create_all()
+    old_user = User.query.filter((User.username == 'newuser123') | (User.email == 'newuser@example.com')).first()
+    if old_user:
+        db.session.delete(old_user)
+        db.session.commit()
+
 with app.test_client() as client:
     with client.session_transaction() as sess:
         sess.clear()
@@ -13,7 +20,8 @@ with app.test_client() as client:
     print("=== Testing Registration ===")
     
     # Test 1: Check current user
-    print(f"Test 1 - Before registration: current_user.is_authenticated = {current_user.is_authenticated}")
+    with app.test_request_context():
+        print(f"Test 1 - Before registration: current_user.is_authenticated = {current_user.is_authenticated}")
     
     # Test 2: Try to access register page
     response = client.get('/register')

@@ -15,14 +15,20 @@ class AttendanceAppTestCase(unittest.TestCase):
             if not Settings.query.filter_by(key="statuses").first():
                 settings = Settings(key="statuses", value=json.dumps(STATUSES_CONFIG))
                 db.session.add(settings)
-            # Create default admin user for tests
-            if not User.query.filter_by(username="admin").first():
+            # Create or update default admin user for tests
+            admin = User.query.filter_by(username="admin").first()
+            if not admin:
                 admin = User(username="admin", email="admin@test.com", role="admin", password_changed=True)
-                admin.set_password("admin")
                 db.session.add(admin)
-                db.session.commit()
+            else:
+                admin.password_changed = True
+                admin.role = "admin"
+            admin.set_password("admin")
+            db.session.commit()
         # Authenticate client
-        self.app.post('/login', data={'username': 'admin', 'password': 'admin'})
+        res = self.app.post('/login', data={'username': 'admin', 'password': 'admin'})
+        if res.status_code not in (200, 302):
+            raise RuntimeError(f"Test setup login failed with status code {res.status_code}")
 
     def tearDown(self):
         with app.app_context():

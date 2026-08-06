@@ -76,10 +76,39 @@ def create_app():
 
 
 def init_db(app):
-    """Initialize database with default settings if they don't exist."""
+    """Initialize database with default settings and auto-migrate missing columns if needed."""
+    import sqlite3
     from models import db, User, Settings, Student, Attendance
 
     with app.app_context():
+        # Auto-migrate SQLite schema for missing columns in existing databases
+        db_uri = app.config.get("SQLALCHEMY_DATABASE_URI", "")
+        if db_uri.startswith("sqlite:///"):
+            db_file = db_uri.replace("sqlite:///", "")
+            if os.path.exists(db_file):
+                try:
+                    conn = sqlite3.connect(db_file)
+                    cursor = conn.cursor()
+                    # Check 'user' table columns
+                    cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='user'")
+                    if cursor.fetchone():
+                        cursor.execute("PRAGMA table_info(user)")
+                        user_cols = [row[1] for row in cursor.fetchall()]
+                        if "password_changed" not in user_cols:
+                            cursor.execute("ALTER TABLE user ADD COLUMN password_changed BOOLEAN DEFAULT 0")
+                            conn.commit()
+                    # Check 'student' table columns
+                    cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='student'")
+                    if cursor.fetchone():
+                        cursor.execute("PRAGMA table_info(student)")
+                        student_cols = [row[1] for row in cursor.fetchall()]
+                        if "manual_deduction" not in student_cols:
+                            cursor.execute("ALTER TABLE student ADD COLUMN manual_deduction FLOAT DEFAULT 0.0")
+                            conn.commit()
+                    conn.close()
+                except Exception as e:
+                    print(f"[Warning] SQLite auto-migration note: {e}")
+
         db.create_all()
         from config import STATUSES_CONFIG
         if not Settings.query.filter_by(key="statuses").first():
