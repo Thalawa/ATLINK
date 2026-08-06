@@ -339,6 +339,10 @@ def export_excel():
         cell.font = header_font
         cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     status_fills = {k: PatternFill(start_color=v["color"].replace("#", ""), end_color=v["color"].replace("#", ""), fill_type="solid") for k, v in statuses.items()}
+    ded_green_fill = PatternFill(start_color="16a34a", end_color="16a34a", fill_type="solid")
+    ded_yellow_fill = PatternFill(start_color="facc15", end_color="facc15", fill_type="solid")
+    ded_red_fill = PatternFill(start_color="dc2626", end_color="dc2626", fill_type="solid")
+
     for student in students:
         row = [student.rank, student.name, student.country, student.group_name]
         lifetime_deductions = student.manual_deduction or 0.0
@@ -360,6 +364,19 @@ def export_excel():
             cell.fill = status_fills.get(status, status_fills.get("present"))
             cell.font = Font(color="ffffff", size=9)
             cell.alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Apply 8% (green), 12% (yellow), 16% (red) threshold colors to period deduction cell in Excel
+        period_ded_cell = ws.cell(row=current_row, column=len(dates) + 5)
+        period_ded_cell.alignment = Alignment(horizontal="center", vertical="center")
+        if period_deductions >= 16:
+            period_ded_cell.fill = ded_red_fill
+            period_ded_cell.font = Font(color="ffffff", bold=True)
+        elif period_deductions >= 12:
+            period_ded_cell.fill = ded_yellow_fill
+            period_ded_cell.font = Font(color="000000", bold=True)
+        elif period_deductions >= 8:
+            period_ded_cell.fill = ded_green_fill
+            period_ded_cell.font = Font(color="ffffff", bold=True)
     ws.column_dimensions["A"].width = 20
     ws.column_dimensions["B"].width = 30
     ws.column_dimensions["C"].width = 20

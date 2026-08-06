@@ -22,6 +22,13 @@ def fix_settings():
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
 
+        # Check if table exists
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'")
+        if not cursor.fetchone():
+            print("Table 'settings' does not exist yet (will be created on startup).")
+            conn.close()
+            return
+
         # Get existing statuses
         cursor.execute("SELECT value FROM settings WHERE key = 'statuses'")
         row = cursor.fetchone()

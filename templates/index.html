@@ -252,6 +252,25 @@
             padding: 0.5rem;
         }
 
+        /* Deduction Level Threshold Colors (8% green, 12% yellow, 16% red) */
+        .deduction-level-green {
+            background-color: #16a34a !important;
+            color: #ffffff !important;
+            font-weight: 900 !important;
+        }
+
+        .deduction-level-yellow {
+            background-color: #facc15 !important;
+            color: #1a1a1a !important;
+            font-weight: 900 !important;
+        }
+
+        .deduction-level-red {
+            background-color: #dc2626 !important;
+            color: #ffffff !important;
+            font-weight: 900 !important;
+        }
+
         /* Scrollbars */
         ::-webkit-scrollbar {
             height: 8px;
@@ -347,6 +366,14 @@
         <!-- Dynamic Group Tabs -->
         <div class="tabs-container" id="groupTabs">
             <!-- Tabs injected here -->
+        </div>
+
+        <!-- Deduction Threshold Legend Bar -->
+        <div class="flex flex-wrap items-center gap-3 text-xs font-bold py-2 px-4 bg-gray-50 border border-gray-200 rounded-lg mb-3 shadow-sm">
+            <span class="text-gray-700 font-black flex items-center gap-1.5"><i class="fas fa-palette text-blue-600"></i> مستويات ألوان الخصم:</span>
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded deduction-level-green shadow-sm"><i class="fas fa-check-circle"></i> 8% خصم (أخضر)</span>
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded deduction-level-yellow shadow-sm"><i class="fas fa-exclamation-triangle"></i> 12% خصم (أصفر)</span>
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded deduction-level-red shadow-sm"><i class="fas fa-radiation"></i> 16% خصم (أحمر)</span>
         </div>
 
         <!-- Attendance Table -->
@@ -1392,6 +1419,42 @@
         document.getElementById('startDate').value = oneWeekAgo.toISOString().split('T')[0];
         document.getElementById('endDate').value = today.toISOString().split('T')[0];
 
+        // Helper function for Deduction Percentage Color Thresholds (8% green, 12% yellow, 16% red)
+        function getDeductionColorInfo(totalDed) {
+            const ded = parseFloat(totalDed) || 0;
+            if (ded >= 16) {
+                return {
+                    bgClass: 'deduction-level-red',
+                    textClass: 'text-red-600 font-black',
+                    levelText: '16% فأكثر (أحمر)'
+                };
+            } else if (ded >= 12) {
+                return {
+                    bgClass: 'deduction-level-yellow',
+                    textClass: 'text-yellow-600 font-black',
+                    levelText: '12% فأكثر (أصفر)'
+                };
+            } else if (ded >= 8) {
+                return {
+                    bgClass: 'deduction-level-green',
+                    textClass: 'text-green-600 font-black',
+                    levelText: '8% فأكثر (أخضر)'
+                };
+            } else if (ded > 0) {
+                return {
+                    bgClass: 'bg-red-50 text-red-600 font-bold',
+                    textClass: 'text-red-600 font-bold',
+                    levelText: 'خصم أقل من 8%'
+                };
+            } else {
+                return {
+                    bgClass: 'bg-gray-50 text-gray-400 font-normal',
+                    textClass: 'text-gray-400 font-normal',
+                    levelText: 'لا يوجد خصم'
+                };
+            }
+        }
+
         // Modals
         function showAddStudentModal() { document.getElementById('addStudentModal').classList.remove('hidden'); }
         function hideAddStudentModal() { document.getElementById('addStudentModal').classList.add('hidden'); }
@@ -1546,6 +1609,8 @@
                 const score = student.total_score !== undefined ? student.total_score : Math.max(0, 100 - totalDed);
                 const scoreClass = score < 90 ? 'text-red-600 font-black' : (score < 100 ? 'text-amber-600 font-bold' : 'text-green-700 font-bold');
 
+                const colorInfo = getDeductionColorInfo(totalDed);
+
                 html += `
                     <tr class="${idx % 2 === 1 ? 'bg-gray-50' : 'bg-white'}">
                         <td class="p-2 border text-center font-semibold">${idx + 1}</td>
@@ -1554,7 +1619,7 @@
                         <td class="p-2 border">${student.country || '-'}</td>
                         <td class="p-2 border text-center font-semibold">${student.group_name}</td>
                         <td class="p-2 border text-center ${manual > 0 ? 'text-red-600 font-bold' : ''}">${manual > 0 ? '-' + manual : '0'}</td>
-                        <td class="p-2 border text-center ${totalDed > 0 ? 'text-red-600 font-black' : 'text-gray-500'}">${totalDed > 0 ? '-' + totalDed : '0'}</td>
+                        <td class="p-2 border text-center ${colorInfo.bgClass}">${totalDed > 0 ? '-' + totalDed : '0'}</td>
                         <td class="p-2 border text-center ${scoreClass}">${score}</td>
                     </tr>
                 `;
@@ -2065,16 +2130,17 @@
                     row.appendChild(td);
                 });
 
-                // Total Lifetime Deductions Column (Shows all deductions ever)
+                // Total Lifetime Deductions Column (Shows all deductions ever with percentage threshold colors: 8% green, 12% yellow, 16% red)
                 const totalDeductionsTd = document.createElement('td');
-                totalDeductionsTd.className = 'text-center font-bold text-lg bg-red-50 border-x border-gray-200';
                 const totalDed = parseFloat(student.total_deductions) || 0;
+                const colorInfo = getDeductionColorInfo(totalDed);
+                totalDeductionsTd.className = `text-center font-bold text-lg border-x border-gray-200 transition-colors ${colorInfo.bgClass}`;
                 if (totalDed > 0) {
                     totalDeductionsTd.textContent = `-${totalDed}`;
-                    totalDeductionsTd.classList.add('text-red-600');
+                    totalDeductionsTd.title = `إجمالي الخصم: ${totalDed} (${totalDed}%) | المستوى: ${colorInfo.levelText}`;
                 } else {
                     totalDeductionsTd.textContent = '0';
-                    totalDeductionsTd.classList.add('text-gray-400');
+                    totalDeductionsTd.title = 'لا يوجد خصم';
                 }
                 row.appendChild(totalDeductionsTd);
 
@@ -2208,7 +2274,10 @@
                 }
 
                 tbody.innerHTML = html;
-                document.getElementById('reportTotalDeduction').textContent = historicalDeduction > 0 ? '-' + historicalDeduction : '0';
+                const colorInfo = getDeductionColorInfo(historicalDeduction);
+                const reportDedEl = document.getElementById('reportTotalDeduction');
+                reportDedEl.textContent = historicalDeduction > 0 ? '-' + historicalDeduction : '0';
+                reportDedEl.className = `font-black text-2xl px-2 py-1 rounded transition-colors ${colorInfo.bgClass || 'text-red-600'}`;
                 document.getElementById('reportFinalScore').textContent = 100 - historicalDeduction;
 
             } catch (e) {

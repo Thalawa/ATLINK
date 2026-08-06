@@ -8,7 +8,7 @@ if not exist venv (
 )
 call .\venv\Scripts\activate
 echo Checking/Installing dependencies...
-pip install -r requirements.txt
+pip install --prefer-binary -r requirements.txt
 
 echo Applying database migrations...
 python scripts/add_manual_deduction_column.py
