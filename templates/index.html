@@ -209,41 +209,114 @@
             border-radius: 0.5rem;
             font-weight: 700;
             transition: all 0.2s;
-            color: white;
+            color: #ffffff;
             border: none;
             cursor: pointer;
+            text-decoration: none;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
         }
 
         .btn-gray {
-            background: #4b5563;
+            background-color: #4b5563 !important;
+            color: #ffffff !important;
         }
 
         .btn-gray:hover {
-            background: #374151;
+            background-color: #374151 !important;
         }
 
         .btn-purple {
-            background: #7c3aed;
+            background-color: #7c3aed !important;
+            color: #ffffff !important;
         }
 
         .btn-purple:hover {
-            background: #6d28d9;
+            background-color: #6d28d9 !important;
         }
 
-        .btn-green {
-            background: #16a34a;
+        .btn-green, .btn-success {
+            background-color: #16a34a !important;
+            color: #ffffff !important;
         }
 
-        .btn-green:hover {
-            background: #15803d;
+        .btn-green:hover, .btn-success:hover {
+            background-color: #15803d !important;
         }
 
-        .btn-blue {
-            background: #2563eb;
+        .btn-blue, .btn-primary {
+            background-color: #2563eb !important;
+            color: #ffffff !important;
         }
 
-        .btn-blue:hover {
-            background: #1d4ed8;
+        .btn-blue:hover, .btn-primary:hover {
+            background-color: #1d4ed8 !important;
+        }
+
+        .btn-teal, .btn-search-print {
+            background-color: #0d9488 !important;
+            color: #ffffff !important;
+            box-shadow: 0 2px 5px rgba(13, 148, 136, 0.35) !important;
+        }
+
+        .btn-teal:hover, .btn-search-print:hover {
+            background-color: #0f766e !important;
+            color: #ffffff !important;
+        }
+
+        .btn-word {
+            background-color: #1e40af !important;
+            color: #ffffff !important;
+            box-shadow: 0 2px 5px rgba(30, 64, 175, 0.35) !important;
+        }
+
+        .btn-word:hover {
+            background-color: #1e3a8a !important;
+            color: #ffffff !important;
+        }
+
+        .btn-warning, .btn-amber {
+            background-color: #d97706 !important;
+            color: #ffffff !important;
+        }
+
+        .btn-warning:hover, .btn-amber:hover {
+            background-color: #b45309 !important;
+        }
+
+        .btn-danger, .btn-red {
+            background-color: #dc2626 !important;
+            color: #ffffff !important;
+        }
+
+        .btn-danger:hover, .btn-red:hover {
+            background-color: #b91c1c !important;
+        }
+
+        .btn-reset {
+            background-color: #e2e8f0 !important;
+            color: #1e293b !important;
+            border: 1px solid #cbd5e1 !important;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05) !important;
+        }
+
+        .btn-reset:hover {
+            background-color: #cbd5e1 !important;
+            color: #0f172a !important;
+        }
+
+        .btn-outline-dark {
+            background-color: #f8fafc !important;
+            color: #334155 !important;
+            border: 1px solid #cbd5e1 !important;
+        }
+
+        .btn-outline-dark:hover {
+            background-color: #e2e8f0 !important;
+            color: #0f172a !important;
         }
 
         .date-input {
@@ -306,24 +379,25 @@
                 <i class="fas fa-power-off"></i>
                 <span>خروج</span>
             </button>
+            <button onclick="showBioDataModal()" class="btn btn-purple flex items-center gap-2 shadow-sm"><i
+                    class="fas fa-id-card"></i> البيانات الشاملة والكشوفات</button>
+            <button onclick="showSearchResultsModal()"
+                class="btn btn-teal flex items-center gap-2 shadow-sm"><i
+                    class="fas fa-print"></i> طباعة نتائج البحث</button>
             <button onclick="showDailyReportModal()"
                 class="btn bg-white bg-opacity-10 hover:bg-opacity-20 border border-white border-opacity-30"><i
                     class="fas fa-file-alt"></i> التقرير اليومي</button>
             <button onclick="showComprehensiveReportModal()"
                 class="btn bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2 shadow-sm"><i
                     class="fas fa-list-alt"></i> تقرير شامل</button>
-            <button onclick="showSettingsModal()" class="btn btn-gray bg-white bg-opacity-20 hover:bg-opacity-30"><i
+            <button onclick="showSettingsModal()" class="btn btn-gray"><i
                     class="fas fa-cog"></i> إعدادات</button>
-            <button onclick="showChangePasswordModal()" class="btn bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-2"><i
+            <button onclick="showChangePasswordModal()" class="btn btn-amber flex items-center gap-2"><i
                     class="fas fa-key"></i> تغيير كلمة المرور</button>
-            <button onclick="showImportModal()" class="btn btn-purple"><i class="fas fa-file-import"></i>
-                استيراد</button>
+            <button onclick="showImportModal()" class="btn bg-indigo-700 hover:bg-indigo-800 text-white"><i class="fas fa-file-import"></i>
+                استيراد اليومية</button>
             <button onclick="showExportModal()" class="btn btn-green"><i class="fas fa-file-excel"></i> تصدير</button>
             <button onclick="showAddStudentModal()" class="btn btn-blue"><i class="fas fa-plus"></i> إضافة طالب</button>
-            {% if is_admin %}
-            <button onclick="clearAllStudents()" class="btn bg-red-600 hover:bg-red-700"><i
-                    class="fas fa-trash-alt"></i> مسح جميع الطلاب</button>
-            {% endif %}
         </div>
     </header>
 
@@ -337,12 +411,13 @@
                 <!-- Summary boxes injected by JS -->
             </div>
 
-            <div class="flex flex-wrap md:flex-nowrap gap-4 items-end justify-between">
+            <!-- Search & Date Controls (Row 1) -->
+            <div class="flex flex-wrap md:flex-nowrap gap-4 items-end justify-between mb-4">
                 <div class="search-wrapper w-full md:w-auto flex-grow max-w-xl">
-                    <label class="block text-sm font-bold text-gray-700 mb-1">بحث (الاسم، الرتبة، السلاح...)</label>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">بحث بالاسم / الرتبة / السلاح / الجماعة</label>
                     <div class="relative">
                         <i class="fas fa-search"></i>
-                        <input type="text" id="searchInput" oninput="renderTable()" placeholder="ابحث عن طالب...">
+                        <input type="text" id="searchInput" oninput="renderTable()" placeholder="ابحث باسم الطالب، الرتبة، السلاح، الجماعة...">
                     </div>
                 </div>
 
@@ -356,9 +431,63 @@
                         <input type="date" id="endDate" class="date-input w-40">
                     </div>
                     <div>
-                        <button onclick="loadAttendance()" class="btn btn-blue py-2 px-6 h-[42px]"><i
+                        <button onclick="loadAttendance()" class="btn btn-blue py-2 px-6"><i
                                 class="fas fa-sync"></i> تحديث</button>
                     </div>
+                </div>
+            </div>
+
+            <!-- Multi-Criteria Search & Filter Options (Row 2) -->
+            <div class="pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3 bg-gray-50/60 p-3 rounded-lg border border-gray-200">
+                <div class="flex flex-wrap items-center gap-3 flex-grow">
+                    <!-- Filter by Weapon/Country -->
+                    <div class="min-w-[170px]">
+                        <label class="block text-xs font-bold text-gray-700 mb-1 flex items-center gap-1">
+                            <i class="fas fa-shield-alt text-blue-600"></i> السلاح / الدولة:
+                        </label>
+                        <select id="countryFilter" onchange="renderTable()" class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white shadow-sm focus:ring-2 focus:ring-blue-500">
+                            <option value="all">جميع الأسلحة / الدول</option>
+                        </select>
+                    </div>
+
+                    <!-- Filter by Rank -->
+                    <div class="min-w-[150px]">
+                        <label class="block text-xs font-bold text-gray-700 mb-1 flex items-center gap-1">
+                            <i class="fas fa-award text-amber-600"></i> الرتبة:
+                        </label>
+                        <select id="rankFilter" onchange="renderTable()" class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white shadow-sm focus:ring-2 focus:ring-blue-500">
+                            <option value="all">جميع الرتب</option>
+                        </select>
+                    </div>
+
+                    <!-- Filter by Deduction Level -->
+                    <div class="min-w-[180px]">
+                        <label class="block text-xs font-bold text-gray-700 mb-1 flex items-center gap-1">
+                            <i class="fas fa-filter text-red-600"></i> حالة الخصم:
+                        </label>
+                        <select id="deductionFilter" onchange="renderTable()" class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white shadow-sm focus:ring-2 focus:ring-blue-500">
+                            <option value="all">جميع الحالات</option>
+                            <option value="deducted">الدارسين المخصوم منهم فقط</option>
+                            <option value="clean">بدون أي خصم (100%)</option>
+                            <option value="level_8">خصم 8% فأكثر (أخضر وأعلى)</option>
+                            <option value="level_12">خصم 12% فأكثر (أصفر وأعلى)</option>
+                            <option value="level_16">خصم 16% فأكثر (أحمر)</option>
+                        </select>
+                    </div>
+
+                    <!-- Reset Filters Button -->
+                    <div class="self-end">
+                        <button onclick="resetFilters()" title="إعادة تعيين جميع الفلاتر" class="btn btn-reset text-xs font-bold py-2 px-3 flex items-center gap-1.5 rounded shadow-sm">
+                            <i class="fas fa-undo"></i> إعادة ضبط
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Print Search Results Button -->
+                <div class="self-end">
+                    <button onclick="showSearchResultsModal()" class="btn btn-teal text-xs font-bold py-2 px-4 flex items-center gap-2 rounded shadow-md active:scale-95 transition-all">
+                        <i class="fas fa-print"></i> طباعة نتائج البحث (<span id="searchResultCountBadge">0</span>)
+                    </button>
                 </div>
             </div>
         </div>
@@ -374,6 +503,25 @@
             <span class="inline-flex items-center gap-1 px-3 py-1 rounded deduction-level-green shadow-sm"><i class="fas fa-check-circle"></i> 8% خصم (أخضر)</span>
             <span class="inline-flex items-center gap-1 px-3 py-1 rounded deduction-level-yellow shadow-sm"><i class="fas fa-exclamation-triangle"></i> 12% خصم (أصفر)</span>
             <span class="inline-flex items-center gap-1 px-3 py-1 rounded deduction-level-red shadow-sm"><i class="fas fa-radiation"></i> 16% خصم (أحمر)</span>
+        </div>
+
+        <!-- Bulk Selection Action Bar -->
+        <div id="bulkActionBar" class="hidden flex flex-wrap items-center justify-between gap-3 p-3 mb-3 bg-red-50 border-2 border-red-300 rounded-lg shadow-md">
+            <div class="flex items-center gap-2">
+                <span class="bg-red-600 text-white font-black text-sm px-3 py-1 rounded-full shadow" id="selectedCountBadge">0</span>
+                <span class="font-bold text-gray-800 text-sm">دارس تم تحديدهم للعمليات المجمعة:</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="bulkDeleteSelected()" class="btn btn-red py-1.5 px-3 text-sm flex items-center gap-1.5 shadow font-bold">
+                    <i class="fas fa-trash-alt"></i> حذف الدارسين المحددين نهائياً
+                </button>
+                <button onclick="bulkClearBioSelected()" class="btn bg-amber-600 hover:bg-amber-700 text-white py-1.5 px-3 text-sm flex items-center gap-1.5 shadow font-bold">
+                    <i class="fas fa-eraser"></i> تفريغ البيانات الشاملة للمحددين
+                </button>
+                <button onclick="clearAllSelections()" class="btn btn-reset py-1.5 px-3 text-sm font-bold">
+                    إلغاء التحديد
+                </button>
+            </div>
         </div>
 
         <!-- Attendance Table -->
@@ -451,6 +599,235 @@
                     <button type="submit" class="btn btn-purple">استيراد</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Bio Data & Custom List Builder Modal -->
+    <div id="bioDataModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[75] pt-4 pb-4">
+        <div class="bg-white rounded-xl p-6 w-full max-w-6xl max-h-[96vh] overflow-y-auto relative text-gray-900 shadow-2xl flex flex-col">
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center mb-4 border-b pb-3 no-print">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center text-purple-700 text-xl font-bold">
+                        <i class="fas fa-id-card"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-black text-gray-800">بيانات الدارسين الشاملة ومولد الكشوفات المخصصة</h3>
+                        <p class="text-xs text-gray-500 font-bold">استيراد البيانات الشاملة من Excel وتوليد كشوفات رسمية وتصديرها بصيغة Word</p>
+                    </div>
+                </div>
+                <button onclick="hideBioDataModal()" class="text-gray-400 hover:text-gray-700 transition-colors">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+
+            <!-- Modal Nav Tabs -->
+            <div class="flex flex-wrap gap-2 border-b border-gray-200 mb-4 no-print">
+                <button id="btnTabBioBuilder" onclick="switchBioModalTab('builder')" class="tab-btn active flex items-center gap-2 py-2 px-5 font-bold text-sm">
+                    <i class="fas fa-file-invoice text-blue-600"></i>
+                    <span>مولد الكشوفات وتصدير Word</span>
+                </button>
+                <button id="btnTabBioImport" onclick="switchBioModalTab('import')" class="tab-btn flex items-center gap-2 py-2 px-5 font-bold text-sm">
+                    <i class="fas fa-file-excel text-green-600"></i>
+                    <span>استيراد البيانات الشاملة من Excel</span>
+                </button>
+                <button id="btnTabBioDelete" onclick="switchBioModalTab('delete')" class="tab-btn flex items-center gap-2 py-2 px-5 font-bold text-sm text-red-700 hover:bg-red-50">
+                    <i class="fas fa-trash-alt text-red-600"></i>
+                    <span>مسح وإدارة بيانات الدارسين والمجموعات</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: Custom List & Word Builder -->
+            <div id="tabBioBuilderSection" class="flex-grow flex flex-col">
+                <!-- Top Configuration Row -->
+                <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-end no-print">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">
+                            <i class="fas fa-heading text-blue-600"></i> عنوان الكشف المخصص:
+                        </label>
+                        <input type="text" id="customListTitle" value="كشف بيانات الدارسين" class="w-full p-2 border border-gray-300 rounded font-bold text-sm focus:ring-2 focus:ring-blue-500" placeholder="مثال: كشف أرقام هواتف وعناوين الدارسين">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">
+                            <i class="fas fa-comment-alt text-gray-500"></i> السطر الفرعي / البيان:
+                        </label>
+                        <input type="text" id="customListSubtitle" placeholder="مثال: للدورة (50) حرب عليا" class="w-full p-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">
+                            <i class="fas fa-file-alt text-purple-600"></i> اتجاه الصفحة (Word / طباعة):
+                        </label>
+                        <select id="customListOrientation" onchange="renderCustomListPreview()" class="w-full p-2 border border-gray-300 rounded font-bold text-sm bg-white focus:ring-2 focus:ring-blue-500">
+                            <option value="portrait">رأسي (Portrait) - حتى 6 أعمدة</option>
+                            <option value="landscape">أفقي (Landscape) - للكشوفات العريضة</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Column Selection Box -->
+                <div class="bg-blue-50/50 border border-blue-200 rounded-lg p-4 mb-4 no-print">
+                    <div class="flex flex-wrap justify-between items-center mb-2 gap-2">
+                        <span class="text-xs font-black text-blue-900 flex items-center gap-1.5">
+                            <i class="fas fa-columns text-blue-700"></i>
+                            <span>حدد الأعمدة المطلوب إدراجها في الكشف:</span>
+                        </span>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="selectAllBioColumns(true)" class="text-xs bg-white text-blue-700 hover:bg-blue-100 border border-blue-300 px-2.5 py-1 rounded font-bold">تحديد الكل</button>
+                            <button type="button" onclick="selectAllBioColumns(false)" class="text-xs bg-white text-gray-600 hover:bg-gray-100 border border-gray-300 px-2.5 py-1 rounded font-bold">إلغاء التحديد</button>
+                            <button type="button" onclick="selectDefaultBioColumns()" class="text-xs bg-blue-700 text-white hover:bg-blue-800 px-2.5 py-1 rounded font-bold">الأعمدة الأساسية</button>
+                        </div>
+                    </div>
+                    <div id="customListColumnsContainer" class="flex flex-wrap gap-3 pt-2">
+                        <!-- Checkboxes dynamically populated here -->
+                    </div>
+                </div>
+
+                <!-- Filters Row -->
+                <div class="bg-gray-50 border border-gray-200 rounded-lg p-3 mb-4 flex flex-wrap items-center justify-between gap-3 no-print">
+                    <div class="flex flex-wrap items-center gap-3 flex-grow">
+                        <div class="min-w-[150px]">
+                            <label class="block text-xs font-bold text-gray-700 mb-1">تصفية بالجماعة:</label>
+                            <select id="customListGroupFilter" onchange="renderCustomListPreview()" class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white">
+                                <option value="all">جميع الجماعات</option>
+                            </select>
+                        </div>
+                        <div class="min-w-[150px]">
+                            <label class="block text-xs font-bold text-gray-700 mb-1">السلاح / الدولة:</label>
+                            <select id="customListCountryFilter" onchange="renderCustomListPreview()" class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white">
+                                <option value="all">جميع الأسلحة / الدول</option>
+                            </select>
+                        </div>
+                        <div class="min-w-[130px]">
+                            <label class="block text-xs font-bold text-gray-700 mb-1">الرتبة:</label>
+                            <select id="customListRankFilter" onchange="renderCustomListPreview()" class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white">
+                                <option value="all">جميع الرتب</option>
+                            </select>
+                        </div>
+                        <div class="flex-grow min-w-[200px]">
+                            <label class="block text-xs font-bold text-gray-700 mb-1">بحث نصي فوري:</label>
+                            <input type="text" id="customListSearchInput" oninput="renderCustomListPreview()" placeholder="ابحث بالاسم، الرقم العسكري، الهاتف..." class="w-full text-xs p-2 border border-gray-300 rounded">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons & Live Counter -->
+                <div class="flex flex-wrap justify-between items-center mb-3 gap-3 no-print">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-gray-700">معاينة الكشف:</span>
+                        <span id="customListCountBadge" class="bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-black px-3 py-1 rounded-full">
+                            0 دارس
+                        </span>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="exportCustomListToWord()" class="btn btn-word flex items-center gap-2 font-bold shadow-md">
+                            <i class="fas fa-file-word"></i> تصدير الكشف Word
+                        </button>
+                        <button onclick="printCustomList()" class="btn btn-teal flex items-center gap-2 font-bold shadow-md">
+                            <i class="fas fa-print"></i> طباعة الكشف
+                        </button>
+                        <button onclick="exportCustomListToExcel()" class="btn btn-green flex items-center gap-2 font-bold shadow-md">
+                            <i class="fas fa-file-excel"></i> تصدير Excel
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Preview Table -->
+                <div class="border border-gray-300 rounded-lg overflow-x-auto max-h-[400px] flex-grow shadow-inner">
+                    <table class="w-full text-right border-collapse text-xs" id="customListPreviewTable">
+                        <thead class="bg-gray-100 text-gray-800 font-bold sticky top-0 border-b border-gray-300 shadow-sm" id="customListPreviewThead">
+                            <!-- Headers injected dynamically -->
+                        </thead>
+                        <tbody id="customListPreviewTbody" class="divide-y divide-gray-200">
+                            <!-- Rows injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: Import Bio Data from Excel -->
+            <div id="tabBioImportSection" class="hidden flex-grow flex flex-col">
+                <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-5 mb-6 text-indigo-950">
+                    <h4 class="text-base font-black mb-2 flex items-center gap-2">
+                        <i class="fas fa-info-circle text-indigo-600"></i>
+                        <span>إرشادات استيراد بيانات الدارسين الشاملة من ملف Excel:</span>
+                    </h4>
+                    <p class="text-xs leading-relaxed mb-3">
+                        يمكنك استيراد أي ملف Excel يحتوي على بيانات إضافية للدارسين (مثل: <strong>الرقم العسكري، الرقم القومي، تاريخ الميلاد، رقم الهاتف، العنوان، المؤهل، الوحدة، ملاحظات</strong> أو أي أعمدة أخرى). سيقوم النظام بالتعرف التلقائي على الأعمدة ودمجها مع الدارسين الحاليين حسب الاسم والجماعة.
+                    </p>
+                    <div class="flex flex-wrap gap-2 items-center">
+                        <button type="button" onclick="downloadBioSampleTemplate()" class="btn bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold py-2 px-3 flex items-center gap-1.5 shadow-sm">
+                            <i class="fas fa-download"></i> تحميل نموذج Excel استرشادي جاهز
+                        </button>
+                    </div>
+                </div>
+
+                <form id="bioImportForm" onsubmit="importBioDataSubmit(event)" enctype="multipart/form-data" class="bg-gray-50 border border-gray-200 rounded-xl p-6">
+                    <div class="mb-5">
+                        <label class="block text-sm font-black text-gray-800 mb-2">اختر ملف Excel (.xlsx أو .xls):</label>
+                        <input type="file" id="bioImportFileInput" name="file" accept=".xlsx,.xls" required class="block w-full border border-gray-300 rounded-lg p-3 bg-white shadow-sm text-sm focus:ring-2 focus:ring-purple-500">
+                    </div>
+
+                    <div id="bioImportStatusAlert" class="hidden p-4 rounded-lg mb-5 text-sm font-bold"></div>
+
+                    <div class="flex justify-end gap-3">
+                        <button type="button" onclick="hideBioDataModal()" class="px-4 py-2 text-gray-600 font-bold hover:bg-gray-200 rounded-lg">إلغاء</button>
+                        <button type="submit" id="btnSubmitBioImport" class="btn btn-purple py-2 px-6 flex items-center gap-2 font-bold shadow-md">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <span>بدء استيراد ودمج البيانات</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- TAB 3: Delete & Manage Bio Data / Students / Groups -->
+            <div id="tabBioDeleteSection" class="hidden flex-grow flex flex-col">
+                <!-- Sub Tab Navigation -->
+                <div class="flex flex-wrap gap-2 mb-4 bg-gray-100 p-1.5 rounded-xl border border-gray-200">
+                    <button id="subTabBtnDeleteStudent" onclick="switchBioDeleteSubTab('student')" class="flex-1 py-2 px-4 rounded-lg font-black text-sm bg-white text-red-700 shadow-sm flex items-center justify-center gap-2 transition-all">
+                        <i class="fas fa-user-times"></i> مسح بيانات دارس محدد (مع فحص بياناته)
+                    </button>
+                    <button id="subTabBtnDeleteGroup" onclick="switchBioDeleteSubTab('group')" class="flex-1 py-2 px-4 rounded-lg font-bold text-sm text-gray-700 hover:text-red-700 flex items-center justify-center gap-2 transition-all">
+                        <i class="fas fa-users-slash"></i> مسح بيانات مجموعة / جناح كامل (مع فحص الكشف)
+                    </button>
+                </div>
+
+                <!-- SUB-TAB 1: Delete Single Student with Full Details Preview -->
+                <div id="subTabDeleteStudentSection" class="flex-grow flex flex-col">
+                    <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-4">
+                        <label class="block text-xs font-black text-gray-800 mb-1.5 flex items-center gap-1.5">
+                            <i class="fas fa-search text-blue-600"></i> ابحث عن الدارس المراد عرض بياناته ومسحها:
+                        </label>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <input type="text" id="bioDeleteStudentSearch" oninput="filterBioDeleteStudentDropdown()" placeholder="ابحث بالاسم أو الرتبة أو الرقم العسكري أو السلاح..." class="w-full p-2.5 border border-gray-300 rounded-lg text-sm font-bold focus:ring-2 focus:ring-red-500">
+                            <select id="bioDeleteStudentSelect" onchange="displaySelectedStudentDeletePreview()" class="w-full p-2.5 border border-gray-300 rounded-lg text-sm font-bold bg-white text-gray-900 focus:ring-2 focus:ring-red-500">
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Target Student Full Data Preview Card -->
+                    <div id="targetStudentPreviewCard" class="bg-white border-2 border-red-100 rounded-xl p-5 shadow-sm mb-2 flex-grow min-h-[220px]">
+                        <!-- Dynamic Student Details injected here -->
+                    </div>
+                </div>
+
+                <!-- SUB-TAB 2: Delete Group with Full Group Students Table Preview -->
+                <div id="subTabDeleteGroupSection" class="hidden flex-grow flex flex-col">
+                    <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-4">
+                        <label class="block text-xs font-black text-gray-800 mb-1.5 flex items-center gap-1.5">
+                            <i class="fas fa-layer-group text-purple-600"></i> اختر المجموعة / الجناح المراد عرض بيانات دارسيها ومسحها:
+                        </label>
+                        <select id="bioDeleteGroupSelect" onchange="displaySelectedGroupDeletePreview()" class="w-full md:w-1/2 p-2.5 border border-gray-300 rounded-lg text-sm font-bold bg-white text-gray-900 focus:ring-2 focus:ring-red-500">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+
+                    <!-- Target Group Students Table Preview Card -->
+                    <div id="targetGroupPreviewCard" class="bg-white border-2 border-red-100 rounded-xl p-5 shadow-sm mb-2 flex-grow flex flex-col min-h-[250px]">
+                        <!-- Dynamic Group Students Table injected here -->
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -632,6 +1009,9 @@
                     <button onclick="toggleReportDesignPanel()"
                         class="btn bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"><i
                             class="fas fa-cog"></i> تخصيص التقرير</button>
+                    <button onclick="exportDailyReportToWord()" class="btn bg-blue-700 hover:bg-blue-800 text-white flex items-center gap-2 font-bold">
+                        <i class="fas fa-file-word"></i> تصدير Word
+                    </button>
                     <button onclick="printDailyReport()" class="btn btn-blue"><i class="fas fa-print"></i> طباعة
                         التقرير</button>
                     <button onclick="hideDailyReportModal()" class="text-gray-500 hover:text-gray-700"><i
@@ -799,6 +1179,9 @@
                     <span class="bg-indigo-100 text-indigo-800 text-xs font-semibold px-2.5 py-0.5 rounded border border-indigo-200">شامل وخصومات</span>
                 </div>
                 <div class="flex gap-3">
+                    <button onclick="exportComprehensiveReportToWord()" class="btn bg-blue-700 hover:bg-blue-800 text-white flex items-center gap-2 font-bold shadow-sm">
+                        <i class="fas fa-file-word"></i> تصدير Word
+                    </button>
                     <button onclick="printComprehensiveReport()" class="btn btn-blue flex items-center gap-2"><i class="fas fa-print"></i> طباعة التقرير</button>
                     <button onclick="hideComprehensiveReportModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-2xl"></i></button>
                 </div>
@@ -891,6 +1274,113 @@
         </div>
     </div>
 
+    <!-- Search Results Printable Modal -->
+    <div id="searchResultsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[80] pt-6 pb-6">
+        <div class="bg-white rounded-lg p-6 w-full max-w-5xl max-h-[92vh] overflow-y-auto relative text-gray-900 printable-area">
+            <div class="flex justify-between items-center mb-4 border-b pb-4 no-print">
+                <div class="flex items-center gap-3">
+                    <h3 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
+                        <i class="fas fa-search text-teal-600"></i>
+                        <span>نتائج البحث والتصفية للدارسين</span>
+                    </h3>
+                    <span id="searchCriteriaBadge" class="bg-teal-100 text-teal-800 text-xs font-bold px-3 py-1 rounded-full border border-teal-200">
+                        0 دارس مطابق
+                    </span>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="exportSearchResultsToWord()" class="btn btn-word text-white flex items-center gap-2 font-bold shadow-sm">
+                        <i class="fas fa-file-word"></i> تصدير Word
+                    </button>
+                    <button onclick="printSearchResults()" class="btn btn-teal text-white flex items-center gap-2 shadow-sm font-bold">
+                        <i class="fas fa-print"></i> طباعة التقرير
+                    </button>
+                    <button onclick="hideSearchResultsModal()" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Active Criteria Summary Bar (No Print) -->
+            <div class="mb-4 no-print bg-teal-50/60 p-3 rounded-lg border border-teal-200 flex flex-wrap gap-4 items-center text-xs font-bold text-teal-900">
+                <div class="flex items-center gap-1.5">
+                    <i class="fas fa-filter text-teal-700"></i>
+                    <span>المعايير المطبقة:</span>
+                </div>
+                <div id="activeCriteriaText" class="font-normal text-gray-800 flex-grow">
+                    <!-- Dynamic text -->
+                </div>
+            </div>
+
+            <!-- Official Print Header -->
+            <div id="searchPrintHeader" class="hidden print-block w-full mb-4">
+                <div class="flex justify-between items-start mb-2">
+                    <div class="text-right">
+                        <div class="font-bold mb-1">الأكاديمية العسكرية للدراسات العليا والإستراتيجية</div>
+                        <div class="font-bold"><span class="border-b-2 border-black pb-0.5 inline-block">كلية الحرب العليا</span></div>
+                    </div>
+                    <div class="text-left text-sm font-bold">
+                        <div>التاريــخ : <span id="searchPrintDateDisplay"></span></div>
+                    </div>
+                </div>
+
+                <div class="text-center py-2 my-3">
+                    <h1 class="text-2xl font-black mb-1 inline-block border-b-2 border-black pb-1">كشف نتائج البحث والتصفية لبيانات الدارسين</h1>
+                    <h2 class="text-sm font-bold mt-2 text-gray-700" id="searchReportSubTitle"></h2>
+                </div>
+            </div>
+
+            <!-- Summary Stats Header inside Modal -->
+            <div id="searchReportSummary" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 text-center no-print">
+                <div class="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                    <div class="text-xs text-blue-700 font-bold">إجمالي النتائج</div>
+                    <div class="text-2xl font-black text-blue-900" id="searchTotalStudentsCount">0</div>
+                </div>
+                <div class="bg-red-50 p-3 rounded-lg border border-red-200">
+                    <div class="text-xs text-red-700 font-bold">الدارسين المخصوم منهم</div>
+                    <div class="text-2xl font-black text-red-900" id="searchDeductedStudentsCount">0</div>
+                </div>
+                <div class="bg-amber-50 p-3 rounded-lg border border-amber-200">
+                    <div class="text-xs text-amber-700 font-bold">إجمالي النقاط المخصومة</div>
+                    <div class="text-2xl font-black text-amber-900" id="searchTotalDeductionsSum">0</div>
+                </div>
+                <div class="bg-emerald-50 p-3 rounded-lg border border-emerald-200">
+                    <div class="text-xs text-emerald-700 font-bold">نسبة الانضباط</div>
+                    <div class="text-2xl font-black text-emerald-900" id="searchDisciplineRate">100%</div>
+                </div>
+            </div>
+
+            <!-- Main Search Results Table -->
+            <div class="border border-gray-200 rounded-lg overflow-hidden print-no-border mb-6">
+                <table class="w-full text-right border-black border-collapse">
+                    <thead class="bg-gray-100 text-gray-800 font-bold">
+                        <tr>
+                            <th class="p-2 border text-center align-middle" style="width: 4%;">م</th>
+                            <th class="p-2 border text-right align-middle" style="width: 12%;">الرتبة</th>
+                            <th class="p-2 border text-right align-middle" style="width: 32%;">الاسم</th>
+                            <th class="p-2 border text-center align-middle" style="width: 18%;">السلاح /<br>الدولة</th>
+                            <th class="p-2 border text-center align-middle" style="width: 10%;">الجماعة</th>
+                            <th class="p-2 border text-center align-middle" style="width: 8%;">خصم<br>إضافي</th>
+                            <th class="p-2 border text-center align-middle" style="width: 8%;">مجموع<br>الخصومات</th>
+                            <th class="p-2 border text-center align-middle" style="width: 8%;">الدرجة<br>النهائية</th>
+                        </tr>
+                    </thead>
+                    <tbody id="searchReportTableBody">
+                        <!-- Student rows injected dynamically -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Signature Footer -->
+            <div id="searchPrintFooter" class="hidden print-block mt-12 text-left pl-24">
+                <div class="inline-block text-center font-bold">
+                    <div>التوقيع /</div>
+                    <div class="mt-8">لواء أح / أسامة مصطفى على</div>
+                    <div class="text-sm">مدير كلية الحرب العليا</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <style>
         @page {
             size: A4 portrait;
@@ -906,11 +1396,11 @@
                 background: white !important;
             }
 
-            body>*:not(#dailyReportModal):not(#comprehensiveReportModal) {
+            body>*:not(#dailyReportModal):not(#comprehensiveReportModal):not(#searchResultsModal) {
                 display: none !important;
             }
 
-            #dailyReportModal, #comprehensiveReportModal {
+            #dailyReportModal, #comprehensiveReportModal, #searchResultsModal {
                 position: static !important;
                 top: auto !important;
                 left: auto !important;
@@ -931,12 +1421,12 @@
                 break-inside: avoid !important;
             }
 
-            #comprehensiveReportModal {
+            #comprehensiveReportModal, #searchResultsModal {
                 page-break-inside: auto !important;
                 break-inside: auto !important;
             }
 
-            #compPrintHeader, #compPrintFooter {
+            #compPrintHeader, #compPrintFooter, #searchPrintHeader, #searchPrintFooter {
                 display: block !important;
             }
 
@@ -958,7 +1448,7 @@
                 display: grid !important;
             }
 
-            #printHeader, #compPrintHeader {
+            #printHeader, #compPrintHeader, #searchPrintHeader {
                 margin-bottom: 10px !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
@@ -975,12 +1465,12 @@
                 margin-bottom: 6px !important;
             }
 
-            #printHeader h1, #compPrintHeader h1 {
+            #printHeader h1, #compPrintHeader h1, #searchPrintHeader h1 {
                 font-size: 15pt !important;
                 margin-bottom: 2px !important;
             }
 
-            #printHeader h2, #compPrintHeader h2 {
+            #printHeader h2, #compPrintHeader h2, #searchPrintHeader h2 {
                 font-size: 11pt !important;
             }
 
@@ -1628,7 +2118,1090 @@
             tbody.innerHTML = html;
         }
 
+        // Search Results Printable Modal Functions
+        function showSearchResultsModal() {
+            document.getElementById('searchResultsModal').classList.remove('hidden');
+            renderSearchResultsModal();
+        }
+
+        function hideSearchResultsModal() {
+            document.getElementById('searchResultsModal').classList.add('hidden');
+        }
+
+        function printSearchResults() {
+            window.print();
+        }
+
+        function renderSearchResultsModal() {
+            const filtered = getFilteredStudents();
+            const todayStr = new Date().toISOString().split('T')[0];
+            const searchPrintDate = document.getElementById('searchPrintDateDisplay');
+            if (searchPrintDate) searchPrintDate.textContent = todayStr;
+
+            // Build active filter description
+            const searchTerm = (document.getElementById('searchInput')?.value || '').trim();
+            const countryFilterVal = document.getElementById('countryFilter')?.value || 'all';
+            const rankFilterVal = document.getElementById('rankFilter')?.value || 'all';
+            const deductionFilterVal = document.getElementById('deductionFilter')?.value || 'all';
+
+            const criteriaParts = [];
+            if (searchTerm) criteriaParts.push(`كلمة البحث: "${searchTerm}"`);
+            if (countryFilterVal !== 'all') criteriaParts.push(`السلاح / الدولة: ${countryFilterVal}`);
+            if (rankFilterVal !== 'all') criteriaParts.push(`الرتبة: ${rankFilterVal}`);
+            if (currentGroupFilter !== 'all') criteriaParts.push(`الجماعة: ${currentGroupFilter}`);
+            if (deductionFilterVal !== 'all') {
+                const dedMap = {
+                    'deducted': 'المخصوم منهم درجات فقط',
+                    'clean': 'بدون خصومات (100%)',
+                    'level_8': 'نسبة خصم 8% فأكثر (أخضر وأعلى)',
+                    'level_12': 'نسبة خصم 12% فأكثر (أصفر وأعلى)',
+                    'level_16': 'نسبة خصم 16% فأكثر (أحمر)'
+                };
+                criteriaParts.push(`حالة الخصم: ${dedMap[deductionFilterVal] || deductionFilterVal}`);
+            }
+
+            const subTitleText = criteriaParts.length > 0
+                ? `معايير البحث والتصفية: [ ${criteriaParts.join(' | ')} ] - بتاريخ ${todayStr}م`
+                : `جميع الدارسين - بتاريخ ${todayStr}م`;
+
+            const subTitleEl = document.getElementById('searchReportSubTitle');
+            if (subTitleEl) subTitleEl.textContent = subTitleText;
+
+            const badgeEl = document.getElementById('searchCriteriaBadge');
+            if (badgeEl) badgeEl.textContent = `${filtered.length} دارس مطابق`;
+
+            const activeTextEl = document.getElementById('activeCriteriaText');
+            if (activeTextEl) {
+                activeTextEl.textContent = criteriaParts.length > 0 ? criteriaParts.join(' • ') : 'عرض جميع الدارسين المسجلين (بدون فلاتر نشطة)';
+            }
+
+            // Summary stats calculation
+            const totalCount = filtered.length;
+            const totalDeductedCount = filtered.filter(s => (s.total_deductions || 0) > 0).length;
+            const sumDeductions = filtered.reduce((acc, s) => acc + (s.total_deductions || 0), 0);
+            const disciplineRate = totalCount > 0 ? (((totalCount - totalDeductedCount) / totalCount) * 100).toFixed(1) : 100;
+
+            const elTotal = document.getElementById('searchTotalStudentsCount');
+            const elDed = document.getElementById('searchDeductedStudentsCount');
+            const elSum = document.getElementById('searchTotalDeductionsSum');
+            const elRate = document.getElementById('searchDisciplineRate');
+
+            if (elTotal) elTotal.textContent = totalCount;
+            if (elDed) elDed.textContent = totalDeductedCount;
+            if (elSum) elSum.textContent = sumDeductions.toFixed(1);
+            if (elRate) elRate.textContent = `${disciplineRate}%`;
+
+            const tbody = document.getElementById('searchReportTableBody');
+            if (!tbody) return;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center p-8 font-bold text-gray-500">لا توجد نتائج تطابق معايير البحث المحددة.</td></tr>`;
+                return;
+            }
+
+            let html = '';
+            filtered.forEach((student, idx) => {
+                const manual = student.manual_deduction || 0;
+                const totalDed = student.total_deductions || 0;
+                const score = student.total_score !== undefined ? student.total_score : Math.max(0, 100 - totalDed);
+                const scoreClass = score < 90 ? 'text-red-600 font-black' : (score < 100 ? 'text-amber-600 font-bold' : 'text-green-700 font-bold');
+                const colorInfo = getDeductionColorInfo(totalDed);
+
+                html += `
+                    <tr class="${idx % 2 === 1 ? 'bg-gray-50' : 'bg-white'}">
+                        <td class="p-2 border text-center font-semibold">${idx + 1}</td>
+                        <td class="p-2 border font-semibold">${student.rank}</td>
+                        <td class="p-2 border font-bold text-gray-900">${student.name}</td>
+                        <td class="p-2 border text-center">${student.country || '-'}</td>
+                        <td class="p-2 border text-center font-semibold">${student.group_name}</td>
+                        <td class="p-2 border text-center ${manual > 0 ? 'text-red-600 font-bold' : ''}">${manual > 0 ? '-' + manual : '0'}</td>
+                        <td class="p-2 border text-center ${colorInfo.bgClass}">${totalDed > 0 ? '-' + totalDed : '0'}</td>
+                        <td class="p-2 border text-center ${scoreClass}">${score}</td>
+                    </tr>
+                `;
+            });
+
+            tbody.innerHTML = html;
+        }
+
+        /**
+         * Generic Microsoft Word (.doc) Generator
+         * Generates an official Word document with full Arabic RTL support,
+         * borders, headers, stats summary, and signature.
+         */
+        function generateWordDocument({
+            filename = 'Report.doc',
+            title = '',
+            subtitle = '',
+            headerLine1 = 'الأكاديمية العسكرية للدراسات العليا والإستراتيجية',
+            headerLine2 = 'كلية الحرب العليا',
+            dateStr = '',
+            summaryCards = [],
+            tables = [],
+            signatureName = 'لواء أح / أسامة مصطفى على',
+            signatureTitle = 'مدير كلية الحرب العليا',
+            orientation = 'portrait'
+        }) {
+            const todayStr = dateStr || new Date().toISOString().split('T')[0];
+            const size = orientation === 'landscape' ? '29.7cm 21.0cm' : '21.0cm 29.7cm';
+            const pageMargin = orientation === 'landscape' ? '1.5cm 1.5cm 1.5cm 1.5cm' : '2.0cm 1.5cm 2.0cm 1.5cm';
+
+            let statsHtml = '';
+            if (summaryCards && summaryCards.length > 0) {
+                statsHtml = `
+                <table dir="rtl" style="width: 100%; border-collapse: separate; margin-bottom: 20px; font-family: 'Simplified Arabic', Arial, sans-serif;">
+                    <tr>
+                        ${summaryCards.map(c => `
+                            <td style="background-color: #f8fafc; border: 1pt solid #cbd5e1; border-top: 4pt solid ${c.color || '#3b82f6'}; padding: 8pt; text-align: center;">
+                                <div style="font-size: 10pt; color: #475569; font-weight: bold;">${c.label}</div>
+                                <div style="font-size: 16pt; font-weight: bold; color: ${c.color || '#1e293b'}; margin-top: 4pt;">${c.value}</div>
+                            </td>
+                        `).join('')}
+                    </tr>
+                </table>
+                `;
+            }
+
+            let tablesHtml = '';
+            tables.forEach(tbl => {
+                if (tbl.title) {
+                    tablesHtml += `<h3 style="font-family: 'Simplified Arabic', Arial, sans-serif; font-size: 13pt; font-weight: bold; color: #1e293b; margin-top: 15pt; margin-bottom: 6pt;">${tbl.title}</h3>`;
+                }
+                tablesHtml += `
+                <table dir="rtl" border="1" style="width: 100%; border-collapse: collapse; border: 1.5pt solid black; font-family: 'Simplified Arabic', Arial, sans-serif; font-size: 10pt; text-align: center; margin-bottom: 20pt;">
+                    <thead>
+                        <tr style="background-color: #f1f5f9; font-weight: bold;">
+                            ${tbl.headers.map(h => {
+                                const text = typeof h === 'object' ? h.text : h;
+                                const width = typeof h === 'object' && h.width ? `width: ${h.width};` : '';
+                                return `<th style="border: 1pt solid black; padding: 6pt 4pt; vertical-align: middle; background-color: #f1f5f9; ${width}">${text}</th>`;
+                            }).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${tbl.rows.map((row, rIdx) => `
+                            <tr style="background-color: ${rIdx % 2 === 1 ? '#f8fafc' : '#ffffff'};">
+                                ${row.map(cell => {
+                                    const text = typeof cell === 'object' ? cell.text : cell;
+                                    const style = typeof cell === 'object' && cell.style ? cell.style : '';
+                                    return `<td style="border: 1pt solid black; padding: 5pt 4pt; vertical-align: middle; ${style}">${text !== undefined ? text : ''}</td>`;
+                                }).join('')}
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+                `;
+            });
+
+            const docContent = `
+            <html xmlns:o='urn:schemas-microsoft-com:office:office'
+                  xmlns:w='urn:schemas-microsoft-com:office:word'
+                  xmlns='http://www.w3.org/TR/REC-html40'>
+            <head>
+                <meta charset="utf-8">
+                <title>${title}</title>
+                <!--[if gte mso 9]>
+                <xml>
+                    <w:WordDocument>
+                        <w:View>Print</w:View>
+                        <w:Zoom>100</w:Zoom>
+                        <w:DoNotOptimizeForBrowser/>
+                    </w:WordDocument>
+                </xml>
+                <![endif]-->
+                <style>
+                    @page Section1 {
+                        size: ${size};
+                        margin: ${pageMargin};
+                        mso-header-margin: 1.0cm;
+                        mso-footer-margin: 1.0cm;
+                        mso-paper-source: 0;
+                    }
+                    div.Section1 {
+                        page: Section1;
+                        direction: rtl;
+                    }
+                    body {
+                        font-family: 'Simplified Arabic', Arial, sans-serif;
+                        font-size: 11pt;
+                        direction: rtl;
+                        text-align: right;
+                    }
+                    table {
+                        direction: rtl;
+                    }
+                    th, td {
+                        mso-style-parent: "";
+                        font-family: 'Simplified Arabic', Arial, sans-serif;
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="Section1">
+                    <!-- Header -->
+                    <table dir="rtl" style="width: 100%; border: none; margin-bottom: 10pt;">
+                        <tr>
+                            <td style="border: none; text-align: right; vertical-align: top; width: 60%;">
+                                <div style="font-family: 'Simplified Arabic', Arial, sans-serif; font-size: 12pt; font-weight: bold; color: black;">${headerLine1}</div>
+                                <div style="font-family: 'Simplified Arabic', Arial, sans-serif; font-size: 12pt; font-weight: bold; color: black; border-bottom: 2pt solid black; display: inline-block; padding-bottom: 2pt; margin-top: 3pt;">${headerLine2}</div>
+                            </td>
+                            <td style="border: none; text-align: left; vertical-align: top; width: 40%;">
+                                <div style="font-family: 'Simplified Arabic', Arial, sans-serif; font-size: 11pt; font-weight: bold; color: black;">التاريــخ : ${todayStr}م</div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Main Title -->
+                    <div style="text-align: center; margin-top: 10pt; margin-bottom: 15pt;">
+                        <div style="font-family: 'Simplified Arabic', Arial, sans-serif; font-size: 15pt; font-weight: bold; text-decoration: underline; color: black;">${title}</div>
+                        ${subtitle ? `<div style="font-family: 'Simplified Arabic', Arial, sans-serif; font-size: 11pt; font-weight: bold; color: #334155; margin-top: 5pt;">${subtitle}</div>` : ''}
+                    </div>
+
+                    <!-- Summary Cards -->
+                    ${statsHtml}
+
+                    <!-- Tables -->
+                    ${tablesHtml}
+
+                    <!-- Signature Footer -->
+                    <table dir="rtl" style="width: 100%; border: none; margin-top: 35pt;">
+                        <tr>
+                            <td style="border: none; width: 60%;"></td>
+                            <td style="border: none; width: 40%; text-align: center; font-family: 'Simplified Arabic', Arial, sans-serif; font-weight: bold;">
+                                <div>التوقيع /</div>
+                                <div style="margin-top: 30pt; font-size: 12pt;">${signatureName}</div>
+                                <div style="font-size: 10pt; color: #334155;">${signatureTitle}</div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </body>
+            </html>
+            `;
+
+            const blob = new Blob(['\ufeff', docContent], {
+                type: 'application/msword;charset=utf-8'
+            });
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportSearchResultsToWord() {
+            const filtered = getFilteredStudents();
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            // Build active filter description
+            const searchTerm = (document.getElementById('searchInput')?.value || '').trim();
+            const countryFilterVal = document.getElementById('countryFilter')?.value || 'all';
+            const rankFilterVal = document.getElementById('rankFilter')?.value || 'all';
+            const deductionFilterVal = document.getElementById('deductionFilter')?.value || 'all';
+
+            const criteriaParts = [];
+            if (searchTerm) criteriaParts.push(`كلمة البحث: "${searchTerm}"`);
+            if (countryFilterVal !== 'all') criteriaParts.push(`السلاح / الدولة: ${countryFilterVal}`);
+            if (rankFilterVal !== 'all') criteriaParts.push(`الرتبة: ${rankFilterVal}`);
+            if (currentGroupFilter !== 'all') criteriaParts.push(`الجماعة: ${currentGroupFilter}`);
+            if (deductionFilterVal !== 'all') {
+                const dedMap = {
+                    'deducted': 'المخصوم منهم درجات فقط',
+                    'clean': 'بدون خصومات (100%)',
+                    'level_8': 'نسبة خصم 8% فأكثر',
+                    'level_12': 'نسبة خصم 12% فأكثر',
+                    'level_16': 'نسبة خصم 16% فأكثر'
+                };
+                criteriaParts.push(`حالة الخصم: ${dedMap[deductionFilterVal] || deductionFilterVal}`);
+            }
+
+            const subTitleText = criteriaParts.length > 0
+                ? `معايير البحث والتصفية: [ ${criteriaParts.join(' | ')} ]`
+                : 'جميع الدارسين المسجلين بالنظام';
+
+            const totalCount = filtered.length;
+            const totalDeductedCount = filtered.filter(s => (s.total_deductions || 0) > 0).length;
+            const sumDeductions = filtered.reduce((acc, s) => acc + (s.total_deductions || 0), 0);
+            const disciplineRate = totalCount > 0 ? (((totalCount - totalDeductedCount) / totalCount) * 100).toFixed(1) : 100;
+
+            const summaryCards = [
+                { label: 'إجمالي نتائج البحث', value: `${totalCount} دارس`, color: '#1e40af' },
+                { label: 'الدارسين المخصوم منهم', value: `${totalDeductedCount} دارس`, color: '#dc2626' },
+                { label: 'إجمالي الخصومات', value: `${sumDeductions.toFixed(1)} درجة`, color: '#d97706' },
+                { label: 'نسبة الانضباط', value: `${disciplineRate}%`, color: '#16a34a' }
+            ];
+
+            const tableHeaders = [
+                { text: 'م', width: '5%' },
+                { text: 'الرتبة', width: '12%' },
+                { text: 'الاسم', width: '33%' },
+                { text: 'السلاح / الدولة', width: '18%' },
+                { text: 'الجماعة', width: '10%' },
+                { text: 'خصم إضافي', width: '7%' },
+                { text: 'مجموع الخصم', width: '8%' },
+                { text: 'المجموع النهائي', width: '7%' }
+            ];
+
+            const tableRows = filtered.map((student, idx) => {
+                const manual = student.manual_deduction || 0;
+                const totalDed = student.total_deductions || 0;
+                const score = student.total_score !== undefined ? student.total_score : Math.max(0, 100 - totalDed);
+                return [
+                    { text: idx + 1 },
+                    { text: student.rank || '' },
+                    { text: student.name || '', style: 'text-align: right; font-weight: bold;' },
+                    { text: student.country || '-' },
+                    { text: student.group_name || '' },
+                    { text: manual > 0 ? `-${manual}` : '0', style: manual > 0 ? 'color: #dc2626; font-weight: bold;' : '' },
+                    { text: totalDed > 0 ? `-${totalDed}` : '0', style: totalDed > 0 ? 'color: #dc2626; font-weight: bold;' : '' },
+                    { text: score, style: score < 90 ? 'color: #dc2626; font-weight: bold;' : 'font-weight: bold;' }
+                ];
+            });
+
+            generateWordDocument({
+                filename: `نتائج_البحث_${todayStr}.doc`,
+                title: 'كشف نتائج البحث والتصفية لبيانات الدارسين',
+                subtitle: subTitleText,
+                dateStr: todayStr,
+                summaryCards: summaryCards,
+                tables: [{ headers: tableHeaders, rows: tableRows }],
+                orientation: 'portrait'
+            });
+        }
+
+        function exportComprehensiveReportToWord() {
+            const filterType = document.getElementById('compReportFilter')?.value || 'all';
+            const selectedGroup = document.getElementById('compReportGroupFilter')?.value || 'all';
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            let filtered = [...students];
+            if (selectedGroup !== 'all') {
+                filtered = filtered.filter(s => s.group_name === selectedGroup);
+            }
+
+            let subtitle = `جميع الدارسين - الجماعة: ${selectedGroup === 'all' ? 'جميع الجماعات' : selectedGroup}`;
+            if (filterType === 'deducted') {
+                filtered = filtered.filter(s => (s.total_deductions || 0) > 0);
+                subtitle = `الدارسين المخصوم منهم درجات فقط - الجماعة: ${selectedGroup === 'all' ? 'جميع الجماعات' : selectedGroup}`;
+            }
+
+            filtered.sort((a, b) => {
+                let comp = (a.group_name || '').localeCompare(b.group_name || '');
+                if (comp !== 0) return comp;
+                return (a.name || '').localeCompare(b.name || '');
+            });
+
+            const totalCount = filtered.length;
+            const totalDeductedCount = filtered.filter(s => (s.total_deductions || 0) > 0).length;
+            const sumDeductions = filtered.reduce((acc, s) => acc + (s.total_deductions || 0), 0);
+            const disciplineRate = totalCount > 0 ? (((totalCount - totalDeductedCount) / totalCount) * 100).toFixed(1) : 100;
+
+            const summaryCards = [
+                { label: 'عدد الدارسين المعروضين', value: `${totalCount} دارس`, color: '#1e40af' },
+                { label: 'الدارسين المخصوم منهم', value: `${totalDeductedCount} دارس`, color: '#dc2626' },
+                { label: 'إجمالي النقاط المخصومة', value: `${sumDeductions.toFixed(1)} درجة`, color: '#d97706' },
+                { label: 'نسبة انضباط الدفعة', value: `${disciplineRate}%`, color: '#16a34a' }
+            ];
+
+            const tableHeaders = [
+                { text: 'م', width: '5%' },
+                { text: 'الرتبة', width: '12%' },
+                { text: 'الاسم', width: '33%' },
+                { text: 'السلاح / الدولة', width: '18%' },
+                { text: 'الجماعة', width: '10%' },
+                { text: 'خصم إضافي', width: '7%' },
+                { text: 'مجموع الخصومات', width: '8%' },
+                { text: 'الدرجة النهائية', width: '7%' }
+            ];
+
+            const tableRows = filtered.map((student, idx) => {
+                const manual = student.manual_deduction || 0;
+                const totalDed = student.total_deductions || 0;
+                const score = student.total_score !== undefined ? student.total_score : Math.max(0, 100 - totalDed);
+                return [
+                    { text: idx + 1 },
+                    { text: student.rank || '' },
+                    { text: student.name || '', style: 'text-align: right; font-weight: bold;' },
+                    { text: student.country || '-' },
+                    { text: student.group_name || '' },
+                    { text: manual > 0 ? `-${manual}` : '0', style: manual > 0 ? 'color: #dc2626; font-weight: bold;' : '' },
+                    { text: totalDed > 0 ? `-${totalDed}` : '0', style: totalDed > 0 ? 'color: #dc2626; font-weight: bold;' : '' },
+                    { text: score, style: score < 90 ? 'color: #dc2626; font-weight: bold;' : 'font-weight: bold;' }
+                ];
+            });
+
+            generateWordDocument({
+                filename: `التقرير_الشامل_${todayStr}.doc`,
+                title: 'كشف التقرير الشامل لدرجات وخصومات الدارسين',
+                subtitle: subtitle,
+                dateStr: todayStr,
+                summaryCards: summaryCards,
+                tables: [{ headers: tableHeaders, rows: tableRows }],
+                orientation: 'portrait'
+            });
+        }
+
+        async function exportDailyReportToWord() {
+            const date = document.getElementById('dailyReportDate').value;
+            const d = new Date(date);
+            const dayNames = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+            const arabicDay = dayNames[d.getDay()];
+
+            try {
+                const res = await fetch(`/api/attendance?date=${date}`);
+                const data = await res.json();
+                const dayAttendance = {};
+                data.forEach(r => { dayAttendance[r.student_id] = r.status; });
+
+                const allStatuses = getAllStatuses();
+                let stats = {
+                    egy: { total: 0, present: 0 },
+                    for: { total: 0, present: 0 }
+                };
+                let countryCounts = {};
+                let infringersList = [];
+
+                function isForeigner(country) {
+                    if (!country || country.trim() === '') return false;
+                    const normalized = country.toLowerCase().trim();
+                    const words = normalized.split(/[\s\/\-\,\(\)\.\:]+/);
+                    return COUNTRY_WHITELIST.some(c => {
+                        const cLower = c.toLowerCase();
+                        if (cLower.includes(' ')) return normalized.includes(cLower);
+                        return words.includes(cLower);
+                    });
+                }
+
+                students.forEach((student, idx) => {
+                    const isEgyptian = !isForeigner(student.country);
+                    const cat = isEgyptian ? 'egy' : 'for';
+                    const status = dayAttendance[student.id] || 'present';
+
+                    stats[cat].total++;
+                    if (!isEgyptian) {
+                        const countryName = student.country.trim();
+                        countryCounts[countryName] = (countryCounts[countryName] || 0) + 1;
+                    }
+
+                    if (status === 'present') {
+                        stats[cat].present++;
+                    } else {
+                        const st = allStatuses[status] || allStatuses['present'];
+                        infringersList.push({
+                            rank: student.rank,
+                            name: student.name,
+                            country: student.country || 'مدرعات',
+                            group: student.group_name,
+                            weight: st.weight > 0 ? `-${st.weight}` : '0',
+                            statusAr: st.ar || status
+                        });
+                    }
+                });
+
+                const totalStrength = stats.egy.total + stats.for.total;
+                const totalPresent = stats.egy.present + stats.for.present;
+                const totalOut = totalStrength - totalPresent;
+
+                const summaryCards = [
+                    { label: 'القوة الإجمالية', value: `${totalStrength}`, color: '#1e40af' },
+                    { label: 'إجمالي الموجود / حاضر', value: `${totalPresent}`, color: '#16a34a' },
+                    { label: 'إجمالي الخوارج / غياب', value: `${totalOut}`, color: '#dc2626' }
+                ];
+
+                // Table 1: Daily Strength Table
+                const strengthHeaders = ['البيان', 'القوة الإجمالية', 'الموجود (حاضر)', 'الخوارج (غياب ومخالفات)'];
+                const strengthRows = [
+                    ['الدارسين المصريين', stats.egy.total, stats.egy.present, stats.egy.total - stats.egy.present],
+                    ['الدارسين الوافدين', stats.for.total, stats.for.present, stats.for.total - stats.for.present],
+                    [{ text: 'الإجمالي العام', style: 'font-weight: bold; background-color: #f1f5f9;' },
+                     { text: totalStrength, style: 'font-weight: bold;' },
+                     { text: totalPresent, style: 'font-weight: bold; color: #16a34a;' },
+                     { text: totalOut, style: 'font-weight: bold; color: #dc2626;' }]
+                ];
+
+                // Table 2: Infringers
+                const infringersHeaders = ['م', 'الرتبة', 'الاسم', 'السلاح / الدولة', 'الجماعة', 'الخصم', 'الملاحظات'];
+                const infringersRows = infringersList.length > 0 ? infringersList.map((inf, i) => [
+                    i + 1,
+                    inf.rank,
+                    { text: inf.name, style: 'text-align: right; font-weight: bold;' },
+                    inf.country,
+                    inf.group,
+                    { text: inf.weight, style: 'color: #dc2626; font-weight: bold;' },
+                    inf.statusAr
+                ]) : [[{ text: 'لا يوجد غياب أو مخالفات لهذا اليوم. الجميع حاضر.', style: 'color: #16a34a; font-weight: bold;', colspan: 7 }]];
+
+                const tables = [
+                    { title: 'أولاً: تمام قوة وحضور الدارسين', headers: strengthHeaders, rows: strengthRows },
+                    { title: 'ثانياً: بيان الدارسين الغائبين والمخالفين', headers: infringersHeaders, rows: infringersRows }
+                ];
+
+                // Table 3: Foreigners breakdown if any
+                const countries = Object.keys(countryCounts).sort();
+                if (countries.length > 0) {
+                    const countryHeaders = ['م', 'الدولة / السلاح', 'عدد الدارسين'];
+                    const countryRows = countries.map((c, i) => [i + 1, c, { text: countryCounts[c], style: 'font-weight: bold;' }]);
+                    tables.push({ title: 'ثالثاً: بيان الدارسين الوافدين حسب الدولة', headers: countryHeaders, rows: countryRows });
+                }
+
+                generateWordDocument({
+                    filename: `التقرير_اليومي_${date}.doc`,
+                    title: 'يومية تمام الدارسين للدورة (50) حرب عليا',
+                    subtitle: `عن يوم ${arabicDay} الموافق ${date}م`,
+                    dateStr: date,
+                    summaryCards: summaryCards,
+                    tables: tables,
+                    orientation: 'portrait'
+                });
+            } catch (err) {
+                console.error("Export Daily Report Word Error:", err);
+                alert("حدث خطأ أثناء تصدير ملف Word للتقرير اليومي.");
+            }
+        }
+
         function printDailyReport() { window.print(); }
+
+        // ==========================================
+        // Student Bio Data & Custom List Builder
+        // ==========================================
+        let allDiscoveredBioColumns = [];
+        const standardListColumns = [
+            { key: '_seq', label: 'م', defaultChecked: true, width: '5%' },
+            { key: 'rank', label: 'الرتبة', defaultChecked: true, width: '12%' },
+            { key: 'name', label: 'الاسم', defaultChecked: true, width: '30%' },
+            { key: 'country', label: 'السلاح / الدولة', defaultChecked: true, width: '18%' },
+            { key: 'group_name', label: 'الجماعة', defaultChecked: true, width: '10%' }
+        ];
+
+        function showBioDataModal() {
+            document.getElementById('bioDataModal').classList.remove('hidden');
+            switchBioModalTab('builder');
+            populateBioFilterDropdowns();
+            discoverAndRenderBioColumns();
+            renderCustomListPreview();
+        }
+
+        function hideBioDataModal() {
+            document.getElementById('bioDataModal').classList.add('hidden');
+        }
+
+        function switchBioModalTab(tab) {
+            const btnBuilder = document.getElementById('btnTabBioBuilder');
+            const btnImport = document.getElementById('btnTabBioImport');
+            const btnDelete = document.getElementById('btnTabBioDelete');
+            const sectionBuilder = document.getElementById('tabBioBuilderSection');
+            const sectionImport = document.getElementById('tabBioImportSection');
+            const sectionDelete = document.getElementById('tabBioDeleteSection');
+
+            btnBuilder.classList.remove('active');
+            btnImport.classList.remove('active');
+            if (btnDelete) btnDelete.classList.remove('active');
+
+            sectionBuilder.classList.add('hidden');
+            sectionImport.classList.add('hidden');
+            if (sectionDelete) sectionDelete.classList.add('hidden');
+
+            if (tab === 'builder') {
+                btnBuilder.classList.add('active');
+                sectionBuilder.classList.remove('hidden');
+                renderCustomListPreview();
+            } else if (tab === 'import') {
+                btnImport.classList.add('active');
+                sectionImport.classList.remove('hidden');
+            } else if (tab === 'delete') {
+                if (btnDelete) btnDelete.classList.add('active');
+                if (sectionDelete) sectionDelete.classList.remove('hidden');
+                populateBioDeleteData();
+            }
+        }
+
+        function populateBioFilterDropdowns() {
+            // Group Filter
+            const groupSelect = document.getElementById('customListGroupFilter');
+            if (groupSelect) {
+                const currentVal = groupSelect.value;
+                const groups = [...new Set(students.map(s => s.group_name))].filter(Boolean).sort((a, b) => {
+                    let wa = getGroupSortWeight(a), wb = getGroupSortWeight(b);
+                    if (wa !== wb) return wa - wb;
+                    return a.localeCompare(b);
+                });
+                let html = '<option value="all">جميع الجماعات</option>';
+                groups.forEach(g => { html += `<option value="${g}">${g}</option>`; });
+                groupSelect.innerHTML = html;
+                if (groups.includes(currentVal)) groupSelect.value = currentVal;
+            }
+
+            // Country Filter
+            const countrySelect = document.getElementById('customListCountryFilter');
+            if (countrySelect) {
+                const currentVal = countrySelect.value;
+                const countries = [...new Set(students.map(s => (s.country || '').trim()))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ar'));
+                let html = '<option value="all">جميع الأسلحة / الدول</option>';
+                countries.forEach(c => { html += `<option value="${c}">${c}</option>`; });
+                countrySelect.innerHTML = html;
+                if (countries.includes(currentVal)) countrySelect.value = currentVal;
+            }
+
+            // Rank Filter
+            const rankSelect = document.getElementById('customListRankFilter');
+            if (rankSelect) {
+                const currentVal = rankSelect.value;
+                const ranks = [...new Set(students.map(s => (s.rank || '').trim()))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ar'));
+                let html = '<option value="all">جميع الرتب</option>';
+                ranks.forEach(r => { html += `<option value="${r}">${r}</option>`; });
+                rankSelect.innerHTML = html;
+                if (ranks.includes(currentVal)) rankSelect.value = currentVal;
+            }
+        }
+
+        function discoverAndRenderBioColumns() {
+            // Discover all unique bio fields from loaded students
+            const colSet = new Set();
+            students.forEach(s => {
+                if (s.bio_data && typeof s.bio_data === 'object') {
+                    Object.keys(s.bio_data).forEach(k => colSet.add(k.trim()));
+                }
+            });
+            allDiscoveredBioColumns = Array.from(colSet).sort((a, b) => a.localeCompare(b, 'ar'));
+
+            const container = document.getElementById('customListColumnsContainer');
+            if (!container) return;
+
+            let html = '';
+            // Standard columns
+            standardListColumns.forEach(col => {
+                html += `
+                    <label class="inline-flex items-center gap-1.5 bg-white border border-gray-300 px-3 py-1.5 rounded-lg text-xs font-bold text-gray-800 cursor-pointer hover:bg-blue-50 hover:border-blue-300 shadow-sm transition-all select-none">
+                        <input type="checkbox" name="bio_col" value="${col.key}" data-type="standard" data-label="${col.label}" ${col.defaultChecked ? 'checked' : ''} onchange="renderCustomListPreview()" class="rounded text-blue-600 focus:ring-blue-500">
+                        <span>${col.label}</span>
+                    </label>
+                `;
+            });
+
+            // Bio columns
+            if (allDiscoveredBioColumns.length > 0) {
+                html += `<div class="w-full h-px bg-blue-200 my-1"></div>`;
+                allDiscoveredBioColumns.forEach(bioCol => {
+                    html += `
+                        <label class="inline-flex items-center gap-1.5 bg-purple-50 border border-purple-200 px-3 py-1.5 rounded-lg text-xs font-bold text-purple-900 cursor-pointer hover:bg-purple-100 hover:border-purple-400 shadow-sm transition-all select-none">
+                            <input type="checkbox" name="bio_col" value="${bioCol}" data-type="bio" data-label="${bioCol}" checked onchange="renderCustomListPreview()" class="rounded text-purple-600 focus:ring-purple-500">
+                            <span>${bioCol}</span>
+                        </label>
+                    `;
+                });
+            } else {
+                html += `
+                    <div class="text-xs text-gray-500 italic py-1">
+                        (لم يتم استيراد أعمدة إضافية بعد - يمكنك استيرادها من تبويب "استيراد البيانات الشاملة")
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        function selectAllBioColumns(status) {
+            document.querySelectorAll('#customListColumnsContainer input[name="bio_col"]').forEach(cb => {
+                cb.checked = status;
+            });
+            renderCustomListPreview();
+        }
+
+        function selectDefaultBioColumns() {
+            document.querySelectorAll('#customListColumnsContainer input[name="bio_col"]').forEach(cb => {
+                const isStd = cb.getAttribute('data-type') === 'standard';
+                cb.checked = isStd;
+            });
+            renderCustomListPreview();
+        }
+
+        function getSelectedBioColumns() {
+            const selected = [];
+            document.querySelectorAll('#customListColumnsContainer input[name="bio_col"]:checked').forEach(cb => {
+                selected.push({
+                    key: cb.value,
+                    label: cb.getAttribute('data-label'),
+                    type: cb.getAttribute('data-type')
+                });
+            });
+            return selected;
+        }
+
+        function getCustomListFilteredStudents() {
+            const groupVal = document.getElementById('customListGroupFilter')?.value || 'all';
+            const countryVal = document.getElementById('customListCountryFilter')?.value || 'all';
+            const rankVal = document.getElementById('customListRankFilter')?.value || 'all';
+            const searchVal = (document.getElementById('customListSearchInput')?.value || '').toLowerCase().trim();
+
+            return students.filter(s => {
+                const matchesGroup = (groupVal === 'all' || s.group_name === groupVal);
+                const matchesCountry = (countryVal === 'all' || (s.country || '').trim() === countryVal);
+                const matchesRank = (rankVal === 'all' || (s.rank || '').trim() === rankVal);
+
+                let matchesSearch = true;
+                if (searchVal) {
+                    const bioText = Object.values(s.bio_data || {}).join(' ').toLowerCase();
+                    const combined = `${s.name} ${s.rank} ${s.country} ${s.group_name} ${bioText}`.toLowerCase();
+                    matchesSearch = combined.includes(searchVal);
+                }
+
+                return matchesGroup && matchesCountry && matchesRank && matchesSearch;
+            });
+        }
+
+        function renderCustomListPreview() {
+            const thead = document.getElementById('customListPreviewThead');
+            const tbody = document.getElementById('customListPreviewTbody');
+            const countBadge = document.getElementById('customListCountBadge');
+            if (!thead || !tbody) return;
+
+            const selectedCols = getSelectedBioColumns();
+            const filtered = getCustomListFilteredStudents();
+
+            if (countBadge) countBadge.textContent = `${filtered.length} دارس`;
+
+            if (selectedCols.length === 0) {
+                thead.innerHTML = '<tr><th class="p-3 text-center">لم يتم تحديد أي أعمدة</th></tr>';
+                tbody.innerHTML = '<tr><td class="p-6 text-center text-gray-400 font-bold">يرجى تحديد عمود واحد على الأقل من القائمة أعلاه</td></tr>';
+                return;
+            }
+
+            // Render Thead
+            let headHtml = '<tr>';
+            selectedCols.forEach(col => {
+                headHtml += `<th class="p-2 border border-gray-300 text-center font-bold bg-gray-100 text-gray-800">${col.label}</th>`;
+            });
+            headHtml += '</tr>';
+            thead.innerHTML = headHtml;
+
+            // Render Tbody
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${selectedCols.length}" class="p-6 text-center text-gray-500 font-bold">لا يوجد دارسين مطابقين لمعايير التصفية الحالية</td></tr>`;
+                return;
+            }
+
+            let bodyHtml = '';
+            filtered.forEach((s, idx) => {
+                bodyHtml += `<tr class="${idx % 2 === 1 ? 'bg-gray-50' : 'bg-white'} hover:bg-blue-50/50">`;
+                selectedCols.forEach(col => {
+                    let cellVal = '';
+                    let cellClass = 'p-2 border border-gray-200 text-center';
+                    if (col.key === '_seq') {
+                        cellVal = idx + 1;
+                    } else if (col.key === 'rank') {
+                        cellVal = s.rank || '-';
+                    } else if (col.key === 'name') {
+                        cellVal = s.name || '-';
+                        cellClass = 'p-2 border border-gray-200 text-right font-bold text-gray-900';
+                    } else if (col.key === 'country') {
+                        cellVal = s.country || '-';
+                    } else if (col.key === 'group_name') {
+                        cellVal = s.group_name || '-';
+                        cellClass = 'p-2 border border-gray-200 text-center font-semibold text-gray-700';
+                    } else {
+                        // Dynamic bio column
+                        cellVal = (s.bio_data && s.bio_data[col.key] !== undefined) ? s.bio_data[col.key] : '-';
+                    }
+                    bodyHtml += `<td class="${cellClass}">${cellVal}</td>`;
+                });
+                bodyHtml += '</tr>';
+            });
+
+            tbody.innerHTML = bodyHtml;
+        }
+
+        function exportCustomListToWord() {
+            const selectedCols = getSelectedBioColumns();
+            if (selectedCols.length === 0) {
+                alert('يرجى تحديد عمود واحد على الأقل لتصدير الكشف.');
+                return;
+            }
+
+            const title = (document.getElementById('customListTitle')?.value || 'كشف بيانات الدارسين').trim();
+            const subtitle = (document.getElementById('customListSubtitle')?.value || '').trim();
+            const orientation = document.getElementById('customListOrientation')?.value || 'portrait';
+            const filtered = getCustomListFilteredStudents();
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            const tableHeaders = selectedCols.map(c => ({
+                text: c.label,
+                width: c.key === '_seq' ? '5%' : (c.key === 'name' ? '28%' : '')
+            }));
+
+            const tableRows = filtered.map((s, idx) => {
+                return selectedCols.map(col => {
+                    let val = '';
+                    let style = '';
+                    if (col.key === '_seq') {
+                        val = idx + 1;
+                    } else if (col.key === 'rank') {
+                        val = s.rank || '';
+                    } else if (col.key === 'name') {
+                        val = s.name || '';
+                        style = 'text-align: right; font-weight: bold;';
+                    } else if (col.key === 'country') {
+                        val = s.country || '-';
+                    } else if (col.key === 'group_name') {
+                        val = s.group_name || '';
+                    } else {
+                        val = (s.bio_data && s.bio_data[col.key] !== undefined) ? s.bio_data[col.key] : '-';
+                    }
+                    return { text: val, style: style };
+                });
+            });
+
+            const summaryCards = [
+                { label: 'إجمالي الدارسين بالكشف', value: `${filtered.length} دارس`, color: '#1e40af' },
+                { label: 'عدد الأعمدة المدرجة', value: `${selectedCols.length} عمود`, color: '#7c3aed' }
+            ];
+
+            generateWordDocument({
+                filename: `${title.replace(/\s+/g, '_')}_${todayStr}.doc`,
+                title: title,
+                subtitle: subtitle,
+                dateStr: todayStr,
+                summaryCards: summaryCards,
+                tables: [{ headers: tableHeaders, rows: tableRows }],
+                orientation: orientation
+            });
+        }
+
+        function printCustomList() {
+            const selectedCols = getSelectedBioColumns();
+            if (selectedCols.length === 0) {
+                alert('يرجى تحديد عمود واحد على الأقل للطباعة.');
+                return;
+            }
+
+            const title = (document.getElementById('customListTitle')?.value || 'كشف بيانات الدارسين').trim();
+            const subtitle = (document.getElementById('customListSubtitle')?.value || '').trim();
+            const orientation = document.getElementById('customListOrientation')?.value || 'portrait';
+            const filtered = getCustomListFilteredStudents();
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            const printWin = window.open('', '_blank');
+            if (!printWin) {
+                alert('يرجى السماح بالنوافذ المنبثقة لطباعة الكشف.');
+                return;
+            }
+
+            let headersHtml = selectedCols.map(c => `<th style="border: 1.5pt solid black; padding: 6px; background-color: #f1f5f9; text-align: center;">${c.label}</th>`).join('');
+            let rowsHtml = filtered.map((s, idx) => {
+                let cells = selectedCols.map(col => {
+                    let val = '';
+                    let align = 'center';
+                    if (col.key === '_seq') val = idx + 1;
+                    else if (col.key === 'rank') val = s.rank || '';
+                    else if (col.key === 'name') { val = s.name || ''; align = 'right'; }
+                    else if (col.key === 'country') val = s.country || '-';
+                    else if (col.key === 'group_name') val = s.group_name || '';
+                    else val = (s.bio_data && s.bio_data[col.key] !== undefined) ? s.bio_data[col.key] : '-';
+
+                    return `<td style="border: 1pt solid black; padding: 5px; text-align: ${align}; ${col.key === 'name' ? 'font-weight: bold;' : ''}">${val}</td>`;
+                }).join('');
+                return `<tr style="background-color: ${idx % 2 === 1 ? '#f8fafc' : '#ffffff'};">${cells}</tr>`;
+            }).join('');
+
+            const printContent = `
+            <!DOCTYPE html>
+            <html lang="ar" dir="rtl">
+            <head>
+                <meta charset="utf-8">
+                <title>${title}</title>
+                <style>
+                    @page { size: ${orientation}; margin: 1.5cm; }
+                    body { font-family: 'Cairo', 'Simplified Arabic', Arial, sans-serif; direction: rtl; text-align: right; margin: 0; padding: 10px; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 11pt; }
+                    .header-tbl { border: none; margin-bottom: 10px; width: 100%; }
+                    .header-tbl td { border: none; padding: 2px; }
+                    .title-block { text-align: center; margin: 15px 0; }
+                    .sig-block { margin-top: 40px; width: 100%; border: none; }
+                    .sig-block td { border: none; text-align: center; font-weight: bold; }
+                </style>
+            </head>
+            <body>
+                <table class="header-tbl" dir="rtl">
+                    <tr>
+                        <td style="text-align: right; font-weight: bold;">
+                            <div>الأكاديمية العسكرية للدراسات العليا والإستراتيجية</div>
+                            <div style="border-bottom: 2px solid black; display: inline-block; padding-bottom: 2px;">كلية الحرب العليا</div>
+                        </td>
+                        <td style="text-align: left; font-weight: bold;">
+                            <div>التاريخ : ${todayStr}م</div>
+                        </td>
+                    </tr>
+                </table>
+
+                <div class="title-block">
+                    <h2 style="margin: 0; text-decoration: underline; font-size: 18pt;">${title}</h2>
+                    ${subtitle ? `<h3 style="margin: 5px 0 0 0; color: #475569; font-size: 13pt;">${subtitle}</h3>` : ''}
+                </div>
+
+                <table dir="rtl" border="1">
+                    <thead><tr>${headersHtml}</tr></thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+
+                <table class="sig-block" dir="rtl">
+                    <tr>
+                        <td style="width: 60%;"></td>
+                        <td style="width: 40%;">
+                            <div>التوقيع /</div>
+                            <div style="margin-top: 35px; font-size: 13pt;">لواء أح / أسامة مصطفى على</div>
+                            <div style="font-size: 11pt; color: #334155;">مدير كلية الحرب العليا</div>
+                        </td>
+                    </tr>
+                </table>
+            </body>
+            </html>
+            `;
+
+            printWin.document.open();
+            printWin.document.write(printContent);
+            printWin.document.close();
+            setTimeout(() => { printWin.print(); }, 400);
+        }
+
+        function exportCustomListToExcel() {
+            const selectedCols = getSelectedBioColumns();
+            if (selectedCols.length === 0) {
+                alert('يرجى تحديد عمود واحد على الأقل للتصدير.');
+                return;
+            }
+
+            const title = (document.getElementById('customListTitle')?.value || 'كشف_بيانات_الدارسين').trim();
+            const filtered = getCustomListFilteredStudents();
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            const rows = filtered.map((s, idx) => {
+                const rowObj = {};
+                selectedCols.forEach(col => {
+                    if (col.key === '_seq') rowObj[col.label] = idx + 1;
+                    else if (col.key === 'rank') rowObj[col.label] = s.rank || '';
+                    else if (col.key === 'name') rowObj[col.label] = s.name || '';
+                    else if (col.key === 'country') rowObj[col.label] = s.country || '';
+                    else if (col.key === 'group_name') rowObj[col.label] = s.group_name || '';
+                    else rowObj[col.label] = (s.bio_data && s.bio_data[col.key] !== undefined) ? s.bio_data[col.key] : '';
+                });
+                return rowObj;
+            });
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(rows);
+            XLSX.utils.book_append_sheet(wb, ws, "بيانات الدارسين");
+            XLSX.writeFile(wb, `${title.replace(/\s+/g, '_')}_${todayStr}.xlsx`);
+        }
+
+        function downloadBioSampleTemplate() {
+            const sampleData = [
+                {
+                    "الرتبة": "عقيد أح",
+                    "الاسم": "أحمد محمود محمد علي",
+                    "السلاح / الدولة": "مشاه",
+                    "الجماعة": "الأولى",
+                    "الرقم العسكري": "12345678",
+                    "الرقم القومي": "28501010101234",
+                    "تاريخ الميلاد": "1985-01-01",
+                    "رقم الهاتف": "01001234567",
+                    "العنوان": "القاهرة - مصر الجديدة",
+                    "المؤهل": "ماجستير العلوم العسكرية",
+                    "الوحدة": "لواء 12 مشاة ميكانيكي",
+                    "ملاحظات": "مسؤول الجماعة الأولى"
+                },
+                {
+                    "الرتبة": "مقدم أح",
+                    "الاسم": "خالد إبراهيم عبد الله",
+                    "السلاح / الدولة": "مدرعات",
+                    "الجماعة": "الأولى",
+                    "الرقم العسكري": "23456789",
+                    "الرقم القومي": "28805050105678",
+                    "تاريخ الميلاد": "1988-05-05",
+                    "رقم الهاتف": "01112345678",
+                    "العنوان": "الإسكندرية - سموحة",
+                    "المؤهل": "بكالوريوس العلوم العسكرية",
+                    "الوحدة": "كتيبة 45 دبابات",
+                    "ملاحظات": ""
+                },
+                {
+                    "الرتبة": "عقيد ركن",
+                    "الاسم": "فهد بن عبد العزيز آل سعود",
+                    "السلاح / الدولة": "السعودية",
+                    "الجماعة": "الثانية",
+                    "الرقم العسكري": "98765432",
+                    "الرقم القومي": "وافد",
+                    "تاريخ الميلاد": "1984-09-15",
+                    "رقم الهاتف": "01234567890",
+                    "العنوان": "الرياض",
+                    "المؤهل": "دورة أركان حرب",
+                    "الوحدة": "القوات البرية الملكية",
+                    "ملاحظات": "دارس وافد"
+                }
+            ];
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(sampleData);
+            XLSX.utils.book_append_sheet(wb, ws, "نموذج بيانات الدارسين");
+            XLSX.writeFile(wb, "نموذج_استرشادي_لبيانات_الدارسين.xlsx");
+        }
+
+        async function importBioDataSubmit(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('bioImportFileInput');
+            const alertBox = document.getElementById('bioImportStatusAlert');
+            const btnSubmit = document.getElementById('btnSubmitBioImport');
+
+            if (!fileInput.files || fileInput.files.length === 0) {
+                alert('يرجى اختيار ملف Excel أولاً.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الاستيراد والمعالجة...';
+            alertBox.className = 'p-4 rounded-lg mb-5 text-sm font-bold bg-blue-50 text-blue-900 border border-blue-200 block';
+            alertBox.innerHTML = '<i class="fas fa-spinner fa-spin ml-2"></i> جاري قراءة الملف ودمج بيانات الدارسين...';
+
+            try {
+                const res = await fetch('/api/students/import-bio', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await res.json();
+
+                if (res.ok) {
+                    alertBox.className = 'p-4 rounded-lg mb-5 text-sm font-bold bg-green-50 text-green-900 border border-green-200 block';
+                    alertBox.innerHTML = `<i class="fas fa-check-circle ml-2 text-green-600"></i> ${result.message}`;
+                    fileInput.value = '';
+
+                    // Refresh global students and attendance
+                    await loadAttendance();
+
+                    // Switch back to builder after 1.5 seconds
+                    setTimeout(() => {
+                        switchBioModalTab('builder');
+                        populateBioFilterDropdowns();
+                        discoverAndRenderBioColumns();
+                        renderCustomListPreview();
+                    }, 1200);
+                } else {
+                    alertBox.className = 'p-4 rounded-lg mb-5 text-sm font-bold bg-red-50 text-red-900 border border-red-200 block';
+                    alertBox.innerHTML = `<i class="fas fa-exclamation-circle ml-2 text-red-600"></i> ${result.error || 'حدث خطأ أثناء الاستيراد.'}`;
+                }
+            } catch (err) {
+                console.error('Import Bio Error:', err);
+                alertBox.className = 'p-4 rounded-lg mb-5 text-sm font-bold bg-red-50 text-red-900 border border-red-200 block';
+                alertBox.innerHTML = '<i class="fas fa-exclamation-circle ml-2 text-red-600"></i> حدث خطأ في الاتصال بالخادم.';
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = '<i class="fas fa-cloud-upload-alt ml-2"></i> بدء استيراد ودمج البيانات';
+            }
+        }
 
         async function loadDailyReport() {
             const date = document.getElementById('dailyReportDate').value;
@@ -1889,6 +3462,89 @@
             return dates;
         }
 
+        function populateFilterDropdowns() {
+            const countryFilter = document.getElementById('countryFilter');
+            const rankFilter = document.getElementById('rankFilter');
+
+            if (countryFilter) {
+                const currentVal = countryFilter.value;
+                const countries = [...new Set(students.map(s => (s.country || '').trim()))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ar'));
+                let html = '<option value="all">جميع الأسلحة / الدول</option>';
+                countries.forEach(c => {
+                    html += `<option value="${c}">${c}</option>`;
+                });
+                countryFilter.innerHTML = html;
+                if (countries.includes(currentVal)) {
+                    countryFilter.value = currentVal;
+                }
+            }
+
+            if (rankFilter) {
+                const currentVal = rankFilter.value;
+                const ranks = [...new Set(students.map(s => (s.rank || '').trim()))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ar'));
+                let html = '<option value="all">جميع الرتب</option>';
+                ranks.forEach(r => {
+                    html += `<option value="${r}">${r}</option>`;
+                });
+                rankFilter.innerHTML = html;
+                if (ranks.includes(currentVal)) {
+                    rankFilter.value = currentVal;
+                }
+            }
+        }
+
+        function getFilteredStudents() {
+            const searchTerm = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+            const countryFilterVal = document.getElementById('countryFilter')?.value || 'all';
+            const rankFilterVal = document.getElementById('rankFilter')?.value || 'all';
+            const deductionFilterVal = document.getElementById('deductionFilter')?.value || 'all';
+
+            return students.filter(s => {
+                // Text search matching name, rank, country/weapon, group
+                const matchesSearch = !searchTerm ||
+                    (s.name && s.name.toLowerCase().includes(searchTerm)) ||
+                    (s.rank && s.rank.toLowerCase().includes(searchTerm)) ||
+                    (s.country && s.country.toLowerCase().includes(searchTerm)) ||
+                    (s.group_name && s.group_name.toLowerCase().includes(searchTerm));
+
+                // Country / Weapon filter
+                const matchesCountry = (countryFilterVal === 'all') || ((s.country || '').trim() === countryFilterVal);
+
+                // Rank filter
+                const matchesRank = (rankFilterVal === 'all') || ((s.rank || '').trim() === rankFilterVal);
+
+                // Group filter (from active group tab)
+                const matchesGroup = (currentGroupFilter === 'all') || (s.group_name === currentGroupFilter);
+
+                // Deduction status filter
+                const totalDed = parseFloat(s.total_deductions) || 0;
+                let matchesDeduction = true;
+                if (deductionFilterVal === 'deducted') {
+                    matchesDeduction = totalDed > 0;
+                } else if (deductionFilterVal === 'clean') {
+                    matchesDeduction = totalDed === 0;
+                } else if (deductionFilterVal === 'level_8') {
+                    matchesDeduction = totalDed >= 8;
+                } else if (deductionFilterVal === 'level_12') {
+                    matchesDeduction = totalDed >= 12;
+                } else if (deductionFilterVal === 'level_16') {
+                    matchesDeduction = totalDed >= 16;
+                }
+
+                return matchesSearch && matchesCountry && matchesRank && matchesGroup && matchesDeduction;
+            });
+        }
+
+        function resetFilters() {
+            if (document.getElementById('searchInput')) document.getElementById('searchInput').value = '';
+            if (document.getElementById('countryFilter')) document.getElementById('countryFilter').value = 'all';
+            if (document.getElementById('rankFilter')) document.getElementById('rankFilter').value = 'all';
+            if (document.getElementById('deductionFilter')) document.getElementById('deductionFilter').value = 'all';
+            currentGroupFilter = 'all';
+            renderTabs();
+            renderTable();
+        }
+
         async function loadAttendance() {
             const startDate = document.getElementById('startDate').value;
             const endDate = document.getElementById('endDate').value;
@@ -1897,7 +3553,12 @@
 
             try {
                 const sRes = await fetch('/api/students');
-                if (sRes.ok) students = await sRes.json();
+                if (sRes.ok) {
+                    students = await sRes.json();
+                    populateFilterDropdowns();
+                    populateBioFilterDropdowns();
+                    discoverAndRenderBioColumns();
+                }
             } catch (e) { console.error(e); }
 
             studentLastStatus = {};
@@ -2028,6 +3689,12 @@
             headerRow.innerHTML = '';
             tbody.innerHTML = '';
 
+            // Checkbox Select All Column
+            const selectAllTh = document.createElement('th');
+            selectAllTh.className = 'text-center w-8 bg-blue-900 border-x border-blue-950 p-1';
+            selectAllTh.innerHTML = `<input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAllStudents(this.checked)" title="تحديد جميع الطلاب المعروضين" class="w-4 h-4 cursor-pointer accent-red-600 rounded">`;
+            headerRow.appendChild(selectAllTh);
+
             // Standard columns
             const fixedHeaders = ['الرتبة', 'الاسم', 'الدولة / السلاح'];
             if (currentGroupFilter === 'all') {
@@ -2072,21 +3739,21 @@
             headerRow.appendChild(actionTh);
 
             const allStatuses = getAllStatuses();
-            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filteredStudents = getFilteredStudents();
 
-            const filteredStudents = students.filter(s => {
-                const searchLower = searchTerm.toLowerCase();
-                const matchesSearch = s.name.toLowerCase().includes(searchLower) ||
-                    s.rank.toLowerCase().includes(searchLower) ||
-                    s.country.toLowerCase().includes(searchLower) ||
-                    s.group_name.toLowerCase().includes(searchLower);
-                const matchesGroup = (currentGroupFilter === 'all' || s.group_name === currentGroupFilter);
-                return matchesSearch && matchesGroup;
-            });
+            // Update search results counter badge
+            const countBadge = document.getElementById('searchResultCountBadge');
+            if (countBadge) countBadge.textContent = filteredStudents.length;
 
             filteredStudents.forEach((student) => {
                 const row = document.createElement('tr');
                 row.className = 'student-row bg-white';
+
+                // Checkbox Column
+                const checkTd = document.createElement('td');
+                checkTd.className = 'text-center p-1 border-x border-gray-100 bg-gray-50/50';
+                checkTd.innerHTML = `<input type="checkbox" class="student-select-cb w-4 h-4 cursor-pointer accent-red-600 rounded" value="${student.id}" onchange="handleStudentSelectionChange()">`;
+                row.appendChild(checkTd);
 
                 // Rank
                 const rankTd = document.createElement('td');
@@ -2167,11 +3834,125 @@
                 // Delete Action
                 const actionTd = document.createElement('td');
                 actionTd.className = 'text-center';
-                actionTd.innerHTML = `<button onclick="deleteStudent(${student.id}, '${student.name}')" class="text-red-500 hover:text-white hover:bg-red-600 border border-red-200 bg-red-50 px-2 py-1 rounded transition-colors"><i class="fas fa-trash"></i></button>`;
+                actionTd.innerHTML = `<button onclick="deleteStudent(${student.id}, '${student.name}')" class="text-red-500 hover:text-white hover:bg-red-600 border border-red-200 bg-red-50 px-2 py-1 rounded transition-colors" title="حذف الدارس"><i class="fas fa-trash"></i></button>`;
                 row.appendChild(actionTd);
 
                 tbody.appendChild(row);
             });
+
+            handleStudentSelectionChange();
+        }
+
+        function toggleSelectAllStudents(checked) {
+            const cbs = document.querySelectorAll('.student-select-cb');
+            cbs.forEach(cb => cb.checked = checked);
+            handleStudentSelectionChange();
+        }
+
+        function getSelectedStudentIds() {
+            const cbs = document.querySelectorAll('.student-select-cb:checked');
+            return Array.from(cbs).map(cb => parseInt(cb.value));
+        }
+
+        function handleStudentSelectionChange() {
+            const selectedIds = getSelectedStudentIds();
+            const bar = document.getElementById('bulkActionBar');
+            const badge = document.getElementById('selectedCountBadge');
+            const selectAllCb = document.getElementById('selectAllCheckbox');
+            const allCbs = document.querySelectorAll('.student-select-cb');
+
+            if (badge) badge.textContent = selectedIds.length;
+
+            if (selectedIds.length > 0) {
+                if (bar) bar.classList.remove('hidden');
+            } else {
+                if (bar) bar.classList.add('hidden');
+            }
+
+            if (selectAllCb && allCbs.length > 0) {
+                selectAllCb.checked = (selectedIds.length === allCbs.length);
+            }
+        }
+
+        function clearAllSelections() {
+            const cbs = document.querySelectorAll('.student-select-cb');
+            cbs.forEach(cb => cb.checked = false);
+            const selectAllCb = document.getElementById('selectAllCheckbox');
+            if (selectAllCb) selectAllCb.checked = false;
+            handleStudentSelectionChange();
+        }
+
+        async function bulkDeleteSelected() {
+            const selectedIds = getSelectedStudentIds();
+            if (selectedIds.length === 0) {
+                alert('يرجى تحديد دارس واحد على الأقل للحذف.');
+                return;
+            }
+
+            if (confirm(`تحذير أمني هام:\nهل أنت متأكد من حذف عدد (${selectedIds.length}) دارس نهائياً من النظام؟\nسيتم مسح جميع بياناتهم وسجلات حضورهم وغيابهم بالكامل.`)) {
+                try {
+                    const res = await fetch('/api/students/bulk-delete', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ student_ids: selectedIds })
+                    });
+                    const result = await res.json();
+                    if (res.ok) {
+                        alert(result.message);
+                        clearAllSelections();
+                        await loadAttendance();
+                    } else {
+                        alert(result.error || 'حدث خطأ أثناء الحذف.');
+                    }
+                } catch (e) {
+                    alert('خطأ في الاتصال بالخادم أثناء عملية الحذف.');
+                }
+            }
+        }
+
+        async function bulkClearBioSelected() {
+            const selectedIds = getSelectedStudentIds();
+            if (selectedIds.length === 0) {
+                alert('يرجى تحديد دارس واحد على الأقل لتفريغ بياناته.');
+                return;
+            }
+
+            if (confirm(`هل أنت متأكد من تفريغ البيانات الشاملة (ملف الإكسيل) لعدد (${selectedIds.length}) دارس؟\n(ملاحظة: لن يتم حذف سجلات الحضور أو درجات الانضباط).`)) {
+                try {
+                    const res = await fetch('/api/students/clear-bio', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ student_ids: selectedIds })
+                    });
+                    const result = await res.json();
+                    if (res.ok) {
+                        alert(result.message);
+                        clearAllSelections();
+                        await loadAttendance();
+                    } else {
+                        alert(result.error || 'حدث خطأ أثناء تفريغ البيانات.');
+                    }
+                } catch (e) {
+                    alert('خطأ في الاتصال بالخادم.');
+                }
+            }
+        }
+
+        async function deleteStudent(studentId, name) {
+            if (confirm(`تحذير: هل أنت متأكد من حذف الدارس "${name}" نهائياً من النظام؟\nجميع سجلات الحضور الخاصة به سيتم مسحها بالكامل.`)) {
+                try {
+                    const res = await fetch(`/api/students/${studentId}`, { method: 'DELETE' });
+                    const result = await res.json();
+                    if (res.ok) {
+                        alert(result.message || 'تم حذف الدارس بنجاح');
+                        await loadAttendance();
+                    } else {
+                        alert(result.error || 'حدث خطأ أثناء حذف الدارس.');
+                    }
+                } catch (e) {
+                    alert('خطأ في الاتصال بالخادم أثناء حذف الدارس.');
+                }
+            }
         }
 
         async function cycleStatus(studentId, date, cell) {
@@ -2358,8 +4139,377 @@
             }
         }
 
+        // --- Bio Data & Student Deletion Functions ---
+        let currentBioDeleteSubTab = 'student';
+
+        function switchBioDeleteSubTab(subTab) {
+            currentBioDeleteSubTab = subTab;
+            const btnStudent = document.getElementById('subTabBtnDeleteStudent');
+            const btnGroup = document.getElementById('subTabBtnDeleteGroup');
+            const secStudent = document.getElementById('subTabDeleteStudentSection');
+            const secGroup = document.getElementById('subTabDeleteGroupSection');
+
+            if (subTab === 'student') {
+                btnStudent.className = 'flex-1 py-2 px-4 rounded-lg font-black text-sm bg-white text-red-700 shadow-sm flex items-center justify-center gap-2 transition-all';
+                btnGroup.className = 'flex-1 py-2 px-4 rounded-lg font-bold text-sm text-gray-700 hover:text-red-700 flex items-center justify-center gap-2 transition-all';
+                secStudent.classList.remove('hidden');
+                secGroup.classList.add('hidden');
+                displaySelectedStudentDeletePreview();
+            } else {
+                btnGroup.className = 'flex-1 py-2 px-4 rounded-lg font-black text-sm bg-white text-red-700 shadow-sm flex items-center justify-center gap-2 transition-all';
+                btnStudent.className = 'flex-1 py-2 px-4 rounded-lg font-bold text-sm text-gray-700 hover:text-red-700 flex items-center justify-center gap-2 transition-all';
+                secGroup.classList.remove('hidden');
+                secStudent.classList.add('hidden');
+                displaySelectedGroupDeletePreview();
+            }
+        }
+
+        function populateBioDeleteData() {
+            // Populate Groups dropdown
+            const grpSelect = document.getElementById('bioDeleteGroupSelect');
+            if (grpSelect) {
+                const currentVal = grpSelect.value;
+                grpSelect.innerHTML = '';
+                const groups = [...new Set(students.map(s => s.group_name))].sort((a, b) => {
+                    let wa = getGroupSortWeight(a), wb = getGroupSortWeight(b);
+                    if (wa !== wb) return wa - wb;
+                    return a.localeCompare(b);
+                });
+
+                if (groups.length === 0) {
+                    grpSelect.innerHTML = '<option value="">-- لا توجد مجموعات حالياً --</option>';
+                } else {
+                    groups.forEach(g => {
+                        const count = students.filter(s => s.group_name === g).length;
+                        const opt = document.createElement('option');
+                        opt.value = g;
+                        opt.textContent = `${g} (${count} دارس)`;
+                        grpSelect.appendChild(opt);
+                    });
+                    if (currentVal && groups.includes(currentVal)) {
+                        grpSelect.value = currentVal;
+                    }
+                }
+            }
+
+            // Populate Student dropdown
+            filterBioDeleteStudentDropdown();
+
+            // Refresh current preview
+            if (currentBioDeleteSubTab === 'student') {
+                displaySelectedStudentDeletePreview();
+            } else {
+                displaySelectedGroupDeletePreview();
+            }
+        }
+
+        function filterBioDeleteStudentDropdown() {
+            const searchVal = (document.getElementById('bioDeleteStudentSearch')?.value || '').trim().toLowerCase();
+            const studentSelect = document.getElementById('bioDeleteStudentSelect');
+            if (!studentSelect) return;
+
+            const prevSelected = studentSelect.value;
+            studentSelect.innerHTML = '';
+            const filtered = students.filter(s => {
+                if (!searchVal) return true;
+                let bioStr = '';
+                if (s.bio_data && typeof s.bio_data === 'object') {
+                    bioStr = Object.values(s.bio_data).join(' ');
+                }
+                const matchStr = `${s.rank} ${s.name} ${s.country} ${s.group_name} ${bioStr}`.toLowerCase();
+                return matchStr.includes(searchVal);
+            });
+
+            if (filtered.length === 0) {
+                studentSelect.innerHTML = '<option value="" disabled class="text-gray-400 p-2 text-center">لا توجد نتائج مطابقة</option>';
+                displaySelectedStudentDeletePreview();
+                return;
+            }
+
+            filtered.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = `${s.rank} / ${s.name} (${s.group_name} - ${s.country})`;
+                studentSelect.appendChild(opt);
+            });
+
+            if (prevSelected && filtered.some(s => s.id == prevSelected)) {
+                studentSelect.value = prevSelected;
+            } else if (filtered.length > 0) {
+                studentSelect.selectedIndex = 0;
+            }
+
+            displaySelectedStudentDeletePreview();
+        }
+
+        function displaySelectedStudentDeletePreview() {
+            const container = document.getElementById('targetStudentPreviewCard');
+            if (!container) return;
+
+            const studentSelect = document.getElementById('bioDeleteStudentSelect');
+            const studentId = studentSelect ? parseInt(studentSelect.value) : null;
+            const student = students.find(s => s.id === studentId);
+
+            if (!student) {
+                container.innerHTML = `
+                    <div class="text-center py-10 text-gray-400">
+                        <i class="fas fa-user-circle text-5xl mb-2"></i>
+                        <p class="font-bold">يرجى اختيار دارس من القائمة أعلاه لعرض بطاقة بياناته</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Extract Bio Data
+            let bioItemsHtml = '';
+            if (student.bio_data && typeof student.bio_data === 'object' && Object.keys(student.bio_data).length > 0) {
+                Object.entries(student.bio_data).forEach(([k, v]) => {
+                    bioItemsHtml += `
+                        <div class="bg-gray-50 border border-gray-200 p-2.5 rounded-lg">
+                            <span class="block text-[11px] font-bold text-gray-500">${k}</span>
+                            <span class="block text-sm font-black text-gray-800">${v || '-'}</span>
+                        </div>
+                    `;
+                });
+            } else {
+                bioItemsHtml = `<div class="col-span-2 text-xs text-gray-400 italic p-2 bg-gray-50 rounded">لا توجد حقول بيانات إضافية مسجلة لهذا الدارس حتى الآن</div>`;
+            }
+
+            const totalDed = parseFloat(student.total_deductions) || 0;
+            const score = student.total_score !== undefined ? student.total_score : 100;
+
+            container.innerHTML = `
+                <div class="flex flex-wrap justify-between items-start gap-3 border-b border-gray-200 pb-4 mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-14 h-14 rounded-full bg-red-100 border-2 border-red-300 flex items-center justify-center text-red-700 text-2xl font-black shadow-inner">
+                            <i class="fas fa-user-shield"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="bg-blue-800 text-white text-xs font-black px-2.5 py-0.5 rounded shadow-sm">${student.rank}</span>
+                                <h4 class="text-xl font-black text-gray-900">${student.name}</h4>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs font-bold text-gray-600">
+                                <span class="bg-purple-100 text-purple-900 px-2.5 py-0.5 rounded border border-purple-200"><i class="fas fa-layer-group ml-1"></i> ${student.group_name}</span>
+                                <span class="bg-blue-50 text-blue-900 px-2.5 py-0.5 rounded border border-blue-200"><i class="fas fa-shield-alt ml-1"></i> ${student.country}</span>
+                                <span class="bg-red-50 text-red-700 px-2.5 py-0.5 rounded border border-red-200"><i class="fas fa-minus-circle ml-1"></i> إجمالي الخصم: ${totalDed}%</span>
+                                <span class="bg-green-50 text-green-800 px-2.5 py-0.5 rounded border border-green-200"><i class="fas fa-award ml-1"></i> المجموع: ${score} / 100</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h5 class="text-xs font-black text-gray-700 mb-2 flex items-center gap-1.5">
+                        <i class="fas fa-id-card text-purple-600"></i> البيانات الشاملة المسجلة للدارس:
+                    </h5>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5">
+                        ${bioItemsHtml}
+                    </div>
+                </div>
+
+                <div class="bg-red-50 border border-red-200 rounded-lg p-3 mb-4 flex items-center gap-3">
+                    <i class="fas fa-exclamation-triangle text-red-600 text-lg"></i>
+                    <p class="text-xs text-red-800 font-bold leading-relaxed">
+                        تنبيه: يمكنك حذف الدارس بالكامل مع كافة سجلات حضوره، أو تفريغ بياناته الشاملة فقط مع الإبقاء على اسمه وسجلات حضوره.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-gray-100">
+                    <button type="button" onclick="executeClearBioSingleStudent(${student.id}, '${student.name}')" class="btn bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-4 rounded-lg flex items-center gap-2 shadow-sm">
+                        <i class="fas fa-eraser"></i> تفريغ البيانات الشاملة فقط
+                    </button>
+                    <button type="button" onclick="executeDeleteSingleStudent(${student.id}, '${student.name}')" class="btn btn-red font-bold py-2 px-5 rounded-lg flex items-center gap-2 shadow-md hover:bg-red-700">
+                        <i class="fas fa-trash-alt"></i> حذف هذا الدارس وسجلاته نهائياً
+                    </button>
+                </div>
+            `;
+        }
+
+        function displaySelectedGroupDeletePreview() {
+            const container = document.getElementById('targetGroupPreviewCard');
+            if (!container) return;
+
+            const grpSelect = document.getElementById('bioDeleteGroupSelect');
+            const groupName = grpSelect ? grpSelect.value : '';
+            const grpStudents = students.filter(s => s.group_name === groupName);
+
+            if (!groupName || grpStudents.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 text-gray-400">
+                        <i class="fas fa-users text-5xl mb-2"></i>
+                        <p class="font-bold">لا توجد دارسين في هذه المجموعة أو لم يتم اختيار مجموعة</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let rowsHtml = '';
+            grpStudents.forEach((s, idx) => {
+                const totalDed = parseFloat(s.total_deductions) || 0;
+                const score = s.total_score !== undefined ? s.total_score : 100;
+                let extraBio = '-';
+                if (s.bio_data && typeof s.bio_data === 'object') {
+                    const keys = Object.keys(s.bio_data);
+                    if (keys.length > 0) {
+                        extraBio = `${keys[0]}: ${s.bio_data[keys[0]]}`;
+                    }
+                }
+
+                rowsHtml += `
+                    <tr class="${idx % 2 === 1 ? 'bg-gray-50' : 'bg-white'} hover:bg-red-50/50">
+                        <td class="p-2 border border-gray-200 text-center font-bold text-gray-600">${idx + 1}</td>
+                        <td class="p-2 border border-gray-200 text-center font-bold">${s.rank}</td>
+                        <td class="p-2 border border-gray-200 text-right font-bold text-gray-900">${s.name}</td>
+                        <td class="p-2 border border-gray-200 text-center">${s.country}</td>
+                        <td class="p-2 border border-gray-200 text-center text-xs text-gray-600">${extraBio}</td>
+                        <td class="p-2 border border-gray-200 text-center font-bold text-red-600">-${totalDed}</td>
+                        <td class="p-2 border border-gray-200 text-center font-black text-gray-800">${score}</td>
+                    </tr>
+                `;
+            });
+
+            container.innerHTML = `
+                <div class="flex flex-wrap justify-between items-center gap-3 border-b border-gray-200 pb-3 mb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-black text-lg">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-black text-gray-900">${groupName}</h4>
+                            <p class="text-xs text-gray-500 font-bold">إجمالي دارسي المجموعة المعنيين بالإجراء: <strong class="text-red-600 font-black">${grpStudents.length} دارس</strong></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border border-gray-200 rounded-lg overflow-x-auto max-h-[220px] mb-4 shadow-inner">
+                    <table class="w-full text-right border-collapse text-xs">
+                        <thead class="bg-gray-100 text-gray-800 font-bold sticky top-0 border-b border-gray-300">
+                            <tr>
+                                <th class="p-2 border border-gray-300 text-center w-10">م</th>
+                                <th class="p-2 border border-gray-300 text-center w-20">الرتبة</th>
+                                <th class="p-2 border border-gray-300 text-right">الاسم</th>
+                                <th class="p-2 border border-gray-300 text-center w-24">السلاح / الدولة</th>
+                                <th class="p-2 border border-gray-300 text-center">أبرز البيانات الشاملة</th>
+                                <th class="p-2 border border-gray-300 text-center w-16">الخصم</th>
+                                <th class="p-2 border border-gray-300 text-center w-16">المجموع</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            ${rowsHtml}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-gray-100">
+                    <button type="button" onclick="executeClearBioGroup('${groupName}')" class="btn bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-4 rounded-lg flex items-center gap-2 shadow-sm">
+                        <i class="fas fa-eraser"></i> تفريغ البيانات الشاملة فقط للمجموعة (${grpStudents.length})
+                    </button>
+                    <button type="button" onclick="executeDeleteGroup('${groupName}')" class="btn btn-red font-bold py-2 px-5 rounded-lg flex items-center gap-2 shadow-md hover:bg-red-700">
+                        <i class="fas fa-trash-alt"></i> حذف جميع دارسي المجموعة نهائياً (${grpStudents.length} دارس)
+                    </button>
+                </div>
+            `;
+        }
+
+        async function executeDeleteSingleStudent(studentId, name) {
+            if (confirm(`تحذير نهائي مؤكد:\nهل أنت متأكد من حذف الدارس "${name}" نهائياً من النظام؟\nسيتم مسح كافة سجلات حضوره وغيابه وبياناته الشاملة بالكامل ولا يمكن التراجع عن هذه الخطوة.`)) {
+                try {
+                    const res = await fetch(`/api/students/${studentId}`, { method: 'DELETE' });
+                    const result = await res.json();
+                    if (res.ok) {
+                        alert(result.message || 'تم حذف الدارس بنجاح');
+                        await loadAttendance();
+                        populateBioDeleteData();
+                        populateBioFilterDropdowns();
+                        discoverAndRenderBioColumns();
+                        renderCustomListPreview();
+                    } else {
+                        alert(result.error || 'حدث خطأ أثناء الحذف.');
+                    }
+                } catch (e) {
+                    alert('خطأ في الاتصال بالخادم.');
+                }
+            }
+        }
+
+        async function executeClearBioSingleStudent(studentId, name) {
+            if (confirm(`هل أنت متأكد من تفريغ ومسح البيانات الشاملة (Bio Data) للدارس "${name}"؟\n(ملاحظة: سيتم الحفاظ على اسمه وسجلات حضوره وغيابه ودرجاته).`)) {
+                try {
+                    const res = await fetch('/api/students/clear-bio', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ student_ids: [studentId] })
+                    });
+                    const result = await res.json();
+                    if (res.ok) {
+                        alert(result.message);
+                        await loadAttendance();
+                        populateBioDeleteData();
+                        discoverAndRenderBioColumns();
+                        renderCustomListPreview();
+                    } else {
+                        alert(result.error || 'حدث خطأ أثناء تفريغ البيانات.');
+                    }
+                } catch (e) {
+                    alert('خطأ في الاتصال بالخادم.');
+                }
+            }
+        }
+
+        async function executeDeleteGroup(groupName) {
+            const count = students.filter(s => s.group_name === groupName).length;
+            if (confirm(`تحذير أمني شديد ومؤكد:\nهل أنت متأكد من حذف جميع دارسي (${groupName}) وعددهم (${count}) دارس نهائياً؟\nسيتم مسح كافة بياناتهم وسجلات حضورهم وغيابهم بالكامل.`)) {
+                try {
+                    const res = await fetch('/api/students/delete-group', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ group_name: groupName })
+                    });
+                    const result = await res.json();
+                    if (res.ok) {
+                        alert(result.message);
+                        await loadAttendance();
+                        populateBioDeleteData();
+                        populateBioFilterDropdowns();
+                        discoverAndRenderBioColumns();
+                        renderCustomListPreview();
+                    } else {
+                        alert(result.error || 'حدث خطأ أثناء حذف المجموعة.');
+                    }
+                } catch (e) {
+                    alert('خطأ في الاتصال بالخادم.');
+                }
+            }
+        }
+
+        async function executeClearBioGroup(groupName) {
+            const count = students.filter(s => s.group_name === groupName).length;
+            if (confirm(`هل أنت متأكد من تفريغ ومسح البيانات الشاملة (Bio Data) لجميع دارسي (${groupName}) وعددهم (${count}) دارس؟\n(ملاحظة: سيتم الحفاظ على الطلاب وسجلات الحضور والغياب).`)) {
+                try {
+                    const res = await fetch('/api/students/clear-bio', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ group_name: groupName })
+                    });
+                    const result = await res.json();
+                    if (res.ok) {
+                        alert(result.message);
+                        await loadAttendance();
+                        populateBioDeleteData();
+                        discoverAndRenderBioColumns();
+                        renderCustomListPreview();
+                    } else {
+                        alert(result.error || 'حدث خطأ أثناء تفريغ البيانات.');
+                    }
+                } catch (e) {
+                    alert('خطأ في الاتصال بالخادم.');
+                }
+            }
+        }
+
         async function clearAllStudents() {
-            if (confirm('تحذير: سيتم حذف جميع الطلاب وسجلات الحضور! هل أنت متأكد؟')) {
+            if (confirm('تحذير شديد: سيتم حذف جميع الطلاب وسجلات الحضور بالكامل من النظام! هل أنت متأكد؟')) {
                 const res = await fetch('/api/students/clear-all', { method: 'POST' });
                 const result = await res.json();
                 alert(result.message || result.error);

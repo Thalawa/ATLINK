@@ -173,6 +173,87 @@ class AttendanceAppTestCase(unittest.TestCase):
         res_login = self.app.post('/login', data={'username': 'force_test', 'password': 'newpass123'}, follow_redirects=True)
         self.assertEqual(res_login.status_code, 200)
 
+    def test_bio_data_endpoints(self):
+        import io
+        import openpyxl
+
+        # 1. Create a sample in-memory Excel workbook for bio data
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(["الرتبة", "الاسم", "السلاح / الدولة", "الجماعة", "الرقم العسكري", "رقم الهاتف", "العنوان"])
+        ws.append(["عقيد أح", "طارق فتحي عبد الحليم", "مشاه", "الأولى", "99887766", "01009988776", "القاهرة"])
+        ws.append(["مقدم", "ياسر محمود الشريف", "مدرعات", "الثانية", "55443322", "01115544332", "الجيزة"])
+
+        excel_io = io.BytesIO()
+        wb.save(excel_io)
+        excel_io.seek(0)
+
+        # 2. Upload to /api/students/import-bio
+        res = self.app.post('/api/students/import-bio',
+                            data={'file': (excel_io, 'test_bio.xlsx')},
+                            content_type='multipart/form-data')
+        self.assertEqual(res.status_code, 200)
+        data = json.loads(res.data)
+        self.assertEqual(data['students_added'], 2)
+
+        # 3. Verify students get bio_data attached
+        res_students = self.app.get('/api/students')
+        self.assertEqual(res_students.status_code, 200)
+        students_data = json.loads(res_students.data)
+        self.assertEqual(len(students_data), 2)
+        self.assertIn("الرقم العسكري", students_data[0]['bio_data'])
+        self.assertEqual(students_data[0]['bio_data']["الرقم العسكري"], "99887766")
+
+        # 4. Verify bio columns endpoint
+        res_cols = self.app.get('/api/students/bio-columns')
+        self.assertEqual(res_cols.status_code, 200)
+        cols_data = json.loads(res_cols.data)
+        self.assertIn("الرقم العسكري", cols_data)
+        self.assertIn("رقم الهاتف", cols_data)
+        self.assertIn("العنوان", cols_data)
+
+    def test_delete_and_clear_endpoints(self):
+        # 1. Add students to database
+        with app.app_context():
+            from models import Student
+            s1 = Student(rank="مقدم", name="طالب تجربة 1", country="مصر", group_name="الجناح التجريبي", bio_data='{"هاتف": "123"}')
+            s2 = Student(rank="عقيد", name="طالب تجربة 2", country="مصر", group_name="الجناح التجريبي", bio_data='{"هاتف": "456"}')
+            s3 = Student(rank="رائد", name="طالب تجربة 3", country="الكويت", group_name="جناح آخر", bio_data='{"هاتف": "789"}')
+            db.session.add_all([s1, s2, s3])
+            db.session.commit()
+            id1, id2, id3 = s1.id, s2.id, s3.id
+
+        # 2. Test clear bio data for a student
+        res_clear_bio = self.app.post('/api/students/clear-bio',
+                                      data=json.dumps({"student_ids": [id1]}),
+                                      content_type='application/json')
+        self.assertEqual(res_clear_bio.status_code, 200)
+        with app.app_context():
+            from models import Student
+            s = Student.query.get(id1)
+            self.assertIsNone(s.bio_data)
+
+        # 3. Test bulk delete by IDs
+        res_bulk = self.app.post('/api/students/bulk-delete',
+                                 data=json.dumps({"student_ids": [id1, id3]}),
+                                 content_type='application/json')
+        self.assertEqual(res_bulk.status_code, 200)
+        with app.app_context():
+            from models import Student
+            self.assertIsNone(Student.query.get(id1))
+            self.assertIsNone(Student.query.get(id3))
+            self.assertIsNotNone(Student.query.get(id2))
+
+        # 4. Test delete by group name
+        res_grp = self.app.post('/api/students/delete-group',
+                                data=json.dumps({"group_name": "الجناح التجريبي"}),
+                                content_type='application/json')
+        self.assertEqual(res_grp.status_code, 200)
+        with app.app_context():
+            from models import Student
+            self.assertIsNone(Student.query.get(id2))
+
 
 if __name__ == '__main__':
     unittest.main()
+

@@ -49,6 +49,7 @@ class Student(db.Model):
     country = db.Column(db.String(50), nullable=False)
     group_name = db.Column(db.String(50), nullable=False)
     manual_deduction = db.Column(db.Float, default=0.0)
+    bio_data = db.Column(db.Text, nullable=True)  # JSON-encoded extra bio fields (military_id, national_id, phone, address, etc.)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     attendances = db.relationship(

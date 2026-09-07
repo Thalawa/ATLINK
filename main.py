@@ -105,6 +105,9 @@ def init_db(app):
                         if "manual_deduction" not in student_cols:
                             cursor.execute("ALTER TABLE student ADD COLUMN manual_deduction FLOAT DEFAULT 0.0")
                             conn.commit()
+                        if "bio_data" not in student_cols:
+                            cursor.execute("ALTER TABLE student ADD COLUMN bio_data TEXT")
+                            conn.commit()
                     conn.close()
                 except Exception as e:
                     print(f"[Warning] SQLite auto-migration note: {e}")

@@ -1,9 +1,10 @@
 """API-only application routes."""
 from flask import Blueprint, render_template, request, jsonify, send_file, redirect, url_for
-from datetime import datetime, timedelta
+from datetime import datetime, date, timedelta
 import json
 import os
 from threading import Timer
+import openpyxl
 from openpyxl import Workbook
 from openpyxl.styles import PatternFill, Font, Alignment
 from io import BytesIO
@@ -92,6 +93,14 @@ def students_api():
         for attendance in student.attendances:
             status_info = statuses_config.get(attendance.status, {})
             total_deductions += status_info.get("weight", 0.0)
+        
+        bio_dict = {}
+        if student.bio_data:
+            try:
+                bio_dict = json.loads(student.bio_data)
+            except Exception:
+                bio_dict = {}
+
         results.append({
             "id": student.id,
             "rank": student.rank,
@@ -101,6 +110,7 @@ def students_api():
             "manual_deduction": student.manual_deduction,
             "total_deductions": round(total_deductions, 2),
             "total_score": max(0, round(100 - total_deductions, 2)),
+            "bio_data": bio_dict,
         })
     return jsonify(results)
 
@@ -111,9 +121,84 @@ def students_api():
 @csrf_protect
 def delete_student(id):
     student = Student.query.get_or_404(id)
+    name = student.name
     db.session.delete(student)
     db.session.commit()
-    return jsonify({"message": "Student deleted successfully"})
+    return jsonify({"message": f"تم حذف الدارس ({name}) وسجلات حضوره بنجاح"})
+
+
+@bp.route("/api/students/bulk-delete", methods=["POST"])
+@login_required
+@admin_required
+@csrf_protect
+def bulk_delete_students():
+    data = request.json or {}
+    student_ids = data.get("student_ids", [])
+    if not student_ids or not isinstance(student_ids, list):
+        return jsonify({"error": "يرجى تحديد دارس واحد على الأقل للحذف"}), 400
+
+    try:
+        students = Student.query.filter(Student.id.in_(student_ids)).all()
+        count = len(students)
+        for s in students:
+            db.session.delete(s)
+        db.session.commit()
+        return jsonify({"message": f"تم حذف {count} دارس وسجلات حضورهم بنجاح", "deleted_count": count})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": f"فشل حذف الدارسين: {str(e)}"}), 500
+
+
+@bp.route("/api/students/delete-group", methods=["POST"])
+@login_required
+@admin_required
+@csrf_protect
+def delete_student_group():
+    data = request.json or {}
+    group_name = data.get("group_name", "").strip()
+    if not group_name:
+        return jsonify({"error": "يرجى تحديد اسم المجموعة أو الجناح المراد حذفه"}), 400
+
+    try:
+        students = Student.query.filter_by(group_name=group_name).all()
+        count = len(students)
+        if count == 0:
+            return jsonify({"error": f"لم يتم العثور على دارسين في ({group_name})"}), 404
+
+        for s in students:
+            db.session.delete(s)
+        db.session.commit()
+        return jsonify({"message": f"تم حذف جميع دارسي ({group_name}) وعددهم {count} دارس بنجاح", "deleted_count": count})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": f"فشل حذف المجموعة: {str(e)}"}), 500
+
+
+@bp.route("/api/students/clear-bio", methods=["POST"])
+@login_required
+@admin_required
+@csrf_protect
+def clear_student_bio():
+    data = request.json or {}
+    student_ids = data.get("student_ids", [])
+    group_name = data.get("group_name", "").strip()
+
+    try:
+        if group_name:
+            students = Student.query.filter_by(group_name=group_name).all()
+        elif student_ids:
+            students = Student.query.filter(Student.id.in_(student_ids)).all()
+        else:
+            return jsonify({"error": "يرجى تحديد الدارسين أو المجموعة لمسح بياناتهم الشاملة"}), 400
+
+        count = len(students)
+        for s in students:
+            s.bio_data = None
+        db.session.commit()
+        return jsonify({"message": f"تم مسح البيانات الشاملة لعدد {count} دارس بنجاح", "cleared_count": count})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": f"فشل مسح البيانات الشاملة: {str(e)}"}), 500
 
 
 @bp.route("/api/students/clear-all", methods=["POST"])
@@ -298,6 +383,142 @@ def import_excel_api():
     except Exception as e:
         db.session.rollback()
         return jsonify({"error": f"Import failed: {str(e)}"}), 500
+
+
+@bp.route("/api/students/import-bio", methods=["POST"])
+@login_required
+@admin_required
+@csrf_protect
+def import_student_bio():
+    if "file" not in request.files:
+        return jsonify({"error": "No file uploaded"}), 400
+    file = request.files["file"]
+    if file.filename == "":
+        return jsonify({"error": "No file selected"}), 400
+    if not file.filename.endswith((".xlsx", ".xls")):
+        return jsonify({"error": "Invalid file format. Please upload an Excel (.xlsx or .xls) file"}), 400
+
+    try:
+        wb = openpyxl.load_workbook(file)
+        ws = wb.active
+        headers = []
+        header_row_idx = 1
+        for try_row in [1, 2, 3, 4, 5]:
+            temp_headers = [cell.value for cell in ws[try_row]]
+            if any(temp_headers):
+                headers = temp_headers
+                header_row_idx = try_row
+                break
+        if not headers:
+            return jsonify({"error": "Could not find headers in Excel file"}), 400
+
+        # Detect primary identity columns
+        name_col = rank_col = country_col = group_col = None
+        bio_columns_map = {}  # col_idx -> clean_header_name
+
+        for idx, header in enumerate(headers):
+            if header is None:
+                continue
+            header_str = str(header).strip()
+            header_clean = header_str.replace("/", " ").replace("\\", " ").replace("-", " ")
+            header_clean = " ".join(header_clean.split())
+            
+            if ("اسم" in header_clean or "Name" in header_clean) and name_col is None:
+                name_col = idx
+            elif ("رتبة" in header_clean or "Rank" in header_clean) and rank_col is None:
+                rank_col = idx
+            elif ("سلاح" in header_clean or "دولة" in header_clean or "Country" in header_clean) and country_col is None:
+                country_col = idx
+            elif ("جماعة" in header_clean or "Group" in header_clean) and group_col is None:
+                group_col = idx
+            else:
+                # Extra bio column (e.g. الرقم العسكري, الرقم القومي, تاريخ الميلاد, رقم الهاتف, العنوان, المؤهل, الوحدة, ملاحظات)
+                bio_columns_map[idx] = header_str
+
+        if name_col is None:
+            name_col = 1 if len(headers) > 1 else 0
+
+        students_added = 0
+        students_updated = 0
+
+        for row_idx in range(header_row_idx + 1, ws.max_row + 1):
+            row_data = [cell.value for cell in ws[row_idx]]
+            if not row_data or len(row_data) <= name_col or not row_data[name_col]:
+                continue
+            
+            name = str(row_data[name_col]).strip()
+            if not name:
+                continue
+
+            rank = str(row_data[rank_col] or "").strip() if rank_col is not None and len(row_data) > rank_col else ""
+            country = str(row_data[country_col] or "").strip() if country_col is not None and len(row_data) > country_col else ""
+            group_name = str(row_data[group_col] or "").strip() if group_col is not None and len(row_data) > group_col else ""
+
+            # Extract bio columns
+            row_bio = {}
+            for col_idx, col_name in bio_columns_map.items():
+                if col_idx < len(row_data):
+                    val = row_data[col_idx]
+                    if val is not None and str(val).strip() != "":
+                        if isinstance(val, (datetime, date)):
+                            row_bio[col_name] = val.strftime("%Y-%m-%d")
+                        else:
+                            row_bio[col_name] = str(val).strip()
+
+            # Find existing student by name + group, or by name alone
+            student = None
+            if group_name:
+                student = Student.query.filter_by(name=name, group_name=group_name).first()
+            if not student:
+                student = Student.query.filter_by(name=name).first()
+
+            if student:
+                existing_bio = json.loads(student.bio_data) if student.bio_data else {}
+                existing_bio.update(row_bio)
+                student.bio_data = json.dumps(existing_bio, ensure_ascii=False)
+                if rank and not student.rank:
+                    student.rank = rank
+                if country and not student.country:
+                    student.country = country
+                if group_name and not student.group_name:
+                    student.group_name = group_name
+                students_updated += 1
+            else:
+                student = Student(
+                    rank=rank or "دارس",
+                    name=name,
+                    country=country or "-",
+                    group_name=group_name or "الأولى",
+                    bio_data=json.dumps(row_bio, ensure_ascii=False) if row_bio else None
+                )
+                db.session.add(student)
+                students_added += 1
+
+        db.session.commit()
+        return jsonify({
+            "message": f"تم بنجاح تحديث بيانات {students_updated} دارس وإضافة {students_added} دارس جديد",
+            "students_updated": students_updated,
+            "students_added": students_added,
+            "bio_columns": list(bio_columns_map.values())
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": f"فشل استيراد البيانات الشاملة: {str(e)}"}), 500
+
+
+@bp.route("/api/students/bio-columns", methods=["GET"])
+@login_required
+def get_bio_columns():
+    students = Student.query.filter(Student.bio_data.isnot(None)).all()
+    all_keys = set()
+    for s in students:
+        if s.bio_data:
+            try:
+                data = json.loads(s.bio_data)
+                all_keys.update(data.keys())
+            except Exception:
+                pass
+    return jsonify(sorted(list(all_keys)))
 
 
 @bp.route("/api/export", methods=["POST"])
