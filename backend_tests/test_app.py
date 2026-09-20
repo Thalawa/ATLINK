@@ -1,5 +1,7 @@
 import unittest
 import json
+import io
+import openpyxl
 from app import app, db, Student, Settings, Attendance
 from datetime import date
 
@@ -253,7 +255,51 @@ class AttendanceAppTestCase(unittest.TestCase):
             from models import Student
             self.assertIsNone(Student.query.get(id2))
 
+    def test_smart_arabic_matching_and_no_duplicates(self):
+        """Verify that Arabic spelling variants match properly and DO NOT create duplicate students."""
+        with app.app_context():
+            from models import Student
+            # Create students with standard spellings
+            s1 = Student(rank="عميد أح", name="أسامة عبد الله حنفي خليل", country="مشاه", group_name="الأولى")
+            s2 = Student(rank="عقيد", name="محمود المتولي عبد الفتاح الطنبولي", country="مشاه", group_name="الثانية")
+            db.session.add_all([s1, s2])
+            db.session.commit()
+
+        # Create Excel with spelling variations:
+        # - "اسامه عبد الله حنفى خليل" (Alef without hamza, Yeh as Alef Maksura)
+        # - "محمودالمتولى عبدالفتاح الطنبولى" (Joined compound names, Alef Maksura)
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(["م", "الرقم العسكرى", "الرتبة", "الاسم", "الرقم القومي", "الهاتف", "السلاح"])
+        ws.append([1, "112046", "عميد أح", "اسامه عبد الله حنفى خليل", "27911121400752", "01005363981", "مشاه"])
+        ws.append([2, "112047", "عقيد أح", "محمودالمتولى عبدالفتاح الطنبولى", "28011161300133", "01066436969", "مشاه"])
+
+        excel_io = io.BytesIO()
+        wb.save(excel_io)
+        excel_io.seek(0)
+
+        res = self.app.post('/api/students/import-bio',
+                            data={'file': (excel_io, 'test_variations.xlsx')},
+                            content_type='multipart/form-data')
+        self.assertEqual(res.status_code, 200)
+        data = json.loads(res.data)
+        self.assertEqual(data['students_updated'], 2)
+        self.assertEqual(data['students_added'], 0)
+
+        # Verify total students is still 2 (NO duplicates created)
+        with app.app_context():
+            from models import Student
+            students = Student.query.all()
+            self.assertEqual(len(students), 2)
+            # Verify bio_data was merged into original student
+            matched_s1 = Student.query.filter_by(name="أسامة عبد الله حنفي خليل").first()
+            self.assertIsNotNone(matched_s1)
+            bio1 = json.loads(matched_s1.bio_data)
+            self.assertEqual(bio1.get("الرقم العسكرى"), "112046")
+            self.assertEqual(bio1.get("الرقم القومي"), "27911121400752")
+
 
 if __name__ == '__main__':
     unittest.main()
+
 

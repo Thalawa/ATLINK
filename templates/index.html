@@ -11,11 +11,11 @@
     <script src="static/js/xlsx.full.min.js"></script>
     <script>
         // Auto-attach CSRF token to all fetch requests
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function () {
             var token = document.querySelector('meta[name="csrf-token"]');
             if (token && token.content) {
                 var originalFetch = window.fetch;
-                window.fetch = function() {
+                window.fetch = function () {
                     var args = Array.prototype.slice.call(arguments);
                     var url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
                     if (url && (url.indexOf('/api/') !== -1)) {
@@ -238,31 +238,37 @@
             background-color: #6d28d9 !important;
         }
 
-        .btn-green, .btn-success {
+        .btn-green,
+        .btn-success {
             background-color: #16a34a !important;
             color: #ffffff !important;
         }
 
-        .btn-green:hover, .btn-success:hover {
+        .btn-green:hover,
+        .btn-success:hover {
             background-color: #15803d !important;
         }
 
-        .btn-blue, .btn-primary {
+        .btn-blue,
+        .btn-primary {
             background-color: #2563eb !important;
             color: #ffffff !important;
         }
 
-        .btn-blue:hover, .btn-primary:hover {
+        .btn-blue:hover,
+        .btn-primary:hover {
             background-color: #1d4ed8 !important;
         }
 
-        .btn-teal, .btn-search-print {
+        .btn-teal,
+        .btn-search-print {
             background-color: #0d9488 !important;
             color: #ffffff !important;
             box-shadow: 0 2px 5px rgba(13, 148, 136, 0.35) !important;
         }
 
-        .btn-teal:hover, .btn-search-print:hover {
+        .btn-teal:hover,
+        .btn-search-print:hover {
             background-color: #0f766e !important;
             color: #ffffff !important;
         }
@@ -278,29 +284,53 @@
             color: #ffffff !important;
         }
 
-        .btn-warning, .btn-amber {
+        .btn-warning,
+        .btn-amber,
+        .bg-amber-600 {
             background-color: #d97706 !important;
             color: #ffffff !important;
         }
 
-        .btn-warning:hover, .btn-amber:hover {
+        .btn-warning:hover,
+        .btn-amber:hover,
+        .bg-amber-600:hover,
+        .bg-amber-700 {
             background-color: #b45309 !important;
+            color: #ffffff !important;
         }
 
-        .btn-danger, .btn-red {
+        .btn-indigo,
+        .bg-indigo-600,
+        .bg-indigo-700 {
+            background-color: #4f46e5 !important;
+            color: #ffffff !important;
+        }
+
+        .btn-indigo:hover,
+        .bg-indigo-600:hover,
+        .bg-indigo-700:hover,
+        .bg-indigo-800 {
+            background-color: #4338ca !important;
+            color: #ffffff !important;
+        }
+
+        .btn-danger,
+        .btn-red {
             background-color: #dc2626 !important;
             color: #ffffff !important;
         }
 
-        .btn-danger:hover, .btn-red:hover {
+        .btn-danger:hover,
+        .btn-red:hover {
             background-color: #b91c1c !important;
+            color: #ffffff !important;
         }
 
         .btn-reset {
             background-color: #e2e8f0 !important;
             color: #1e293b !important;
             border: 1px solid #cbd5e1 !important;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.05) !important;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
         }
 
         .btn-reset:hover {
@@ -381,8 +411,7 @@
             </button>
             <button onclick="showBioDataModal()" class="btn btn-purple flex items-center gap-2 shadow-sm"><i
                     class="fas fa-id-card"></i> البيانات الشاملة والكشوفات</button>
-            <button onclick="showSearchResultsModal()"
-                class="btn btn-teal flex items-center gap-2 shadow-sm"><i
+            <button onclick="showSearchResultsModal()" class="btn btn-teal flex items-center gap-2 shadow-sm"><i
                     class="fas fa-print"></i> طباعة نتائج البحث</button>
             <button onclick="showDailyReportModal()"
                 class="btn bg-white bg-opacity-10 hover:bg-opacity-20 border border-white border-opacity-30"><i
@@ -390,11 +419,11 @@
             <button onclick="showComprehensiveReportModal()"
                 class="btn bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2 shadow-sm"><i
                     class="fas fa-list-alt"></i> تقرير شامل</button>
-            <button onclick="showSettingsModal()" class="btn btn-gray"><i
-                    class="fas fa-cog"></i> إعدادات</button>
+            <button onclick="showSettingsModal()" class="btn btn-gray"><i class="fas fa-cog"></i> إعدادات</button>
             <button onclick="showChangePasswordModal()" class="btn btn-amber flex items-center gap-2"><i
                     class="fas fa-key"></i> تغيير كلمة المرور</button>
-            <button onclick="showImportModal()" class="btn bg-indigo-700 hover:bg-indigo-800 text-white"><i class="fas fa-file-import"></i>
+            <button onclick="showImportModal()" class="btn bg-indigo-700 hover:bg-indigo-800 text-white"><i
+                    class="fas fa-file-import"></i>
                 استيراد اليومية</button>
             <button onclick="showExportModal()" class="btn btn-green"><i class="fas fa-file-excel"></i> تصدير</button>
             <button onclick="showAddStudentModal()" class="btn btn-blue"><i class="fas fa-plus"></i> إضافة طالب</button>
@@ -414,10 +443,12 @@
             <!-- Search & Date Controls (Row 1) -->
             <div class="flex flex-wrap md:flex-nowrap gap-4 items-end justify-between mb-4">
                 <div class="search-wrapper w-full md:w-auto flex-grow max-w-xl">
-                    <label class="block text-sm font-bold text-gray-700 mb-1">بحث بالاسم / الرتبة / السلاح / الجماعة</label>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">بحث بالاسم / الرتبة / السلاح /
+                        الجماعة</label>
                     <div class="relative">
                         <i class="fas fa-search"></i>
-                        <input type="text" id="searchInput" oninput="renderTable()" placeholder="ابحث باسم الطالب، الرتبة، السلاح، الجماعة...">
+                        <input type="text" id="searchInput" oninput="renderTable()"
+                            placeholder="ابحث باسم الطالب، الرتبة، السلاح، الجماعة...">
                     </div>
                 </div>
 
@@ -431,21 +462,23 @@
                         <input type="date" id="endDate" class="date-input w-40">
                     </div>
                     <div>
-                        <button onclick="loadAttendance()" class="btn btn-blue py-2 px-6"><i
-                                class="fas fa-sync"></i> تحديث</button>
+                        <button onclick="loadAttendance()" class="btn btn-blue py-2 px-6"><i class="fas fa-sync"></i>
+                            تحديث</button>
                     </div>
                 </div>
             </div>
 
             <!-- Multi-Criteria Search & Filter Options (Row 2) -->
-            <div class="pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3 bg-gray-50/60 p-3 rounded-lg border border-gray-200">
+            <div
+                class="pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3 bg-gray-50/60 p-3 rounded-lg border border-gray-200">
                 <div class="flex flex-wrap items-center gap-3 flex-grow">
                     <!-- Filter by Weapon/Country -->
                     <div class="min-w-[170px]">
                         <label class="block text-xs font-bold text-gray-700 mb-1 flex items-center gap-1">
                             <i class="fas fa-shield-alt text-blue-600"></i> السلاح / الدولة:
                         </label>
-                        <select id="countryFilter" onchange="renderTable()" class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white shadow-sm focus:ring-2 focus:ring-blue-500">
+                        <select id="countryFilter" onchange="renderTable()"
+                            class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white shadow-sm focus:ring-2 focus:ring-blue-500">
                             <option value="all">جميع الأسلحة / الدول</option>
                         </select>
                     </div>
@@ -455,7 +488,8 @@
                         <label class="block text-xs font-bold text-gray-700 mb-1 flex items-center gap-1">
                             <i class="fas fa-award text-amber-600"></i> الرتبة:
                         </label>
-                        <select id="rankFilter" onchange="renderTable()" class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white shadow-sm focus:ring-2 focus:ring-blue-500">
+                        <select id="rankFilter" onchange="renderTable()"
+                            class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white shadow-sm focus:ring-2 focus:ring-blue-500">
                             <option value="all">جميع الرتب</option>
                         </select>
                     </div>
@@ -465,7 +499,8 @@
                         <label class="block text-xs font-bold text-gray-700 mb-1 flex items-center gap-1">
                             <i class="fas fa-filter text-red-600"></i> حالة الخصم:
                         </label>
-                        <select id="deductionFilter" onchange="renderTable()" class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white shadow-sm focus:ring-2 focus:ring-blue-500">
+                        <select id="deductionFilter" onchange="renderTable()"
+                            class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white shadow-sm focus:ring-2 focus:ring-blue-500">
                             <option value="all">جميع الحالات</option>
                             <option value="deducted">الدارسين المخصوم منهم فقط</option>
                             <option value="clean">بدون أي خصم (100%)</option>
@@ -477,7 +512,8 @@
 
                     <!-- Reset Filters Button -->
                     <div class="self-end">
-                        <button onclick="resetFilters()" title="إعادة تعيين جميع الفلاتر" class="btn btn-reset text-xs font-bold py-2 px-3 flex items-center gap-1.5 rounded shadow-sm">
+                        <button onclick="resetFilters()" title="إعادة تعيين جميع الفلاتر"
+                            class="btn btn-reset text-xs font-bold py-2 px-3 flex items-center gap-1.5 rounded shadow-sm">
                             <i class="fas fa-undo"></i> إعادة ضبط
                         </button>
                     </div>
@@ -485,7 +521,8 @@
 
                 <!-- Print Search Results Button -->
                 <div class="self-end">
-                    <button onclick="showSearchResultsModal()" class="btn btn-teal text-xs font-bold py-2 px-4 flex items-center gap-2 rounded shadow-md active:scale-95 transition-all">
+                    <button onclick="showSearchResultsModal()"
+                        class="btn btn-teal text-xs font-bold py-2 px-4 flex items-center gap-2 rounded shadow-md active:scale-95 transition-all">
                         <i class="fas fa-print"></i> طباعة نتائج البحث (<span id="searchResultCountBadge">0</span>)
                     </button>
                 </div>
@@ -498,27 +535,37 @@
         </div>
 
         <!-- Deduction Threshold Legend Bar -->
-        <div class="flex flex-wrap items-center gap-3 text-xs font-bold py-2 px-4 bg-gray-50 border border-gray-200 rounded-lg mb-3 shadow-sm">
-            <span class="text-gray-700 font-black flex items-center gap-1.5"><i class="fas fa-palette text-blue-600"></i> مستويات ألوان الخصم:</span>
-            <span class="inline-flex items-center gap-1 px-3 py-1 rounded deduction-level-green shadow-sm"><i class="fas fa-check-circle"></i> 8% خصم (أخضر)</span>
-            <span class="inline-flex items-center gap-1 px-3 py-1 rounded deduction-level-yellow shadow-sm"><i class="fas fa-exclamation-triangle"></i> 12% خصم (أصفر)</span>
-            <span class="inline-flex items-center gap-1 px-3 py-1 rounded deduction-level-red shadow-sm"><i class="fas fa-radiation"></i> 16% خصم (أحمر)</span>
+        <div
+            class="flex flex-wrap items-center gap-3 text-xs font-bold py-2 px-4 bg-gray-50 border border-gray-200 rounded-lg mb-3 shadow-sm">
+            <span class="text-gray-700 font-black flex items-center gap-1.5"><i
+                    class="fas fa-palette text-blue-600"></i> مستويات ألوان الخصم:</span>
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded deduction-level-green shadow-sm"><i
+                    class="fas fa-check-circle"></i> 8% خصم (إنذار أول)</span>
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded deduction-level-yellow shadow-sm"><i
+                    class="fas fa-exclamation-triangle"></i> 12% خصم (إنذار ثانى)</span>
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded deduction-level-red shadow-sm"><i
+                    class="fas fa-radiation"></i> 16% خصم (إنذار ثالث)</span>
         </div>
 
         <!-- Bulk Selection Action Bar -->
-        <div id="bulkActionBar" class="hidden flex flex-wrap items-center justify-between gap-3 p-3 mb-3 bg-red-50 border-2 border-red-300 rounded-lg shadow-md">
+        <div id="bulkActionBar"
+            class="hidden flex flex-wrap items-center justify-between gap-3 p-3 mb-3 bg-red-50 border-2 border-red-300 rounded-lg shadow-md">
             <div class="flex items-center gap-2">
-                <span class="bg-red-600 text-white font-black text-sm px-3 py-1 rounded-full shadow" id="selectedCountBadge">0</span>
+                <span class="bg-red-600 text-white font-black text-sm px-3 py-1 rounded-full shadow"
+                    id="selectedCountBadge">0</span>
                 <span class="font-bold text-gray-800 text-sm">دارس تم تحديدهم للعمليات المجمعة:</span>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <button onclick="bulkDeleteSelected()" class="btn btn-red py-1.5 px-3 text-sm flex items-center gap-1.5 shadow font-bold">
+                <button onclick="bulkDeleteSelected()"
+                    class="btn btn-red py-1.5 px-3 text-sm flex items-center gap-1.5 shadow font-bold cursor-pointer">
                     <i class="fas fa-trash-alt"></i> حذف الدارسين المحددين نهائياً
                 </button>
-                <button onclick="bulkClearBioSelected()" class="btn bg-amber-600 hover:bg-amber-700 text-white py-1.5 px-3 text-sm flex items-center gap-1.5 shadow font-bold">
+                <button onclick="bulkClearBioSelected()"
+                    class="btn btn-amber py-1.5 px-3 text-sm flex items-center gap-1.5 shadow font-bold cursor-pointer">
                     <i class="fas fa-eraser"></i> تفريغ البيانات الشاملة للمحددين
                 </button>
-                <button onclick="clearAllSelections()" class="btn btn-reset py-1.5 px-3 text-sm font-bold">
+                <button onclick="clearAllSelections()"
+                    class="btn btn-reset py-1.5 px-3 text-sm font-bold cursor-pointer">
                     إلغاء التحديد
                 </button>
             </div>
@@ -604,16 +651,20 @@
 
     <!-- Bio Data & Custom List Builder Modal -->
     <div id="bioDataModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[75] pt-4 pb-4">
-        <div class="bg-white rounded-xl p-6 w-full max-w-6xl max-h-[96vh] overflow-y-auto relative text-gray-900 shadow-2xl flex flex-col">
+        <div
+            class="bg-white rounded-xl p-6 w-full max-w-6xl max-h-[96vh] overflow-y-auto relative text-gray-900 shadow-2xl flex flex-col">
             <!-- Modal Header -->
             <div class="flex justify-between items-center mb-4 border-b pb-3 no-print">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center text-purple-700 text-xl font-bold">
+                    <div
+                        class="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center text-purple-700 text-xl font-bold">
                         <i class="fas fa-id-card"></i>
                     </div>
                     <div>
-                        <h3 class="text-2xl font-black text-gray-800">بيانات الدارسين الشاملة ومولد الكشوفات المخصصة</h3>
-                        <p class="text-xs text-gray-500 font-bold">استيراد البيانات الشاملة من Excel وتوليد كشوفات رسمية وتصديرها بصيغة Word</p>
+                        <h3 class="text-2xl font-black text-gray-800">بيانات الدارسين الشاملة ومولد الكشوفات المخصصة
+                        </h3>
+                        <p class="text-xs text-gray-500 font-bold">استيراد البيانات الشاملة من Excel وتوليد كشوفات رسمية
+                            وتصديرها بصيغة Word</p>
                     </div>
                 </div>
                 <button onclick="hideBioDataModal()" class="text-gray-400 hover:text-gray-700 transition-colors">
@@ -623,15 +674,18 @@
 
             <!-- Modal Nav Tabs -->
             <div class="flex flex-wrap gap-2 border-b border-gray-200 mb-4 no-print">
-                <button id="btnTabBioBuilder" onclick="switchBioModalTab('builder')" class="tab-btn active flex items-center gap-2 py-2 px-5 font-bold text-sm">
+                <button id="btnTabBioBuilder" onclick="switchBioModalTab('builder')"
+                    class="tab-btn active flex items-center gap-2 py-2 px-5 font-bold text-sm">
                     <i class="fas fa-file-invoice text-blue-600"></i>
                     <span>مولد الكشوفات وتصدير Word</span>
                 </button>
-                <button id="btnTabBioImport" onclick="switchBioModalTab('import')" class="tab-btn flex items-center gap-2 py-2 px-5 font-bold text-sm">
+                <button id="btnTabBioImport" onclick="switchBioModalTab('import')"
+                    class="tab-btn flex items-center gap-2 py-2 px-5 font-bold text-sm">
                     <i class="fas fa-file-excel text-green-600"></i>
                     <span>استيراد البيانات الشاملة من Excel</span>
                 </button>
-                <button id="btnTabBioDelete" onclick="switchBioModalTab('delete')" class="tab-btn flex items-center gap-2 py-2 px-5 font-bold text-sm text-red-700 hover:bg-red-50">
+                <button id="btnTabBioDelete" onclick="switchBioModalTab('delete')"
+                    class="tab-btn flex items-center gap-2 py-2 px-5 font-bold text-sm text-red-700 hover:bg-red-50">
                     <i class="fas fa-trash-alt text-red-600"></i>
                     <span>مسح وإدارة بيانات الدارسين والمجموعات</span>
                 </button>
@@ -640,24 +694,29 @@
             <!-- TAB 1: Custom List & Word Builder -->
             <div id="tabBioBuilderSection" class="flex-grow flex flex-col">
                 <!-- Top Configuration Row -->
-                <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-end no-print">
+                <div
+                    class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-end no-print">
                     <div>
                         <label class="block text-xs font-bold text-gray-700 mb-1">
                             <i class="fas fa-heading text-blue-600"></i> عنوان الكشف المخصص:
                         </label>
-                        <input type="text" id="customListTitle" value="كشف بيانات الدارسين" class="w-full p-2 border border-gray-300 rounded font-bold text-sm focus:ring-2 focus:ring-blue-500" placeholder="مثال: كشف أرقام هواتف وعناوين الدارسين">
+                        <input type="text" id="customListTitle" value="كشف بيانات الدارسين"
+                            class="w-full p-2 border border-gray-300 rounded font-bold text-sm focus:ring-2 focus:ring-blue-500"
+                            placeholder="مثال: كشف أرقام هواتف وعناوين الدارسين">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-700 mb-1">
                             <i class="fas fa-comment-alt text-gray-500"></i> السطر الفرعي / البيان:
                         </label>
-                        <input type="text" id="customListSubtitle" placeholder="مثال: للدورة (50) حرب عليا" class="w-full p-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500">
+                        <input type="text" id="customListSubtitle" placeholder="مثال: للدورة (50) حرب عليا"
+                            class="w-full p-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-700 mb-1">
                             <i class="fas fa-file-alt text-purple-600"></i> اتجاه الصفحة (Word / طباعة):
                         </label>
-                        <select id="customListOrientation" onchange="renderCustomListPreview()" class="w-full p-2 border border-gray-300 rounded font-bold text-sm bg-white focus:ring-2 focus:ring-blue-500">
+                        <select id="customListOrientation" onchange="renderCustomListPreview()"
+                            class="w-full p-2 border border-gray-300 rounded font-bold text-sm bg-white focus:ring-2 focus:ring-blue-500">
                             <option value="portrait">رأسي (Portrait) - حتى 6 أعمدة</option>
                             <option value="landscape">أفقي (Landscape) - للكشوفات العريضة</option>
                         </select>
@@ -672,9 +731,15 @@
                             <span>حدد الأعمدة المطلوب إدراجها في الكشف:</span>
                         </span>
                         <div class="flex gap-2">
-                            <button type="button" onclick="selectAllBioColumns(true)" class="text-xs bg-white text-blue-700 hover:bg-blue-100 border border-blue-300 px-2.5 py-1 rounded font-bold">تحديد الكل</button>
-                            <button type="button" onclick="selectAllBioColumns(false)" class="text-xs bg-white text-gray-600 hover:bg-gray-100 border border-gray-300 px-2.5 py-1 rounded font-bold">إلغاء التحديد</button>
-                            <button type="button" onclick="selectDefaultBioColumns()" class="text-xs bg-blue-700 text-white hover:bg-blue-800 px-2.5 py-1 rounded font-bold">الأعمدة الأساسية</button>
+                            <button type="button" onclick="selectAllBioColumns(true)"
+                                class="text-xs bg-white text-blue-700 hover:bg-blue-100 border border-blue-300 px-2.5 py-1 rounded font-bold">تحديد
+                                الكل</button>
+                            <button type="button" onclick="selectAllBioColumns(false)"
+                                class="text-xs bg-white text-gray-600 hover:bg-gray-100 border border-gray-300 px-2.5 py-1 rounded font-bold">إلغاء
+                                التحديد</button>
+                            <button type="button" onclick="selectDefaultBioColumns()"
+                                class="text-xs bg-blue-700 text-white hover:bg-blue-800 px-2.5 py-1 rounded font-bold">الأعمدة
+                                الأساسية</button>
                         </div>
                     </div>
                     <div id="customListColumnsContainer" class="flex flex-wrap gap-3 pt-2">
@@ -683,29 +748,35 @@
                 </div>
 
                 <!-- Filters Row -->
-                <div class="bg-gray-50 border border-gray-200 rounded-lg p-3 mb-4 flex flex-wrap items-center justify-between gap-3 no-print">
+                <div
+                    class="bg-gray-50 border border-gray-200 rounded-lg p-3 mb-4 flex flex-wrap items-center justify-between gap-3 no-print">
                     <div class="flex flex-wrap items-center gap-3 flex-grow">
                         <div class="min-w-[150px]">
                             <label class="block text-xs font-bold text-gray-700 mb-1">تصفية بالجماعة:</label>
-                            <select id="customListGroupFilter" onchange="renderCustomListPreview()" class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white">
+                            <select id="customListGroupFilter" onchange="renderCustomListPreview()"
+                                class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white">
                                 <option value="all">جميع الجماعات</option>
                             </select>
                         </div>
                         <div class="min-w-[150px]">
                             <label class="block text-xs font-bold text-gray-700 mb-1">السلاح / الدولة:</label>
-                            <select id="customListCountryFilter" onchange="renderCustomListPreview()" class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white">
+                            <select id="customListCountryFilter" onchange="renderCustomListPreview()"
+                                class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white">
                                 <option value="all">جميع الأسلحة / الدول</option>
                             </select>
                         </div>
                         <div class="min-w-[130px]">
                             <label class="block text-xs font-bold text-gray-700 mb-1">الرتبة:</label>
-                            <select id="customListRankFilter" onchange="renderCustomListPreview()" class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white">
+                            <select id="customListRankFilter" onchange="renderCustomListPreview()"
+                                class="w-full text-xs font-bold p-2 border border-gray-300 rounded bg-white">
                                 <option value="all">جميع الرتب</option>
                             </select>
                         </div>
                         <div class="flex-grow min-w-[200px]">
                             <label class="block text-xs font-bold text-gray-700 mb-1">بحث نصي فوري:</label>
-                            <input type="text" id="customListSearchInput" oninput="renderCustomListPreview()" placeholder="ابحث بالاسم، الرقم العسكري، الهاتف..." class="w-full text-xs p-2 border border-gray-300 rounded">
+                            <input type="text" id="customListSearchInput" oninput="renderCustomListPreview()"
+                                placeholder="ابحث بالاسم، الرقم العسكري، الهاتف..."
+                                class="w-full text-xs p-2 border border-gray-300 rounded">
                         </div>
                     </div>
                 </div>
@@ -714,18 +785,22 @@
                 <div class="flex flex-wrap justify-between items-center mb-3 gap-3 no-print">
                     <div class="flex items-center gap-2">
                         <span class="text-sm font-bold text-gray-700">معاينة الكشف:</span>
-                        <span id="customListCountBadge" class="bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-black px-3 py-1 rounded-full">
+                        <span id="customListCountBadge"
+                            class="bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-black px-3 py-1 rounded-full">
                             0 دارس
                         </span>
                     </div>
                     <div class="flex gap-2">
-                        <button onclick="exportCustomListToWord()" class="btn btn-word flex items-center gap-2 font-bold shadow-md">
+                        <button onclick="exportCustomListToWord()"
+                            class="btn btn-word flex items-center gap-2 font-bold shadow-md">
                             <i class="fas fa-file-word"></i> تصدير الكشف Word
                         </button>
-                        <button onclick="printCustomList()" class="btn btn-teal flex items-center gap-2 font-bold shadow-md">
+                        <button onclick="printCustomList()"
+                            class="btn btn-teal flex items-center gap-2 font-bold shadow-md">
                             <i class="fas fa-print"></i> طباعة الكشف
                         </button>
-                        <button onclick="exportCustomListToExcel()" class="btn btn-green flex items-center gap-2 font-bold shadow-md">
+                        <button onclick="exportCustomListToExcel()"
+                            class="btn btn-green flex items-center gap-2 font-bold shadow-md">
                             <i class="fas fa-file-excel"></i> تصدير Excel
                         </button>
                     </div>
@@ -734,7 +809,9 @@
                 <!-- Live Preview Table -->
                 <div class="border border-gray-300 rounded-lg overflow-x-auto max-h-[400px] flex-grow shadow-inner">
                     <table class="w-full text-right border-collapse text-xs" id="customListPreviewTable">
-                        <thead class="bg-gray-100 text-gray-800 font-bold sticky top-0 border-b border-gray-300 shadow-sm" id="customListPreviewThead">
+                        <thead
+                            class="bg-gray-100 text-gray-800 font-bold sticky top-0 border-b border-gray-300 shadow-sm"
+                            id="customListPreviewThead">
                             <!-- Headers injected dynamically -->
                         </thead>
                         <tbody id="customListPreviewTbody" class="divide-y divide-gray-200">
@@ -752,26 +829,34 @@
                         <span>إرشادات استيراد بيانات الدارسين الشاملة من ملف Excel:</span>
                     </h4>
                     <p class="text-xs leading-relaxed mb-3">
-                        يمكنك استيراد أي ملف Excel يحتوي على بيانات إضافية للدارسين (مثل: <strong>الرقم العسكري، الرقم القومي، تاريخ الميلاد، رقم الهاتف، العنوان، المؤهل، الوحدة، ملاحظات</strong> أو أي أعمدة أخرى). سيقوم النظام بالتعرف التلقائي على الأعمدة ودمجها مع الدارسين الحاليين حسب الاسم والجماعة.
+                        يمكنك استيراد أي ملف Excel يحتوي على بيانات إضافية للدارسين (مثل: <strong>الرقم العسكري، الرقم
+                            القومي، تاريخ الميلاد، رقم الهاتف، العنوان، المؤهل، الوحدة، ملاحظات</strong> أو أي أعمدة
+                        أخرى). سيقوم النظام بالتعرف التلقائي على الأعمدة ودمجها مع الدارسين الحاليين حسب الاسم والجماعة.
                     </p>
                     <div class="flex flex-wrap gap-2 items-center">
-                        <button type="button" onclick="downloadBioSampleTemplate()" class="btn bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold py-2 px-3 flex items-center gap-1.5 shadow-sm">
+                        <button type="button" onclick="downloadBioSampleTemplate()"
+                            class="btn bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold py-2 px-3 flex items-center gap-1.5 shadow-sm">
                             <i class="fas fa-download"></i> تحميل نموذج Excel استرشادي جاهز
                         </button>
                     </div>
                 </div>
 
-                <form id="bioImportForm" onsubmit="importBioDataSubmit(event)" enctype="multipart/form-data" class="bg-gray-50 border border-gray-200 rounded-xl p-6">
+                <form id="bioImportForm" onsubmit="importBioDataSubmit(event)" enctype="multipart/form-data"
+                    class="bg-gray-50 border border-gray-200 rounded-xl p-6">
                     <div class="mb-5">
-                        <label class="block text-sm font-black text-gray-800 mb-2">اختر ملف Excel (.xlsx أو .xls):</label>
-                        <input type="file" id="bioImportFileInput" name="file" accept=".xlsx,.xls" required class="block w-full border border-gray-300 rounded-lg p-3 bg-white shadow-sm text-sm focus:ring-2 focus:ring-purple-500">
+                        <label class="block text-sm font-black text-gray-800 mb-2">اختر ملف Excel (.xlsx أو
+                            .xls):</label>
+                        <input type="file" id="bioImportFileInput" name="file" accept=".xlsx,.xls" required
+                            class="block w-full border border-gray-300 rounded-lg p-3 bg-white shadow-sm text-sm focus:ring-2 focus:ring-purple-500">
                     </div>
 
                     <div id="bioImportStatusAlert" class="hidden p-4 rounded-lg mb-5 text-sm font-bold"></div>
 
                     <div class="flex justify-end gap-3">
-                        <button type="button" onclick="hideBioDataModal()" class="px-4 py-2 text-gray-600 font-bold hover:bg-gray-200 rounded-lg">إلغاء</button>
-                        <button type="submit" id="btnSubmitBioImport" class="btn btn-purple py-2 px-6 flex items-center gap-2 font-bold shadow-md">
+                        <button type="button" onclick="hideBioDataModal()"
+                            class="px-4 py-2 text-gray-600 font-bold hover:bg-gray-200 rounded-lg">إلغاء</button>
+                        <button type="submit" id="btnSubmitBioImport"
+                            class="btn btn-purple py-2 px-6 flex items-center gap-2 font-bold shadow-md">
                             <i class="fas fa-cloud-upload-alt"></i>
                             <span>بدء استيراد ودمج البيانات</span>
                         </button>
@@ -783,10 +868,12 @@
             <div id="tabBioDeleteSection" class="hidden flex-grow flex flex-col">
                 <!-- Sub Tab Navigation -->
                 <div class="flex flex-wrap gap-2 mb-4 bg-gray-100 p-1.5 rounded-xl border border-gray-200">
-                    <button id="subTabBtnDeleteStudent" onclick="switchBioDeleteSubTab('student')" class="flex-1 py-2 px-4 rounded-lg font-black text-sm bg-white text-red-700 shadow-sm flex items-center justify-center gap-2 transition-all">
+                    <button id="subTabBtnDeleteStudent" onclick="switchBioDeleteSubTab('student')"
+                        class="flex-1 py-2 px-4 rounded-lg font-black text-sm bg-white text-red-700 shadow-sm flex items-center justify-center gap-2 transition-all">
                         <i class="fas fa-user-times"></i> مسح بيانات دارس محدد (مع فحص بياناته)
                     </button>
-                    <button id="subTabBtnDeleteGroup" onclick="switchBioDeleteSubTab('group')" class="flex-1 py-2 px-4 rounded-lg font-bold text-sm text-gray-700 hover:text-red-700 flex items-center justify-center gap-2 transition-all">
+                    <button id="subTabBtnDeleteGroup" onclick="switchBioDeleteSubTab('group')"
+                        class="flex-1 py-2 px-4 rounded-lg font-bold text-sm text-gray-700 hover:text-red-700 flex items-center justify-center gap-2 transition-all">
                         <i class="fas fa-users-slash"></i> مسح بيانات مجموعة / جناح كامل (مع فحص الكشف)
                     </button>
                 </div>
@@ -798,15 +885,19 @@
                             <i class="fas fa-search text-blue-600"></i> ابحث عن الدارس المراد عرض بياناته ومسحها:
                         </label>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <input type="text" id="bioDeleteStudentSearch" oninput="filterBioDeleteStudentDropdown()" placeholder="ابحث بالاسم أو الرتبة أو الرقم العسكري أو السلاح..." class="w-full p-2.5 border border-gray-300 rounded-lg text-sm font-bold focus:ring-2 focus:ring-red-500">
-                            <select id="bioDeleteStudentSelect" onchange="displaySelectedStudentDeletePreview()" class="w-full p-2.5 border border-gray-300 rounded-lg text-sm font-bold bg-white text-gray-900 focus:ring-2 focus:ring-red-500">
+                            <input type="text" id="bioDeleteStudentSearch" oninput="filterBioDeleteStudentDropdown()"
+                                placeholder="ابحث بالاسم أو الرتبة أو الرقم العسكري أو السلاح..."
+                                class="w-full p-2.5 border border-gray-300 rounded-lg text-sm font-bold focus:ring-2 focus:ring-red-500">
+                            <select id="bioDeleteStudentSelect" onchange="displaySelectedStudentDeletePreview()"
+                                class="w-full p-2.5 border border-gray-300 rounded-lg text-sm font-bold bg-white text-gray-900 focus:ring-2 focus:ring-red-500">
                                 <!-- Populated dynamically -->
                             </select>
                         </div>
                     </div>
 
                     <!-- Target Student Full Data Preview Card -->
-                    <div id="targetStudentPreviewCard" class="bg-white border-2 border-red-100 rounded-xl p-5 shadow-sm mb-2 flex-grow min-h-[220px]">
+                    <div id="targetStudentPreviewCard"
+                        class="bg-white border-2 border-red-100 rounded-xl p-5 shadow-sm mb-2 flex-grow min-h-[220px]">
                         <!-- Dynamic Student Details injected here -->
                     </div>
                 </div>
@@ -815,15 +906,18 @@
                 <div id="subTabDeleteGroupSection" class="hidden flex-grow flex flex-col">
                     <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-4">
                         <label class="block text-xs font-black text-gray-800 mb-1.5 flex items-center gap-1.5">
-                            <i class="fas fa-layer-group text-purple-600"></i> اختر المجموعة / الجناح المراد عرض بيانات دارسيها ومسحها:
+                            <i class="fas fa-layer-group text-purple-600"></i> اختر المجموعة / الجناح المراد عرض بيانات
+                            دارسيها ومسحها:
                         </label>
-                        <select id="bioDeleteGroupSelect" onchange="displaySelectedGroupDeletePreview()" class="w-full md:w-1/2 p-2.5 border border-gray-300 rounded-lg text-sm font-bold bg-white text-gray-900 focus:ring-2 focus:ring-red-500">
+                        <select id="bioDeleteGroupSelect" onchange="displaySelectedGroupDeletePreview()"
+                            class="w-full md:w-1/2 p-2.5 border border-gray-300 rounded-lg text-sm font-bold bg-white text-gray-900 focus:ring-2 focus:ring-red-500">
                             <!-- Populated dynamically -->
                         </select>
                     </div>
 
                     <!-- Target Group Students Table Preview Card -->
-                    <div id="targetGroupPreviewCard" class="bg-white border-2 border-red-100 rounded-xl p-5 shadow-sm mb-2 flex-grow flex flex-col min-h-[250px]">
+                    <div id="targetGroupPreviewCard"
+                        class="bg-white border-2 border-red-100 rounded-xl p-5 shadow-sm mb-2 flex-grow flex flex-col min-h-[250px]">
                         <!-- Dynamic Group Students Table injected here -->
                     </div>
                 </div>
@@ -905,7 +999,8 @@
     </div>
 
     <!-- Change Password Modal -->
-    <div id="changePasswordModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[70]">
+    <div id="changePasswordModal"
+        class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[70]">
         <div class="bg-white rounded-lg p-6 w-full max-w-md relative text-gray-900 shadow-xl">
             <div class="flex justify-between items-center mb-4 border-b pb-3">
                 <h3 class="text-xl font-bold text-gray-800 flex items-center gap-2">
@@ -956,8 +1051,15 @@
         <div class="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto relative text-gray-900">
             <div class="flex justify-between items-center mb-4 border-b pb-4">
                 <h3 class="text-2xl font-bold text-blue-900" id="reportStudentName">تقرير الدارس</h3>
-                <button onclick="hideStudentReportModal()" class="text-gray-500 hover:text-gray-700"><i
-                        class="fas fa-times text-2xl"></i></button>
+                <div class="flex items-center gap-2">
+                    <button onclick="openStudentBioModal(currentReportStudentId)"
+                        class="btn bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-sm transition cursor-pointer"
+                        title="عرض كافة البيانات الشاملة والمعلومات الشخصية">
+                        <i class="fas fa-id-card"></i> عرض البيانات الشاملة
+                    </button>
+                    <button onclick="hideStudentReportModal()" class="text-gray-500 hover:text-gray-700"><i
+                            class="fas fa-times text-2xl"></i></button>
+                </div>
             </div>
 
             <div
@@ -993,8 +1095,122 @@
                 </table>
             </div>
 
-            <div class="mt-6 flex justify-end">
+            <div class="mt-6 flex justify-between items-center">
+                <button onclick="openStudentBioModal(currentReportStudentId)"
+                    class="btn bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold flex items-center gap-2 cursor-pointer">
+                    <i class="fas fa-id-card text-indigo-600"></i> عرض بطاقة وبيانات الدارس
+                </button>
                 <button onclick="hideStudentReportModal()" class="btn btn-gray">إغلاق التقرير</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Bio Detail Modal -->
+    <div id="studentBioDetailModal"
+        class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[75] pt-8 pb-8 overflow-y-auto">
+        <div
+            class="bg-white rounded-2xl p-6 w-full max-w-3xl my-auto max-h-[90vh] overflow-y-auto relative text-gray-900 shadow-2xl border border-gray-100">
+            <!-- Header -->
+            <div class="flex justify-between items-start mb-5 border-b pb-4">
+                <div class="flex items-center gap-3">
+                    <div
+                        class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-2xl shadow-inner">
+                        <i class="fas fa-id-badge"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 text-xs font-bold bg-indigo-100 text-indigo-800 rounded-md"
+                                id="bioModalStudentRank">-</span>
+                            <span class="px-2.5 py-0.5 text-xs font-bold bg-gray-100 text-gray-700 rounded-md"
+                                id="bioModalStudentGroup">-</span>
+                            <span class="px-2.5 py-0.5 text-xs font-bold bg-blue-100 text-blue-800 rounded-md"
+                                id="bioModalStudentCountry">-</span>
+                        </div>
+                        <h3 class="text-2xl font-black text-gray-900 mt-1" id="bioModalStudentName">بيانات الدارس</h3>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openStudentReportFromBio()"
+                        class="btn bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer"
+                        title="الانتقال لسجل الحضور والغياب">
+                        <i class="fas fa-history text-blue-600"></i> سجل الحضور
+                    </button>
+                    <button onclick="hideStudentBioModal()"
+                        class="text-gray-400 hover:text-gray-700 text-2xl p-1 rounded-lg hover:bg-gray-100 transition cursor-pointer">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Score & Discipline Summary Bar -->
+            <div
+                class="grid grid-cols-2 md:grid-cols-4 gap-3 bg-gradient-to-r from-gray-50 to-indigo-50/40 p-3.5 rounded-xl mb-5 border border-gray-200/80">
+                <div>
+                    <span class="text-xs text-gray-500 font-bold block mb-1">الدرجة النهائية (100)</span>
+                    <span id="bioModalFinalScore" class="font-black text-lg text-green-700">-</span>
+                </div>
+                <div>
+                    <span class="text-xs text-gray-500 font-bold block mb-1">إجمالي الخصم الكلي</span>
+                    <span id="bioModalTotalDed" class="font-black text-lg text-gray-800">0</span>
+                </div>
+                <div>
+                    <span class="text-xs text-gray-500 font-bold block mb-1">السلاح / جهة العمل</span>
+                    <span id="bioModalCountryBranch" class="font-bold text-sm text-gray-800">-</span>
+                </div>
+                <div>
+                    <span class="text-xs text-gray-500 font-bold block mb-1">الجماعة / الجناح</span>
+                    <span id="bioModalGroupName" class="font-bold text-sm text-gray-800">-</span>
+                </div>
+            </div>
+
+            <!-- Bio Fields Section -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h4 class="font-bold text-base text-gray-800 flex items-center gap-2">
+                        <i class="fas fa-address-card text-indigo-600"></i>
+                        <span>البيانات الشاملة والمعلومات التفصيلية</span>
+                    </h4>
+                    <span
+                        class="text-xs text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100"
+                        id="bioModalFieldsCount"></span>
+                </div>
+
+                <!-- Empty notice if no extra bio data -->
+                <div id="bioModalEmptyNotice"
+                    class="hidden p-6 text-center bg-gray-50 rounded-xl border border-dashed border-gray-300">
+                    <i class="fas fa-info-circle text-gray-400 text-3xl mb-2"></i>
+                    <p class="text-gray-600 font-bold mb-1">لم يتم استيراد بيانات شاملة إضافية لهذا الدارس بعد.</p>
+                    <p class="text-xs text-gray-500">يمكنك استيراد ملف الإكسيل الذي يحتوي على البيانات الشاملة من زر
+                        "البيانات الشاملة" في القائمة الرئيسية.</p>
+                </div>
+
+                <!-- Fields Grid -->
+                <div id="bioModalFieldsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+
+            <!-- Footer Buttons -->
+            <div class="border-t pt-4 flex flex-wrap justify-between items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <button onclick="exportStudentBioWord()"
+                        class="btn btn-word text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer">
+                        <i class="fas fa-file-word"></i> تصدير Word
+                    </button>
+                    <button onclick="printStudentBioCard()"
+                        class="btn bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold flex items-center gap-1.5 border border-gray-300 cursor-pointer">
+                        <i class="fas fa-print"></i> طباعة البطاقة
+                    </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openStudentReportFromBio()"
+                        class="btn btn-blue text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer">
+                        <i class="fas fa-history"></i> سجل الحضور
+                    </button>
+                    <button onclick="hideStudentBioModal()" class="btn btn-gray text-xs font-bold cursor-pointer">
+                        إغلاق
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -1009,7 +1225,8 @@
                     <button onclick="toggleReportDesignPanel()"
                         class="btn bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"><i
                             class="fas fa-cog"></i> تخصيص التقرير</button>
-                    <button onclick="exportDailyReportToWord()" class="btn bg-blue-700 hover:bg-blue-800 text-white flex items-center gap-2 font-bold">
+                    <button onclick="exportDailyReportToWord()"
+                        class="btn bg-blue-700 hover:bg-blue-800 text-white flex items-center gap-2 font-bold">
                         <i class="fas fa-file-word"></i> تصدير Word
                     </button>
                     <button onclick="printDailyReport()" class="btn btn-blue"><i class="fas fa-print"></i> طباعة
@@ -1171,34 +1388,46 @@
     </div>
 
     <!-- Comprehensive Report Modal -->
-    <div id="comprehensiveReportModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[80] pt-6 pb-6">
-        <div class="bg-white rounded-lg p-6 w-full max-w-5xl max-h-[92vh] overflow-y-auto relative text-gray-900 printable-area">
+    <div id="comprehensiveReportModal"
+        class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[80] pt-6 pb-6">
+        <div
+            class="bg-white rounded-lg p-6 w-full max-w-5xl max-h-[92vh] overflow-y-auto relative text-gray-900 printable-area">
             <div class="flex justify-between items-center mb-4 border-b pb-4 no-print">
                 <div class="flex items-center gap-3">
                     <h3 class="text-2xl font-bold text-gray-800">التقرير الشامل للدارسين</h3>
-                    <span class="bg-indigo-100 text-indigo-800 text-xs font-semibold px-2.5 py-0.5 rounded border border-indigo-200">شامل وخصومات</span>
+                    <span
+                        class="bg-indigo-100 text-indigo-800 text-xs font-semibold px-2.5 py-0.5 rounded border border-indigo-200">شامل
+                        وخصومات</span>
                 </div>
                 <div class="flex gap-3">
-                    <button onclick="exportComprehensiveReportToWord()" class="btn bg-blue-700 hover:bg-blue-800 text-white flex items-center gap-2 font-bold shadow-sm">
+                    <button onclick="exportComprehensiveReportToWord()"
+                        class="btn bg-blue-700 hover:bg-blue-800 text-white flex items-center gap-2 font-bold shadow-sm">
                         <i class="fas fa-file-word"></i> تصدير Word
                     </button>
-                    <button onclick="printComprehensiveReport()" class="btn btn-blue flex items-center gap-2"><i class="fas fa-print"></i> طباعة التقرير</button>
-                    <button onclick="hideComprehensiveReportModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-2xl"></i></button>
+                    <button onclick="printComprehensiveReport()" class="btn btn-blue flex items-center gap-2"><i
+                            class="fas fa-print"></i> طباعة التقرير</button>
+                    <button onclick="hideComprehensiveReportModal()" class="text-gray-500 hover:text-gray-700"><i
+                            class="fas fa-times text-2xl"></i></button>
                 </div>
             </div>
 
             <!-- Filter Controls (No Print) -->
-            <div class="mb-6 no-print bg-gray-50 p-4 rounded-lg border border-gray-200 flex flex-wrap gap-6 items-center">
+            <div
+                class="mb-6 no-print bg-gray-50 p-4 rounded-lg border border-gray-200 flex flex-wrap gap-6 items-center">
                 <div>
                     <label class="block text-xs font-bold text-gray-600 mb-1">نوع التقرير للعرص والطباعة:</label>
-                    <select id="compReportFilter" class="p-2 border border-gray-300 rounded-md text-sm font-bold w-64 bg-white shadow-sm focus:ring-2 focus:ring-indigo-500" onchange="renderComprehensiveReport()">
+                    <select id="compReportFilter"
+                        class="p-2 border border-gray-300 rounded-md text-sm font-bold w-64 bg-white shadow-sm focus:ring-2 focus:ring-indigo-500"
+                        onchange="renderComprehensiveReport()">
                         <option value="all">عرض وطباعة جميع الدارسين</option>
                         <option value="deducted">عرض وطباعة الدارسين المخصوم منهم درجات فقط</option>
                     </select>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-gray-600 mb-1">تصفية بالجماعة:</label>
-                    <select id="compReportGroupFilter" class="p-2 border border-gray-300 rounded-md text-sm font-bold w-48 bg-white shadow-sm focus:ring-2 focus:ring-indigo-500" onchange="renderComprehensiveReport()">
+                    <select id="compReportGroupFilter"
+                        class="p-2 border border-gray-300 rounded-md text-sm font-bold w-48 bg-white shadow-sm focus:ring-2 focus:ring-indigo-500"
+                        onchange="renderComprehensiveReport()">
                         <option value="all">جميع الجماعات</option>
                     </select>
                 </div>
@@ -1209,7 +1438,8 @@
                 <div class="flex justify-between items-start mb-2">
                     <div class="text-right">
                         <div class="font-bold mb-1">الأكاديمية العسكرية للدراسات العليا والإستراتيجية</div>
-                        <div class="font-bold"><span class="border-b-2 border-black pb-0.5 inline-block">كلية الحرب العليا</span></div>
+                        <div class="font-bold"><span class="border-b-2 border-black pb-0.5 inline-block">كلية الحرب
+                                العليا</span></div>
                     </div>
                     <div class="text-left text-sm font-bold">
                         <div>التاريــخ : <span id="compPrintDateDisplay"></span></div>
@@ -1217,7 +1447,8 @@
                 </div>
 
                 <div class="text-center py-2 my-3">
-                    <h1 class="text-2xl font-black mb-1 inline-block border-b-2 border-black pb-1">كشف التقرير الشامل لدرجات وخصومات الدارسين</h1>
+                    <h1 class="text-2xl font-black mb-1 inline-block border-b-2 border-black pb-1">كشف التقرير الشامل
+                        لدرجات وخصومات الدارسين</h1>
                     <h2 class="text-lg font-bold mt-2" id="compReportSubTitle"></h2>
                 </div>
             </div>
@@ -1275,23 +1506,28 @@
     </div>
 
     <!-- Search Results Printable Modal -->
-    <div id="searchResultsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[80] pt-6 pb-6">
-        <div class="bg-white rounded-lg p-6 w-full max-w-5xl max-h-[92vh] overflow-y-auto relative text-gray-900 printable-area">
+    <div id="searchResultsModal"
+        class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[80] pt-6 pb-6">
+        <div
+            class="bg-white rounded-lg p-6 w-full max-w-5xl max-h-[92vh] overflow-y-auto relative text-gray-900 printable-area">
             <div class="flex justify-between items-center mb-4 border-b pb-4 no-print">
                 <div class="flex items-center gap-3">
                     <h3 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
                         <i class="fas fa-search text-teal-600"></i>
                         <span>نتائج البحث والتصفية للدارسين</span>
                     </h3>
-                    <span id="searchCriteriaBadge" class="bg-teal-100 text-teal-800 text-xs font-bold px-3 py-1 rounded-full border border-teal-200">
+                    <span id="searchCriteriaBadge"
+                        class="bg-teal-100 text-teal-800 text-xs font-bold px-3 py-1 rounded-full border border-teal-200">
                         0 دارس مطابق
                     </span>
                 </div>
                 <div class="flex gap-3">
-                    <button onclick="exportSearchResultsToWord()" class="btn btn-word text-white flex items-center gap-2 font-bold shadow-sm">
+                    <button onclick="exportSearchResultsToWord()"
+                        class="btn btn-word text-white flex items-center gap-2 font-bold shadow-sm">
                         <i class="fas fa-file-word"></i> تصدير Word
                     </button>
-                    <button onclick="printSearchResults()" class="btn btn-teal text-white flex items-center gap-2 shadow-sm font-bold">
+                    <button onclick="printSearchResults()"
+                        class="btn btn-teal text-white flex items-center gap-2 shadow-sm font-bold">
                         <i class="fas fa-print"></i> طباعة التقرير
                     </button>
                     <button onclick="hideSearchResultsModal()" class="text-gray-500 hover:text-gray-700">
@@ -1301,7 +1537,8 @@
             </div>
 
             <!-- Active Criteria Summary Bar (No Print) -->
-            <div class="mb-4 no-print bg-teal-50/60 p-3 rounded-lg border border-teal-200 flex flex-wrap gap-4 items-center text-xs font-bold text-teal-900">
+            <div
+                class="mb-4 no-print bg-teal-50/60 p-3 rounded-lg border border-teal-200 flex flex-wrap gap-4 items-center text-xs font-bold text-teal-900">
                 <div class="flex items-center gap-1.5">
                     <i class="fas fa-filter text-teal-700"></i>
                     <span>المعايير المطبقة:</span>
@@ -1316,7 +1553,8 @@
                 <div class="flex justify-between items-start mb-2">
                     <div class="text-right">
                         <div class="font-bold mb-1">الأكاديمية العسكرية للدراسات العليا والإستراتيجية</div>
-                        <div class="font-bold"><span class="border-b-2 border-black pb-0.5 inline-block">كلية الحرب العليا</span></div>
+                        <div class="font-bold"><span class="border-b-2 border-black pb-0.5 inline-block">كلية الحرب
+                                العليا</span></div>
                     </div>
                     <div class="text-left text-sm font-bold">
                         <div>التاريــخ : <span id="searchPrintDateDisplay"></span></div>
@@ -1324,7 +1562,8 @@
                 </div>
 
                 <div class="text-center py-2 my-3">
-                    <h1 class="text-2xl font-black mb-1 inline-block border-b-2 border-black pb-1">كشف نتائج البحث والتصفية لبيانات الدارسين</h1>
+                    <h1 class="text-2xl font-black mb-1 inline-block border-b-2 border-black pb-1">كشف نتائج البحث
+                        والتصفية لبيانات الدارسين</h1>
                     <h2 class="text-sm font-bold mt-2 text-gray-700" id="searchReportSubTitle"></h2>
                 </div>
             </div>
@@ -1388,7 +1627,9 @@
         }
 
         @media print {
-            html, body {
+
+            html,
+            body {
                 height: auto !important;
                 overflow: visible !important;
                 margin: 0 !important;
@@ -1400,7 +1641,9 @@
                 display: none !important;
             }
 
-            #dailyReportModal, #comprehensiveReportModal, #searchResultsModal {
+            #dailyReportModal,
+            #comprehensiveReportModal,
+            #searchResultsModal {
                 position: static !important;
                 top: auto !important;
                 left: auto !important;
@@ -1421,16 +1664,21 @@
                 break-inside: avoid !important;
             }
 
-            #comprehensiveReportModal, #searchResultsModal {
+            #comprehensiveReportModal,
+            #searchResultsModal {
                 page-break-inside: auto !important;
                 break-inside: auto !important;
             }
 
-            #compPrintHeader, #compPrintFooter, #searchPrintHeader, #searchPrintFooter {
+            #compPrintHeader,
+            #compPrintFooter,
+            #searchPrintHeader,
+            #searchPrintFooter {
                 display: block !important;
             }
 
-            .printable-area, .printable-area * {
+            .printable-area,
+            .printable-area * {
                 position: static !important;
                 overflow: visible !important;
                 max-height: none !important;
@@ -1448,13 +1696,15 @@
                 display: grid !important;
             }
 
-            #printHeader, #compPrintHeader, #searchPrintHeader {
+            #printHeader,
+            #compPrintHeader,
+            #searchPrintHeader {
                 margin-bottom: 10px !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
             }
 
-            #printHeader > div:first-child {
+            #printHeader>div:first-child {
                 margin-bottom: 6px !important;
             }
 
@@ -1465,12 +1715,16 @@
                 margin-bottom: 6px !important;
             }
 
-            #printHeader h1, #compPrintHeader h1, #searchPrintHeader h1 {
+            #printHeader h1,
+            #compPrintHeader h1,
+            #searchPrintHeader h1 {
                 font-size: 15pt !important;
                 margin-bottom: 2px !important;
             }
 
-            #printHeader h2, #compPrintHeader h2, #searchPrintHeader h2 {
+            #printHeader h2,
+            #compPrintHeader h2,
+            #searchPrintHeader h2 {
                 font-size: 11pt !important;
             }
 
@@ -1554,7 +1808,8 @@
                 margin-bottom: 4px !important;
             }
 
-            #printFooter, #compPrintFooter {
+            #printFooter,
+            #compPrintFooter {
                 margin-top: 15px !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
@@ -2026,6 +2281,7 @@
         }
         function hideDailyReportModal() { document.getElementById('dailyReportModal').classList.add('hidden'); }
         function hideStudentReportModal() { document.getElementById('studentReportModal').classList.add('hidden'); }
+        function hideStudentBioModal() { document.getElementById('studentBioDetailModal').classList.add('hidden'); }
 
         function showComprehensiveReportModal() {
             const groupFilterSelect = document.getElementById('compReportGroupFilter');
@@ -2272,20 +2528,20 @@
                     <thead>
                         <tr style="background-color: #f1f5f9; font-weight: bold;">
                             ${tbl.headers.map(h => {
-                                const text = typeof h === 'object' ? h.text : h;
-                                const width = typeof h === 'object' && h.width ? `width: ${h.width};` : '';
-                                return `<th style="border: 1pt solid black; padding: 6pt 4pt; vertical-align: middle; background-color: #f1f5f9; ${width}">${text}</th>`;
-                            }).join('')}
+                    const text = typeof h === 'object' ? h.text : h;
+                    const width = typeof h === 'object' && h.width ? `width: ${h.width};` : '';
+                    return `<th style="border: 1pt solid black; padding: 6pt 4pt; vertical-align: middle; background-color: #f1f5f9; ${width}">${text}</th>`;
+                }).join('')}
                         </tr>
                     </thead>
                     <tbody>
                         ${tbl.rows.map((row, rIdx) => `
                             <tr style="background-color: ${rIdx % 2 === 1 ? '#f8fafc' : '#ffffff'};">
                                 ${row.map(cell => {
-                                    const text = typeof cell === 'object' ? cell.text : cell;
-                                    const style = typeof cell === 'object' && cell.style ? cell.style : '';
-                                    return `<td style="border: 1pt solid black; padding: 5pt 4pt; vertical-align: middle; ${style}">${text !== undefined ? text : ''}</td>`;
-                                }).join('')}
+                    const text = typeof cell === 'object' ? cell.text : cell;
+                    const style = typeof cell === 'object' && cell.style ? cell.style : '';
+                    return `<td style="border: 1pt solid black; padding: 5pt 4pt; vertical-align: middle; ${style}">${text !== undefined ? text : ''}</td>`;
+                }).join('')}
                             </tr>
                         `).join('')}
                     </tbody>
@@ -2618,9 +2874,9 @@
                     ['الدارسين المصريين', stats.egy.total, stats.egy.present, stats.egy.total - stats.egy.present],
                     ['الدارسين الوافدين', stats.for.total, stats.for.present, stats.for.total - stats.for.present],
                     [{ text: 'الإجمالي العام', style: 'font-weight: bold; background-color: #f1f5f9;' },
-                     { text: totalStrength, style: 'font-weight: bold;' },
-                     { text: totalPresent, style: 'font-weight: bold; color: #16a34a;' },
-                     { text: totalOut, style: 'font-weight: bold; color: #dc2626;' }]
+                    { text: totalStrength, style: 'font-weight: bold;' },
+                    { text: totalPresent, style: 'font-weight: bold; color: #16a34a;' },
+                    { text: totalOut, style: 'font-weight: bold; color: #dc2626;' }]
                 ];
 
                 // Table 2: Infringers
@@ -3761,11 +4017,25 @@
                 rankTd.textContent = student.rank;
                 row.appendChild(rankTd);
 
-                // Name
+                // Name & Bio Button
                 const nameTd = document.createElement('td');
-                nameTd.className = 'font-bold text-blue-600 cursor-pointer hover:underline hover:text-blue-800';
-                nameTd.textContent = student.name;
-                nameTd.onclick = () => openStudentReport(student.id, student.name, student.rank, student.country, student.group_name);
+                nameTd.className = 'font-bold text-gray-800';
+                nameTd.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-blue-600 hover:text-blue-800 cursor-pointer hover:underline transition" title="اضغط لعرض سجل الحضور والغياب">${student.name}</span>
+                        <button type="button" class="btn-bio-view px-2 py-0.5 text-xs bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 hover:border-indigo-600 rounded-md font-semibold transition-all duration-150 flex items-center gap-1 shadow-xs shrink-0 cursor-pointer" title="عرض البيانات الشاملة للدارس">
+                            <i class="fas fa-id-card text-xs"></i>
+                            <span>البيانات</span>
+                        </button>
+                    </div>
+                `;
+                const nameSpan = nameTd.querySelector('span');
+                nameSpan.onclick = () => openStudentReport(student.id, student.name, student.rank, student.country, student.group_name);
+                const bioBtn = nameTd.querySelector('.btn-bio-view');
+                bioBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    openStudentBioModal(student.id);
+                };
                 row.appendChild(nameTd);
 
                 // Country & Group
@@ -4009,8 +4279,12 @@
             }
         }
 
-        // --- Student Profile Analytics ---
+        // --- Student Profile Analytics & Bio Data Modal ---
+        let currentReportStudentId = null;
+        let currentBioStudentId = null;
+
         async function openStudentReport(studentId, name, rank, country, group) {
+            currentReportStudentId = studentId;
             document.getElementById('reportStudentName').textContent = name;
             document.getElementById('reportStudentRank').textContent = rank;
             document.getElementById('reportStudentCountry').textContent = country;
@@ -4064,6 +4338,239 @@
             } catch (e) {
                 tbody.innerHTML = '<tr><td colspan="3" class="text-center p-4 text-red-500 font-bold">حدث خطأ في تحميل التقرير.</td></tr>';
             }
+        }
+
+        function openStudentBioModal(studentId) {
+            if (!studentId && currentReportStudentId) {
+                studentId = currentReportStudentId;
+            }
+            const student = students.find(s => s.id === studentId);
+            if (!student) {
+                alert('لم يتم العثور على بيانات الدارس.');
+                return;
+            }
+
+            currentBioStudentId = studentId;
+
+            // Header info
+            document.getElementById('bioModalStudentName').textContent = student.name;
+            document.getElementById('bioModalStudentRank').textContent = student.rank || '-';
+            document.getElementById('bioModalStudentGroup').textContent = student.group_name || '-';
+            document.getElementById('bioModalStudentCountry').textContent = student.country || '-';
+
+            // Summary info
+            const totalDed = parseFloat(student.total_deductions) || 0;
+            const finalScore = student.final_score !== undefined ? student.final_score : Math.max(0, 100 - totalDed);
+
+            const scoreBadge = document.getElementById('bioModalFinalScore');
+            if (scoreBadge) {
+                scoreBadge.textContent = `${finalScore} / 100`;
+                scoreBadge.className = `font-black text-lg ${finalScore >= 92 ? 'text-green-700' : (finalScore >= 84 ? 'text-yellow-600' : 'text-red-600')}`;
+            }
+
+            const dedBadge = document.getElementById('bioModalTotalDed');
+            if (dedBadge) {
+                dedBadge.textContent = totalDed > 0 ? `-${totalDed}` : '0';
+                dedBadge.className = `font-black text-lg ${totalDed >= 16 ? 'text-red-600' : (totalDed >= 8 ? 'text-amber-600' : 'text-gray-800')}`;
+            }
+
+            const branchEl = document.getElementById('bioModalCountryBranch');
+            if (branchEl) branchEl.textContent = student.country || '-';
+
+            const groupEl = document.getElementById('bioModalGroupName');
+            if (groupEl) groupEl.textContent = student.group_name || '-';
+
+            // Bio data fields
+            const bioContainer = document.getElementById('bioModalFieldsContainer');
+            const bioEmptyNotice = document.getElementById('bioModalEmptyNotice');
+            const countBadge = document.getElementById('bioModalFieldsCount');
+            const bioData = student.bio_data || {};
+            const bioKeys = Object.keys(bioData);
+
+            if (bioKeys.length === 0) {
+                bioContainer.classList.add('hidden');
+                bioEmptyNotice.classList.remove('hidden');
+                if (countBadge) countBadge.textContent = 'لا توجد بيانات إضافية';
+            } else {
+                bioEmptyNotice.classList.add('hidden');
+                bioContainer.classList.remove('hidden');
+                if (countBadge) countBadge.textContent = `${bioKeys.length} حقل متاح`;
+
+                const iconMap = {
+                    'الرقم العسكرى': 'fa-id-card-alt',
+                    'الرقم العسكري': 'fa-id-card-alt',
+                    'الرقم القومي': 'fa-id-card',
+                    'الرقم القومى': 'fa-id-card',
+                    'الهاتف': 'fa-phone-alt',
+                    'رقم الهاتف': 'fa-phone-alt',
+                    'الموبايل': 'fa-mobile-alt',
+                    'العنوان': 'fa-map-marker-alt',
+                    'محل الإقامة': 'fa-home',
+                    'السلاح': 'fa-shield-alt',
+                    'جهة العمل': 'fa-building',
+                    'الدولة': 'fa-globe-americas',
+                    'الجنسية': 'fa-flag',
+                    'الدورة / الفرقة': 'fa-graduation-cap',
+                    'الدورة': 'fa-graduation-cap',
+                    'الفرقة': 'fa-user-graduate',
+                    'رقم الأقدمية': 'fa-sort-numeric-down',
+                    'رقم الأقدمية ': 'fa-sort-numeric-down',
+                    'تاريخ الميلاد': 'fa-birthday-cake',
+                    'المؤهل': 'fa-certificate',
+                    'الوحدة': 'fa-medal',
+                    'ملاحظات': 'fa-sticky-note'
+                };
+
+                let fieldsHtml = '';
+                for (const [key, val] of Object.entries(bioData)) {
+                    if (val === null || val === undefined || String(val).trim() === '') continue;
+                    const icon = iconMap[key.trim()] || 'fa-info-circle';
+                    fieldsHtml += `
+                        <div class="bg-gray-50/80 hover:bg-indigo-50/30 p-3.5 rounded-xl border border-gray-200 hover:border-indigo-300 transition-all flex flex-col justify-between">
+                            <div class="flex items-center gap-2 text-xs font-bold text-gray-500 mb-1.5">
+                                <i class="fas ${icon} text-indigo-600 text-sm"></i>
+                                <span>${key}</span>
+                            </div>
+                            <div class="text-sm font-black text-gray-900 break-words select-all">${val}</div>
+                        </div>
+                    `;
+                }
+
+                bioContainer.innerHTML = fieldsHtml || '<div class="col-span-full text-center text-gray-400 py-4">لا توجد تفاصيل إضافية.</div>';
+            }
+
+            document.getElementById('studentBioDetailModal').classList.remove('hidden');
+        }
+
+        function hideStudentBioModal() {
+            document.getElementById('studentBioDetailModal').classList.add('hidden');
+        }
+
+        function openStudentReportFromBio() {
+            if (!currentBioStudentId) return;
+            const student = students.find(s => s.id === currentBioStudentId);
+            if (student) {
+                hideStudentBioModal();
+                openStudentReport(student.id, student.name, student.rank, student.country, student.group_name);
+            }
+        }
+
+        function exportStudentBioWord() {
+            if (!currentBioStudentId) return;
+            const student = students.find(s => s.id === currentBioStudentId);
+            if (!student) return;
+
+            const totalDed = parseFloat(student.total_deductions) || 0;
+            const finalScore = student.final_score !== undefined ? student.final_score : Math.max(0, 100 - totalDed);
+            const bioData = student.bio_data || {};
+
+            const headers = ['م', 'البيان / الحقل', 'القيمة / التفاصيل'];
+            const rows = [
+                ['1', 'الرتبة', student.rank || '-'],
+                ['2', 'الاسم بالكامل', student.name || '-'],
+                ['3', 'السلاح / جهة العمل', student.country || '-'],
+                ['4', 'الجماعة / الجناح', student.group_name || '-'],
+                ['5', 'الدرجة النهائية للانضباط', `${finalScore} من 100`],
+                ['6', 'إجمالي الخصم الكلي المسجل', `${totalDed}`]
+            ];
+
+            let seq = 7;
+            for (const [key, val] of Object.entries(bioData)) {
+                if (val !== null && val !== undefined && String(val).trim() !== '') {
+                    rows.push([String(seq++), key, String(val)]);
+                }
+            }
+
+            generateWordDocument({
+                filename: `بيانات_${student.name.replace(/\s+/g, '_')}.doc`,
+                title: 'بطاقة البيانات الشاملة للدارس',
+                subtitle: `الرتبة: ${student.rank} | الاسم: ${student.name} | الجماعة: ${student.group_name}`,
+                orientation: 'portrait',
+                headers: headers,
+                rows: rows,
+                columnWidths: [10, 35, 55],
+                columnAlignments: ['center', 'right', 'right'],
+                summaryStats: [
+                    { label: 'الرتبة والاسم', value: `${student.rank} / ${student.name}` },
+                    { label: 'الجماعة / الجناح', value: student.group_name },
+                    { label: 'الدرجة النهائية', value: `${finalScore} / 100` },
+                    { label: 'إجمالي الخصم', value: `${totalDed}` }
+                ]
+            });
+        }
+
+        function printStudentBioCard() {
+            if (!currentBioStudentId) return;
+            const student = students.find(s => s.id === currentBioStudentId);
+            if (!student) return;
+
+            const totalDed = parseFloat(student.total_deductions) || 0;
+            const finalScore = student.final_score !== undefined ? student.final_score : Math.max(0, 100 - totalDed);
+            const bioData = student.bio_data || {};
+
+            let bioRowsHtml = `
+                <tr><td style="padding: 8px 12px; border: 1.5px solid #1e3a8a; font-weight: bold; background: #f0f4f8; width: 32%;">الرتبة</td><td style="padding: 8px 12px; border: 1.5px solid #1e3a8a;">${student.rank}</td></tr>
+                <tr><td style="padding: 8px 12px; border: 1.5px solid #1e3a8a; font-weight: bold; background: #f0f4f8;">الاسم بالكامل</td><td style="padding: 8px 12px; border: 1.5px solid #1e3a8a; font-weight: bold; font-size: 13pt;">${student.name}</td></tr>
+                <tr><td style="padding: 8px 12px; border: 1.5px solid #1e3a8a; font-weight: bold; background: #f0f4f8;">السلاح / جهة العمل</td><td style="padding: 8px 12px; border: 1.5px solid #1e3a8a;">${student.country || '-'}</td></tr>
+                <tr><td style="padding: 8px 12px; border: 1.5px solid #1e3a8a; font-weight: bold; background: #f0f4f8;">الجماعة / الجناح</td><td style="padding: 8px 12px; border: 1.5px solid #1e3a8a;">${student.group_name || '-'}</td></tr>
+                <tr><td style="padding: 8px 12px; border: 1.5px solid #1e3a8a; font-weight: bold; background: #f0f4f8;">الدرجة النهائية للانضباط</td><td style="padding: 8px 12px; border: 1.5px solid #1e3a8a; font-weight: bold; color: ${finalScore >= 90 ? '#166534' : '#991b1b'};">${finalScore} من 100</td></tr>
+                <tr><td style="padding: 8px 12px; border: 1.5px solid #1e3a8a; font-weight: bold; background: #f0f4f8;">إجمالي الخصم الكلي</td><td style="padding: 8px 12px; border: 1.5px solid #1e3a8a;">${totalDed > 0 ? '-' + totalDed : '0'}</td></tr>
+            `;
+
+            for (const [key, val] of Object.entries(bioData)) {
+                if (val !== null && val !== undefined && String(val).trim() !== '') {
+                    bioRowsHtml += `<tr><td style="padding: 8px 12px; border: 1.5px solid #1e3a8a; font-weight: bold; background: #f0f4f8;">${key}</td><td style="padding: 8px 12px; border: 1.5px solid #1e3a8a;">${val}</td></tr>`;
+                }
+            }
+
+            const printWindow = window.open('', '_blank');
+            const todayStr = new Date().toISOString().split('T')[0];
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html lang="ar" dir="rtl">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>بطاقة بيانات الدارس - ${student.name}</title>
+                    <style>
+                        body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; direction: rtl; padding: 30px; margin: 0; color: #111; }
+                        .card-container { max-width: 800px; margin: 0 auto; border: 2px solid #1e3a8a; border-radius: 12px; padding: 25px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+                        .header { text-align: center; border-bottom: 3px double #1e3a8a; padding-bottom: 15px; margin-bottom: 20px; }
+                        .header h1 { margin: 0 0 6px 0; font-size: 22pt; color: #1e3a8a; }
+                        .header p { margin: 0; font-size: 11pt; color: #4b5563; font-weight: bold; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 11pt; }
+                        @media print {
+                            body { padding: 0; }
+                            .card-container { border: 2px solid #000; box-shadow: none; }
+                            button { display: none !important; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="card-container">
+                        <div class="header">
+                            <h1>بطاقة البيانات الشاملة للدارس</h1>
+                            <p>تاريخ الاستخراج: ${todayStr}م | نظام تسجيل الحضور والانضباط</p>
+                        </div>
+                        <table>
+                            ${bioRowsHtml}
+                        </table>
+                        <div style="margin-top: 45px; display: flex; justify-content: space-between; font-weight: bold; font-size: 11pt;">
+                            <div>توقيع الدارس / ............................</div>
+                            <div>يعتمد / رئيس فرع شؤون الدارسين</div>
+                        </div>
+                    </div>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => {
+                try {
+                    printWindow.print();
+                } catch (e) {
+                    console.error('Print error:', e);
+                }
+            }, 300);
         }
 
         // --- Settings Management (Edit ALL statuses) ---
@@ -4316,10 +4823,10 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-gray-100">
-                    <button type="button" onclick="executeClearBioSingleStudent(${student.id}, '${student.name}')" class="btn bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-4 rounded-lg flex items-center gap-2 shadow-sm">
+                    <button type="button" onclick="executeClearBioSingleStudent(${student.id}, '${student.name}')" class="btn btn-amber font-bold py-2 px-4 rounded-lg flex items-center gap-2 shadow-sm cursor-pointer">
                         <i class="fas fa-eraser"></i> تفريغ البيانات الشاملة فقط
                     </button>
-                    <button type="button" onclick="executeDeleteSingleStudent(${student.id}, '${student.name}')" class="btn btn-red font-bold py-2 px-5 rounded-lg flex items-center gap-2 shadow-md hover:bg-red-700">
+                    <button type="button" onclick="executeDeleteSingleStudent(${student.id}, '${student.name}')" class="btn btn-red font-bold py-2 px-5 rounded-lg flex items-center gap-2 shadow-md hover:bg-red-700 cursor-pointer">
                         <i class="fas fa-trash-alt"></i> حذف هذا الدارس وسجلاته نهائياً
                     </button>
                 </div>
@@ -4402,10 +4909,10 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-gray-100">
-                    <button type="button" onclick="executeClearBioGroup('${groupName}')" class="btn bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-4 rounded-lg flex items-center gap-2 shadow-sm">
+                    <button type="button" onclick="executeClearBioGroup('${groupName}')" class="btn btn-amber font-bold py-2 px-4 rounded-lg flex items-center gap-2 shadow-sm cursor-pointer">
                         <i class="fas fa-eraser"></i> تفريغ البيانات الشاملة فقط للمجموعة (${grpStudents.length})
                     </button>
-                    <button type="button" onclick="executeDeleteGroup('${groupName}')" class="btn btn-red font-bold py-2 px-5 rounded-lg flex items-center gap-2 shadow-md hover:bg-red-700">
+                    <button type="button" onclick="executeDeleteGroup('${groupName}')" class="btn btn-red font-bold py-2 px-5 rounded-lg flex items-center gap-2 shadow-md hover:bg-red-700 cursor-pointer">
                         <i class="fas fa-trash-alt"></i> حذف جميع دارسي المجموعة نهائياً (${grpStudents.length} دارس)
                     </button>
                 </div>

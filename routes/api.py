@@ -3,18 +3,113 @@ from flask import Blueprint, render_template, request, jsonify, send_file, redir
 from datetime import datetime, date, timedelta
 import json
 import os
+import re
 from threading import Timer
 import openpyxl
 from openpyxl import Workbook
 from openpyxl.styles import PatternFill, Font, Alignment
 from io import BytesIO
 from flask_login import login_required, current_user
+from sqlalchemy.orm import joinedload
 
 from models import db, Student, Attendance, Settings
 from config import admin_required, get_statuses, STATUSES_CONFIG
 from csrf import csrf_protect
 
 bp = Blueprint("api", __name__)
+
+
+def clean_arabic_text(text):
+    """Normalize Arabic text for resilient comparison."""
+    if not text:
+        return ""
+    text = str(text).strip()
+    # Remove tashkeel (diacritics) & tatweel
+    text = re.sub(r"[\u064B-\u0652\u0670ـ]", "", text)
+    # Normalize Alef variants: أ, إ, آ, ٱ -> ا
+    text = re.sub(r"[أإآٱ]", "ا", text)
+    # Normalize Yeh variants: ى -> ي
+    text = re.sub(r"ى", "ي", text)
+    # Normalize Teh Marbuta: ة -> ه
+    text = re.sub(r"ة", "ه", text)
+    # Normalize common spelling variations
+    text = re.sub(r"\bيحي\b", "يحيي", text)
+    text = re.sub(r"\bابرهيم\b", "ابراهيم", text)
+    text = re.sub(r"\bاسمعيل\b", "اسماعيل", text)
+    # Normalize compound prefixes: عبد, ابو, ابن
+    text = re.sub(r"\bعبد\s*", "عبد", text)
+    text = re.sub(r"\bابو\s*", "ابو", text)
+    text = re.sub(r"\bابن\s*", "ابن", text)
+    # Normalize spaces
+    return " ".join(text.split())
+
+
+def compact_arabic_text(text):
+    """Remove all spaces from cleaned Arabic text to resolve joined/separated words."""
+    cleaned = clean_arabic_text(text)
+    return re.sub(r"\s+", "", cleaned)
+
+
+def find_best_matching_student(name, candidate_students, group_hint=None):
+    """
+    Find matching student from candidate_students list using multi-stage matching.
+    candidate_students is a list of dicts with:
+    {'student': db_student, 'raw_name': str, 'group_name': str, 'clean': str, 'compact': str, 'tokens': set}
+    """
+    if not name:
+        return None, "empty_name"
+
+    clean_target = clean_arabic_text(name)
+    compact_target = compact_arabic_text(name)
+    tokens_target = set(clean_target.split())
+
+    # Stage 0: Exact raw name match (prioritize matching group if provided)
+    if group_hint:
+        for c in candidate_students:
+            if c["raw_name"] == name.strip() and c["group_name"] == group_hint:
+                return c["student"], "exact_raw_group"
+    for c in candidate_students:
+        if c["raw_name"] == name.strip():
+            return c["student"], "exact_raw"
+
+    # Stage 1: Exact cleaned match
+    if group_hint:
+        for c in candidate_students:
+            if c["clean"] == clean_target and c["group_name"] == group_hint:
+                return c["student"], "exact_clean_group"
+    for c in candidate_students:
+        if c["clean"] == clean_target:
+            return c["student"], "exact_clean"
+
+    # Stage 2: Compact match (handles missing/extra spaces in compound or joined names)
+    if group_hint:
+        for c in candidate_students:
+            if c["compact"] == compact_target and c["group_name"] == group_hint:
+                return c["student"], "compact_match_group"
+    for c in candidate_students:
+        if c["compact"] == compact_target:
+            return c["student"], "compact_match"
+
+    # Stage 3: Token overlap / subset match (e.g. 3+ common tokens or high overlap ratio)
+    best_cand = None
+    best_score = 0
+    for c in candidate_students:
+        db_tokens = c["tokens"]
+        common = tokens_target.intersection(db_tokens)
+        min_len = min(len(tokens_target), len(db_tokens))
+        if len(common) >= 3 or (min_len <= 3 and len(common) >= min_len - 1 and len(common) >= 2):
+            score = len(common) / max(len(tokens_target), len(db_tokens))
+            if group_hint and c["group_name"] == group_hint:
+                score += 0.05
+            if score > best_score:
+                best_score = score
+                best_cand = c["student"]
+
+    if best_cand and best_score >= 0.6:
+        return best_cand, f"token_match_{best_score:.2f}"
+
+    return None, "no_match"
+
 
 
 @bp.route("/")
@@ -412,31 +507,64 @@ def import_student_bio():
         if not headers:
             return jsonify({"error": "Could not find headers in Excel file"}), 400
 
-        # Detect primary identity columns
+        # Detect primary identity columns with prioritized matching
         name_col = rank_col = country_col = group_col = None
         bio_columns_map = {}  # col_idx -> clean_header_name
 
+        # Pass 1: exact / high confidence column matches
         for idx, header in enumerate(headers):
             if header is None:
                 continue
             header_str = str(header).strip()
             header_clean = header_str.replace("/", " ").replace("\\", " ").replace("-", " ")
             header_clean = " ".join(header_clean.split())
+            header_lower = header_clean.lower()
             
-            if ("اسم" in header_clean or "Name" in header_clean) and name_col is None:
+            if name_col is None and (header_clean in ["الاسم", "اسم الدارس", "اسم الطالب", "الاسم ثلاثي", "الاسم رباعي", "الاسم بالكامل"] or header_lower in ["name", "student name", "full name"]):
                 name_col = idx
-            elif ("رتبة" in header_clean or "Rank" in header_clean) and rank_col is None:
+            elif rank_col is None and (header_clean in ["الرتبة", "رتبة"] or header_lower in ["rank"]):
                 rank_col = idx
-            elif ("سلاح" in header_clean or "دولة" in header_clean or "Country" in header_clean) and country_col is None:
+            elif country_col is None and (header_clean in ["السلاح", "دولة", "الدولة", "السلاح / الدولة", "الدولة / السلاح", "الجنسية"] or header_lower in ["country", "branch", "nationality"]):
                 country_col = idx
-            elif ("جماعة" in header_clean or "Group" in header_clean) and group_col is None:
+            elif group_col is None and (header_clean in ["الجماعة", "جماعة", "الفصيلة", "الجناح"] or header_lower in ["group", "platoon", "wing"]):
+                group_col = idx
+
+        # Pass 2: substring matches for unassigned headers
+        for idx, header in enumerate(headers):
+            if header is None or idx in [name_col, rank_col, country_col, group_col]:
+                continue
+            header_str = str(header).strip()
+            header_clean = header_str.replace("/", " ").replace("\\", " ").replace("-", " ")
+            header_clean = " ".join(header_clean.split())
+            header_lower = header_clean.lower()
+
+            if name_col is None and ("اسم" in header_clean or "name" in header_lower) and "رتبة" not in header_clean:
+                name_col = idx
+            elif rank_col is None and ("رتبة" in header_clean or "rank" in header_lower):
+                rank_col = idx
+            elif country_col is None and ("سلاح" in header_clean or "دولة" in header_clean or "country" in header_lower):
+                country_col = idx
+            elif group_col is None and ("جماعة" in header_clean or "group" in header_lower):
                 group_col = idx
             else:
-                # Extra bio column (e.g. الرقم العسكري, الرقم القومي, تاريخ الميلاد, رقم الهاتف, العنوان, المؤهل, الوحدة, ملاحظات)
                 bio_columns_map[idx] = header_str
 
         if name_col is None:
             name_col = 1 if len(headers) > 1 else 0
+
+        # Build in-memory candidate list of all existing students for fast, accurate matching
+        all_existing_students = Student.query.all()
+        candidate_students = []
+        for s in all_existing_students:
+            c_name = clean_arabic_text(s.name)
+            candidate_students.append({
+                "student": s,
+                "raw_name": s.name.strip(),
+                "group_name": s.group_name or "",
+                "clean": c_name,
+                "compact": compact_arabic_text(s.name),
+                "tokens": set(c_name.split())
+            })
 
         students_added = 0
         students_updated = 0
@@ -465,20 +593,16 @@ def import_student_bio():
                         else:
                             row_bio[col_name] = str(val).strip()
 
-            # Find existing student by name + group, or by name alone
-            student = None
-            if group_name:
-                student = Student.query.filter_by(name=name, group_name=group_name).first()
-            if not student:
-                student = Student.query.filter_by(name=name).first()
+            # Find matching student using intelligent Arabic normalizer and token matching
+            student, match_type = find_best_matching_student(name, candidate_students, group_hint=group_name)
 
             if student:
                 existing_bio = json.loads(student.bio_data) if student.bio_data else {}
                 existing_bio.update(row_bio)
                 student.bio_data = json.dumps(existing_bio, ensure_ascii=False)
-                if rank and not student.rank:
+                if rank and (not student.rank or student.rank == "دارس"):
                     student.rank = rank
-                if country and not student.country:
+                if country and (not student.country or student.country == "-"):
                     student.country = country
                 if group_name and not student.group_name:
                     student.group_name = group_name
@@ -492,11 +616,20 @@ def import_student_bio():
                     bio_data=json.dumps(row_bio, ensure_ascii=False) if row_bio else None
                 )
                 db.session.add(student)
+                c_name = clean_arabic_text(student.name)
+                candidate_students.append({
+                    "student": student,
+                    "raw_name": student.name.strip(),
+                    "group_name": student.group_name or "",
+                    "clean": c_name,
+                    "compact": compact_arabic_text(student.name),
+                    "tokens": set(c_name.split())
+                })
                 students_added += 1
 
         db.session.commit()
         return jsonify({
-            "message": f"تم بنجاح تحديث بيانات {students_updated} دارس وإضافة {students_added} دارس جديد",
+            "message": f"تم بنجاح دمج وتحديث بيانات {students_updated} دارس" + (f" وإضافة {students_added} دارس جديد" if students_added > 0 else ""),
             "students_updated": students_updated,
             "students_added": students_added,
             "bio_columns": list(bio_columns_map.values())
@@ -504,6 +637,74 @@ def import_student_bio():
     except Exception as e:
         db.session.rollback()
         return jsonify({"error": f"فشل استيراد البيانات الشاملة: {str(e)}"}), 500
+
+
+@bp.route("/api/students/merge-duplicates", methods=["POST"])
+@login_required
+@admin_required
+@csrf_protect
+def merge_duplicate_students():
+    """Find and merge any duplicate student records that share the same normalized name."""
+    try:
+        students = Student.query.all()
+        by_compact = {}
+        for s in students:
+            key = compact_arabic_text(s.name)
+            by_compact.setdefault(key, []).append(s)
+
+        merged_groups = 0
+        removed_students = 0
+
+        for key, s_list in by_compact.items():
+            if len(s_list) > 1:
+                # Determine primary student: sort by having bio_data, having attendances, having a group other than default
+                def student_quality_score(s):
+                    score = 0
+                    if s.bio_data:
+                        score += 10
+                    if s.attendances:
+                        score += len(s.attendances) * 2
+                    if s.group_name and s.group_name != "الأولى":
+                        score += 5
+                    if s.rank and s.rank != "دارس":
+                        score += 2
+                    return score
+
+                s_list.sort(key=student_quality_score, reverse=True)
+                primary = s_list[0]
+                primary_bio = json.loads(primary.bio_data) if primary.bio_data else {}
+
+                for dup in s_list[1:]:
+                    # Merge bio data
+                    if dup.bio_data:
+                        dup_bio = json.loads(dup.bio_data)
+                        for k, v in dup_bio.items():
+                            if k not in primary_bio or not primary_bio[k]:
+                                primary_bio[k] = v
+                    # Move attendance records
+                    for att in dup.attendances:
+                        # Check if primary already has attendance on this date
+                        existing_att = Attendance.query.filter_by(student_id=primary.id, date=att.date).first()
+                        if not existing_att:
+                            att.student_id = primary.id
+                        else:
+                            db.session.delete(att)
+                    # Delete the duplicate student record
+                    db.session.delete(dup)
+                    removed_students += 1
+
+                primary.bio_data = json.dumps(primary_bio, ensure_ascii=False) if primary_bio else None
+                merged_groups += 1
+
+        db.session.commit()
+        return jsonify({
+            "message": f"تم دمج {merged_groups} مجموعة مكررة وحذف {removed_students} سجل مكرر بنجاح",
+            "merged_groups": merged_groups,
+            "removed_students": removed_students
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": f"فشل دمج السجلات المكررة: {str(e)}"}), 500
 
 
 @bp.route("/api/students/bio-columns", methods=["GET"])
