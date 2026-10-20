@@ -81,6 +81,19 @@ def create_app(test_config=None):
     return app
 
 
+def run_server(app):
+    """Run the development server.
+
+    Debug mode exposes the Werkzeug debugger (remote code execution), so it is
+    off unless ATTENDANCE_DEBUG=1. Listens on all interfaces by default so other
+    devices on the network can connect; override with ATTENDANCE_HOST.
+    """
+    debug = os.environ.get("ATTENDANCE_DEBUG") == "1"
+    host = os.environ.get("ATTENDANCE_HOST", "0.0.0.0")
+    port = int(os.environ.get("ATTENDANCE_PORT", "5000"))
+    app.run(debug=debug, host=host, port=port)
+
+
 def init_db(app):
     """Initialize database with default settings and auto-migrate missing columns if needed."""
     import sqlite3

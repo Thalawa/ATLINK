@@ -1,5 +1,5 @@
 """Backward-compatible entrypoint: re-exports the app and key symbols from main.py."""
-from main import create_app, init_db
+from main import create_app, init_db, run_server
 from models import db, Student, Settings, Attendance, AuditLog, User
 from config import STATUSES_CONFIG
 
@@ -13,4 +13,4 @@ __all__ = [
 
 if __name__ == "__main__":
     init_db(app)
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    run_server(app)
