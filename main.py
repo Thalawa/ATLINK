@@ -1,5 +1,6 @@
 """Application factory for the attendance system."""
 import os
+import secrets
 import sys
 from datetime import datetime
 
@@ -28,6 +29,21 @@ def get_instance_path():
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instance')
 
 
+def load_or_create_secret_key(instance_path):
+    """Return the session signing key stored in instance/secret_key, creating it on first run."""
+    key_file = os.path.join(instance_path, "secret_key")
+    if os.path.exists(key_file):
+        with open(key_file, "r", encoding="utf-8") as f:
+            key = f.read().strip()
+        if key:
+            return key
+    key = secrets.token_hex(32)
+    fd = os.open(key_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(key)
+    return key
+
+
 def create_app(test_config=None):
     """Create and configure the Flask application.
 
@@ -45,7 +61,10 @@ def create_app(test_config=None):
     )
     app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{os.path.join(instance_path, 'attendance.db')}"
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-    app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "your-secret-key-change-this-in-production")
+    if os.environ.get("SECRET_KEY"):
+        app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+    elif not (test_config and "SECRET_KEY" in test_config):
+        app.config["SECRET_KEY"] = load_or_create_secret_key(instance_path)
     if test_config:
         app.config.update(test_config)
 

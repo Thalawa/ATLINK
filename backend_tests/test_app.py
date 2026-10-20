@@ -10,6 +10,7 @@ from datetime import date
 app = create_app({
     "TESTING": True,
     "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
+    "SECRET_KEY": "test-secret-key",
 })
 
 class AttendanceAppTestCase(unittest.TestCase):
@@ -47,6 +48,18 @@ class AttendanceAppTestCase(unittest.TestCase):
         # Guard: tearDown runs drop_all(), so a real database file would be wiped
         with app.app_context():
             self.assertEqual(db.engine.url.database, ":memory:")
+
+    def test_secret_key_is_random_and_persistent(self):
+        import tempfile
+        from main import load_or_create_secret_key
+        with tempfile.TemporaryDirectory() as d1, tempfile.TemporaryDirectory() as d2:
+            key1 = load_or_create_secret_key(d1)
+            self.assertEqual(len(key1), 64)
+            self.assertNotEqual(key1, "your-secret-key-change-this-in-production")
+            # Same instance folder -> same key across restarts
+            self.assertEqual(load_or_create_secret_key(d1), key1)
+            # Different installation -> different key
+            self.assertNotEqual(load_or_create_secret_key(d2), key1)
 
     def test_dashboard_admin_and_viewer(self):
         # 1. Admin dashboard

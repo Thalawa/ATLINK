@@ -6,7 +6,7 @@ from main import create_app
 from models import db, User
 
 # In-memory database: this script must never touch instance/attendance.db
-app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"})
+app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "SECRET_KEY": "test-secret-key"})
 from flask import request, redirect, url_for, render_template, session, jsonify
 from flask_login import current_user
 
