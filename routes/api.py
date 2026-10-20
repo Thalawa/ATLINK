@@ -548,6 +548,15 @@ def import_excel_api():
     file = request.files["file"]
     if file.filename == "":
         return jsonify({"error": "No file selected"}), 400
+    # Date headers only carry day/month ("الاثنين\n20/7"); without an explicit year
+    # strptime defaults to 1900 and the records disappear from every date range.
+    year_str = (request.form.get("year") or "").strip()
+    if year_str:
+        if not year_str.isdigit() or not 2000 <= int(year_str) <= 2100:
+            return jsonify({"error": "Invalid year"}), 400
+        import_year = int(year_str)
+    else:
+        import_year = date.today().year
     try:
         file.seek(0)
         wb = load_workbook(file)
@@ -555,15 +564,18 @@ def import_excel_api():
         ws = wb[sheet_name] if sheet_name and sheet_name in wb.sheetnames else wb.active
         students_added = 0
         attendance_added = 0
+        attendance_updated = 0
         STATUS_MAP = {
             "حاضر": "present", "غائب": "absent", "عيادة": "medical",
             "عارضة": "excused", "تأخير": "late",
         }
         headers = None
+        header_row_idx = 1
         for try_row in [1, 2, 3, 4, 5]:
             temp_headers = [cell.value for cell in ws[try_row]]
             if any(temp_headers):
                 headers = temp_headers
+                header_row_idx = try_row
                 break
         if not headers:
             return jsonify({"error": "Could not find header row in Excel file"}), 400
@@ -586,20 +598,21 @@ def import_excel_api():
             else:
                 try:
                     if "\n" in header_str:
-                        date_part = header_str.split("\n")[1]
-                        date_obj = datetime.strptime(date_part, "%d/%m")
+                        date_part = header_str.split("\n")[1].strip()
+                        date_obj = datetime.strptime(f"{date_part}/{import_year}", "%d/%m/%Y").date()
                         date_columns.append((idx, date_obj))
                 except (ValueError, IndexError):
                     pass
         if rank_col is None or name_col is None or group_col is None:
             if len(headers) >= 4:
-                rank_col = rank_col or 0
-                name_col = name_col or 1
-                country_col = country_col or 2
-                group_col = group_col or 3
+                # "is None" checks: column 0 is a valid index ("or" would skip it)
+                rank_col = 0 if rank_col is None else rank_col
+                name_col = 1 if name_col is None else name_col
+                country_col = 2 if country_col is None else country_col
+                group_col = 3 if group_col is None else group_col
         if rank_col is None or name_col is None or group_col is None:
             return jsonify({"error": "Could not find required columns (Rank, Name, Group)."}), 400
-        for row_idx in range(2, ws.max_row + 1):
+        for row_idx in range(header_row_idx + 1, ws.max_row + 1):
             row_data = [cell.value for cell in ws[row_idx]]
             if not row_data or not row_data[name_col]:
                 continue
@@ -623,11 +636,24 @@ def import_excel_api():
                     continue
                 status_key = str(cell_val).strip()
                 if status_key in STATUS_MAP:
-                    attendance = Attendance(student_id=student.id, date=att_date, status=STATUS_MAP[status_key])
-                    db.session.add(attendance)
-                    attendance_added += 1
+                    # Upsert: re-importing the same sheet must not violate unique (student_id, date)
+                    existing = Attendance.query.filter_by(student_id=student.id, date=att_date).first()
+                    if existing:
+                        if existing.status != STATUS_MAP[status_key]:
+                            existing.status = STATUS_MAP[status_key]
+                            attendance_updated += 1
+                    else:
+                        db.session.add(Attendance(student_id=student.id, date=att_date, status=STATUS_MAP[status_key]))
+                        attendance_added += 1
         db.session.commit()
-        return jsonify({"message": f"Successfully imported {students_added} students and {attendance_added} attendance records"})
+        return jsonify({
+            "message": f"Successfully imported {students_added} students and {attendance_added} attendance records"
+                       + (f" ({attendance_updated} updated)" if attendance_updated else ""),
+            "students_added": students_added,
+            "attendance_added": attendance_added,
+            "attendance_updated": attendance_updated,
+            "year": import_year,
+        })
     except Exception as e:
         db.session.rollback()
         return jsonify({"error": f"Import failed: {str(e)}"}), 500

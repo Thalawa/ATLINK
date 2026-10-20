@@ -87,6 +87,60 @@ class AttendanceAppTestCase(unittest.TestCase):
         res = client.post('/login?next=/api/students', data={'username': 'admin', 'password': 'admin'})
         self.assertTrue(res.headers['Location'].endswith('/api/students'))
 
+    def _attendance_workbook(self, statuses, leading_blank_rows=0):
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        for _ in range(leading_blank_rows):
+            ws.append([None])
+        ws.append(["الرتبة", "الاسم", "الدولة", "الجماعة", "الاثنين\n20/7", "الثلاثاء\n21/7"])
+        ws.append(["مقدم", "أحمد علي", "مصر", "الأولى"] + statuses)
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        return buf
+
+    def _import(self, buf, year=None):
+        data = {'file': (buf, 'att.xlsx')}
+        if year is not None:
+            data['year'] = str(year)
+        return self.app.post('/api/import-excel', data=data, content_type='multipart/form-data')
+
+    def test_import_excel_uses_given_year(self):
+        res = self._import(self._attendance_workbook(["غائب", "تأخير"]), year=2026)
+        self.assertEqual(res.status_code, 200, res.data)
+        with app.app_context():
+            dates = sorted((a.date, a.status) for a in Attendance.query.all())
+        self.assertEqual(dates, [(date(2026, 7, 20), "absent"), (date(2026, 7, 21), "late")])
+
+    def test_import_excel_defaults_to_current_year(self):
+        res = self._import(self._attendance_workbook(["غائب", ""]))
+        self.assertEqual(res.status_code, 200, res.data)
+        with app.app_context():
+            self.assertEqual([a.date for a in Attendance.query.all()], [date(date.today().year, 7, 20)])
+
+    def test_import_excel_rejects_bad_year(self):
+        for bad in ["1900", "abc", "99999"]:
+            res = self._import(self._attendance_workbook(["غائب", ""]), year=bad)
+            self.assertEqual(res.status_code, 400, bad)
+
+    def test_import_excel_reimport_updates_instead_of_failing(self):
+        self.assertEqual(self._import(self._attendance_workbook(["غائب", "تأخير"]), year=2026).status_code, 200)
+        res = self._import(self._attendance_workbook(["عيادة", "تأخير"]), year=2026)
+        self.assertEqual(res.status_code, 200, res.data)
+        body = json.loads(res.data)
+        self.assertEqual((body["attendance_added"], body["attendance_updated"]), (0, 1))
+        with app.app_context():
+            self.assertEqual(Student.query.count(), 1)
+            self.assertEqual(sorted((a.date.day, a.status) for a in Attendance.query.all()),
+                             [(20, "medical"), (21, "late")])
+
+    def test_import_excel_header_not_on_first_row(self):
+        res = self._import(self._attendance_workbook(["غائب", ""], leading_blank_rows=2), year=2026)
+        self.assertEqual(res.status_code, 200, res.data)
+        with app.app_context():
+            # The header row itself must not be imported as a student
+            self.assertEqual([s.name for s in Student.query.all()], ["أحمد علي"])
+
     def test_register_is_admin_only(self):
         from models import User
         form = {'username': 'newuser', 'email': 'newuser@test.com',
