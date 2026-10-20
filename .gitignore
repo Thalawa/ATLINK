@@ -1,0 +1,17 @@
+# Databases (contain personal data)
+instance/
+*.db
+*.db.*
+
+# Build output
+build/
+dist/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.pytest_cache/
+
+# Android
+android-project/.kotlin/
