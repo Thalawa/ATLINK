@@ -28,8 +28,12 @@ def get_instance_path():
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instance')
 
 
-def create_app():
-    """Create and configure the Flask application."""
+def create_app(test_config=None):
+    """Create and configure the Flask application.
+
+    test_config overrides settings before the database is bound, so tests
+    can use an in-memory database instead of instance/attendance.db.
+    """
     instance_path = get_instance_path()
     if not os.path.exists(instance_path):
         os.makedirs(instance_path)
@@ -42,6 +46,8 @@ def create_app():
     app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{os.path.join(instance_path, 'attendance.db')}"
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "your-secret-key-change-this-in-production")
+    if test_config:
+        app.config.update(test_config)
 
     from models import db
     db.init_app(app)
@@ -107,6 +113,9 @@ def init_db(app):
                             conn.commit()
                         if "bio_data" not in student_cols:
                             cursor.execute("ALTER TABLE student ADD COLUMN bio_data TEXT")
+                            conn.commit()
+                        if "photo" not in student_cols:
+                            cursor.execute("ALTER TABLE student ADD COLUMN photo TEXT")
                             conn.commit()
                     conn.close()
                 except Exception as e:

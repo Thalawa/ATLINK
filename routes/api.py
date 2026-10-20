@@ -174,6 +174,7 @@ def students_api():
             name=data["name"],
             country=data["country"],
             group_name=group_name,
+            photo=data.get("photo") or None,
         )
         db.session.add(student)
         db.session.commit()
@@ -206,8 +207,133 @@ def students_api():
             "total_deductions": round(total_deductions, 2),
             "total_score": max(0, round(100 - total_deductions, 2)),
             "bio_data": bio_dict,
+            "photo": student.photo,
         })
     return jsonify(results)
+
+
+@bp.route("/api/students/<int:id>", methods=["PUT", "POST"])
+@login_required
+@admin_required
+@csrf_protect
+def update_student(id):
+    student = Student.query.get_or_404(id)
+    data = request.json or {}
+
+    if "rank" in data:
+        val = str(data["rank"]).strip()
+        if not val:
+            return jsonify({"error": "الرتبة مطلوبة"}), 400
+        student.rank = val
+
+    if "name" in data:
+        val = str(data["name"]).strip()
+        if not val:
+            return jsonify({"error": "اسم الدارس مطلوب"}), 400
+        student.name = val
+
+    if "country" in data:
+        val = str(data["country"]).strip()
+        if not val:
+            return jsonify({"error": "السلاح / الدولة مطلوبة"}), 400
+        student.country = val
+
+    if "group_name" in data:
+        val = str(data["group_name"]).strip()
+        if not val:
+            return jsonify({"error": "الجماعة مطلوبة"}), 400
+        student.group_name = val
+
+    if "manual_deduction" in data:
+        try:
+            student.manual_deduction = float(data["manual_deduction"])
+        except (ValueError, TypeError):
+            return jsonify({"error": "قيمة الخصم الإضافي غير صالحة"}), 400
+
+    if "bio_data" in data:
+        bio_val = data["bio_data"]
+        if isinstance(bio_val, dict):
+            cleaned_bio = {str(k).strip(): str(v).strip() for k, v in bio_val.items() if str(k).strip()}
+            student.bio_data = json.dumps(cleaned_bio, ensure_ascii=False)
+        elif isinstance(bio_val, str):
+            try:
+                parsed = json.loads(bio_val)
+                student.bio_data = json.dumps(parsed, ensure_ascii=False)
+            except Exception:
+                pass
+
+    if "photo" in data:
+        photo_val = data["photo"]
+        if photo_val and str(photo_val).strip():
+            student.photo = str(photo_val).strip()
+        else:
+            student.photo = None
+
+    try:
+        db.session.commit()
+        return jsonify({
+            "message": f"تم تحديث بيانات الدارس ({student.name}) بنجاح",
+            "student": {
+                "id": student.id,
+                "rank": student.rank,
+                "name": student.name,
+                "country": student.country,
+                "group_name": student.group_name,
+                "manual_deduction": student.manual_deduction,
+                "bio_data": json.loads(student.bio_data) if student.bio_data else {},
+                "photo": student.photo,
+            }
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": f"فشل حفظ التعديلات: {str(e)}"}), 500
+
+
+@bp.route("/api/students/<int:id>/photo", methods=["POST"])
+@login_required
+@admin_required
+@csrf_protect
+def upload_student_photo(id):
+    student = Student.query.get_or_404(id)
+    if "file" in request.files:
+        file = request.files["file"]
+        if file and file.filename:
+            import base64
+            content = file.read()
+            mime = file.content_type or "image/jpeg"
+            b64_str = base64.b64encode(content).decode("utf-8")
+            student.photo = f"data:{mime};base64,{b64_str}"
+        else:
+            return jsonify({"error": "ملف الصورة غير صالح"}), 400
+    elif request.json and "photo" in request.json:
+        student.photo = request.json["photo"] or None
+    else:
+        return jsonify({"error": "لم يتم إرسال صورة"}), 400
+
+    try:
+        db.session.commit()
+        return jsonify({
+            "message": f"تم تحديث صورة الدارس ({student.name}) بنجاح",
+            "photo": student.photo
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": f"فشل حفظ الصورة: {str(e)}"}), 500
+
+
+@bp.route("/api/students/<int:id>/photo", methods=["DELETE"])
+@login_required
+@admin_required
+@csrf_protect
+def delete_student_photo(id):
+    student = Student.query.get_or_404(id)
+    student.photo = None
+    try:
+        db.session.commit()
+        return jsonify({"message": f"تم حذف صورة الدارس ({student.name}) بنجاح"})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": f"فشل حذف الصورة: {str(e)}"}), 500
 
 
 @bp.route("/api/students/<int:id>", methods=["DELETE"])

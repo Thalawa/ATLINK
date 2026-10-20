@@ -50,6 +50,7 @@ class Student(db.Model):
     group_name = db.Column(db.String(50), nullable=False)
     manual_deduction = db.Column(db.Float, default=0.0)
     bio_data = db.Column(db.Text, nullable=True)  # JSON-encoded extra bio fields (military_id, national_id, phone, address, etc.)
+    photo = db.Column(db.Text, nullable=True)  # Base64 data URI or image URL
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     attendances = db.relationship(

@@ -2,17 +2,23 @@ import unittest
 import json
 import io
 import openpyxl
-from app import app, db, Student, Settings, Attendance
+from main import create_app
+from models import db, Student, Settings, Attendance
 from datetime import date
+
+# In-memory database: tests must never touch instance/attendance.db
+app = create_app({
+    "TESTING": True,
+    "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
+})
 
 class AttendanceAppTestCase(unittest.TestCase):
     def setUp(self):
-        app.config['TESTING'] = True
-        app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
         self.app = app.test_client()
         with app.app_context():
             db.create_all()
-            from app import User, STATUSES_CONFIG
+            from models import User
+            from config import STATUSES_CONFIG
             # Add default statuses if not exists
             if not Settings.query.filter_by(key="statuses").first():
                 settings = Settings(key="statuses", value=json.dumps(STATUSES_CONFIG))
@@ -36,6 +42,32 @@ class AttendanceAppTestCase(unittest.TestCase):
         with app.app_context():
             db.session.remove()
             db.drop_all()
+
+    def test_uses_in_memory_database(self):
+        # Guard: tearDown runs drop_all(), so a real database file would be wiped
+        with app.app_context():
+            self.assertEqual(db.engine.url.database, ":memory:")
+
+    def test_dashboard_admin_and_viewer(self):
+        # 1. Admin dashboard
+        res_admin = self.app.get('/dashboard')
+        self.assertEqual(res_admin.status_code, 200)
+        content_admin = res_admin.data.decode('utf-8')
+        self.assertIn('const IS_ADMIN = true;', content_admin)
+        self.assertIn('تعديل بيانات الدارس', content_admin)
+
+        # 2. Viewer dashboard
+        with app.app_context():
+            from models import User
+            viewer = User(username="dash_viewer", email="dash_viewer@test.com", role="viewer", password_changed=True)
+            viewer.set_password("dashpass")
+            db.session.add(viewer)
+            db.session.commit()
+        self.app.post('/login', data={'username': 'dash_viewer', 'password': 'dashpass'})
+        res_viewer = self.app.get('/dashboard')
+        self.assertEqual(res_viewer.status_code, 200)
+        content_viewer = res_viewer.data.decode('utf-8')
+        self.assertIn('const IS_ADMIN = false;', content_viewer)
 
     def test_settings_api(self):
         # Test GET
@@ -75,6 +107,127 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.assertEqual(len(data), 1)
         self.assertEqual(data[0]['name'], "John Doe")
 
+    def test_update_student_api_admin_only(self):
+        with app.app_context():
+            from models import Student, User
+            s = Student(rank="نقيب", name="أحمد علي", country="مصر", group_name="جماعة 1", bio_data='{"هاتف": "0100000000"}')
+            db.session.add(s)
+            viewer = User(username="viewer_user", email="viewer@test.com", role="viewer", password_changed=True)
+            viewer.set_password("viewer123")
+            db.session.add(viewer)
+            db.session.commit()
+            s_id = s.id
+
+        # 1. Update student as admin (current session is admin)
+        update_data = {
+            "rank": "رائد",
+            "name": "أحمد علي محمود",
+            "country": "الكويت",
+            "group_name": "جماعة 2",
+            "manual_deduction": 2.5,
+            "bio_data": {
+                "الرقم العسكري": "12345",
+                "الهاتف": "0123456789",
+                "العنوان": "القاهرة"
+            }
+        }
+        res_admin = self.app.put(f'/api/students/{s_id}',
+                                 data=json.dumps(update_data),
+                                 content_type='application/json')
+        self.assertEqual(res_admin.status_code, 200)
+        res_data = json.loads(res_admin.data)
+        self.assertIn("student", res_data)
+        self.assertEqual(res_data["student"]["name"], "أحمد علي محمود")
+        self.assertEqual(res_data["student"]["rank"], "رائد")
+        self.assertEqual(res_data["student"]["manual_deduction"], 2.5)
+        self.assertEqual(res_data["student"]["bio_data"]["الرقم العسكري"], "12345")
+
+        # Verify database record updated
+        with app.app_context():
+            from models import Student
+            updated_s = Student.query.get(s_id)
+            self.assertEqual(updated_s.name, "أحمد علي محمود")
+            self.assertEqual(updated_s.rank, "رائد")
+            self.assertEqual(updated_s.country, "الكويت")
+            self.assertEqual(updated_s.group_name, "جماعة 2")
+            self.assertEqual(updated_s.manual_deduction, 2.5)
+            bio = json.loads(updated_s.bio_data)
+            self.assertEqual(bio["الرقم العسكري"], "12345")
+
+        # 2. Validation error test (empty name)
+        res_invalid = self.app.put(f'/api/students/{s_id}',
+                                   data=json.dumps({"name": "  "}),
+                                   content_type='application/json')
+        self.assertEqual(res_invalid.status_code, 400)
+
+        # 3. Non-admin user access (forbidden 403)
+        self.app.post('/login', data={'username': 'viewer_user', 'password': 'viewer123'})
+        res_viewer = self.app.put(f'/api/students/{s_id}',
+                                  data=json.dumps({"name": "تغيير غير مصرح"}),
+                                  content_type='application/json')
+        self.assertEqual(res_viewer.status_code, 403)
+        viewer_data = json.loads(res_viewer.data)
+        self.assertIn("error", viewer_data)
+
+        # 4. Unauthenticated access (redirect to login or 401)
+        self.app.get('/logout')
+        res_anon = self.app.put(f'/api/students/{s_id}',
+                                data=json.dumps({"name": "تغيير غير مصرح 2"}),
+                                content_type='application/json')
+        self.assertIn(res_anon.status_code, (302, 401))
+
+    def test_student_photo_api(self):
+        # Setup admin session
+        self.app.post('/login', data={'username': 'admin', 'password': 'admin'})
+        with app.app_context():
+            from models import Student
+            s = Student(rank="مقدم", name="طالب صورة", country="مصر", group_name="جماعة 1")
+            db.session.add(s)
+            db.session.commit()
+            s_id = s.id
+
+        # 1. Update photo via PUT
+        sample_b64 = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBD..."
+        res_put = self.app.put(f'/api/students/{s_id}',
+                               data=json.dumps({"photo": sample_b64}),
+                               content_type='application/json')
+        self.assertEqual(res_put.status_code, 200)
+        data_put = json.loads(res_put.data)
+        self.assertEqual(data_put["student"]["photo"], sample_b64)
+
+        # 2. Verify in GET /api/students
+        res_get = self.app.get('/api/students')
+        self.assertEqual(res_get.status_code, 200)
+        students_list = json.loads(res_get.data)
+        matched = next((st for st in students_list if st["id"] == s_id), None)
+        self.assertIsNotNone(matched)
+        self.assertEqual(matched["photo"], sample_b64)
+
+        # 3. Upload photo via POST /api/students/<id>/photo (JSON)
+        new_b64 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCA..."
+        res_photo = self.app.post(f'/api/students/{s_id}/photo',
+                                  data=json.dumps({"photo": new_b64}),
+                                  content_type='application/json')
+        self.assertEqual(res_photo.status_code, 200)
+        self.assertEqual(json.loads(res_photo.data)["photo"], new_b64)
+
+        # 4. Upload photo via multipart file
+        dummy_file = io.BytesIO(b"fake image data")
+        res_file = self.app.post(f'/api/students/{s_id}/photo',
+                                 data={'file': (dummy_file, 'test.jpg', 'image/jpeg')},
+                                 content_type='multipart/form-data')
+        self.assertEqual(res_file.status_code, 200)
+        photo_res = json.loads(res_file.data)["photo"]
+        self.assertTrue(photo_res.startswith("data:image/jpeg;base64,"))
+
+        # 5. Delete photo via DELETE /api/students/<id>/photo
+        res_del = self.app.delete(f'/api/students/{s_id}/photo')
+        self.assertEqual(res_del.status_code, 200)
+        with app.app_context():
+            from models import Student
+            s_updated = Student.query.get(s_id)
+            self.assertIsNone(s_updated.photo)
+
     def test_attendance_api(self):
         with app.app_context():
             s = Student(rank="R1", name="S1", country="C1", group_name="G1")
@@ -99,7 +252,7 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.assertEqual(len(data), 1)
     def test_change_password(self):
         with app.app_context():
-            from app import User
+            from models import User
             user = User(username="admin_test", email="admin_test@test.com", role="admin")
             user.set_password("oldpass123")
             db.session.add(user)
@@ -148,7 +301,7 @@ class AttendanceAppTestCase(unittest.TestCase):
     def test_force_password_change(self):
         # Create user with password_changed=False
         with app.app_context():
-            from app import User
+            from models import User
             user = User(username="force_test", email="force_test@test.com", role="admin")
             user.set_password("oldpass123")
             user.password_changed = False

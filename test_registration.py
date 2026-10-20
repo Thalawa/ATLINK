@@ -2,7 +2,11 @@ import sys
 import os
 sys.path.insert(0, '.')
 
-from app import app, db, User
+from main import create_app
+from models import db, User
+
+# In-memory database: this script must never touch instance/attendance.db
+app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"})
 from flask import request, redirect, url_for, render_template, session, jsonify
 from flask_login import current_user
 

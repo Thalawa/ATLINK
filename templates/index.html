@@ -91,6 +91,10 @@
             padding: 0 1.5rem;
         }
 
+        #editStudentModal {
+            z-index: 100000 !important;
+        }
+
         /* Controls Row */
         .controls-card {
             background: white;
@@ -209,12 +213,81 @@
             border-radius: 0.5rem;
             font-weight: 700;
             transition: all 0.2s;
-            color: #ffffff;
             border: none;
             cursor: pointer;
             text-decoration: none;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
         }
+
+        /* Default text color only for solid/unspecified buttons */
+        .btn:not([class*="text-"]):not([class*="btn-outline"]):not([class*="btn-light"]):not([class*="btn-reset"]) {
+            color: #ffffff;
+        }
+
+        /* Light & Outline button variants with guaranteed readable text */
+        .btn-light-amber {
+            background-color: #fffbeb !important;
+            color: #92400e !important;
+            border: 1px solid #fcd34d !important;
+        }
+        .btn-light-amber:hover {
+            background-color: #fef3c7 !important;
+            color: #78350f !important;
+        }
+
+        .btn-light-blue {
+            background-color: #eff6ff !important;
+            color: #1d4ed8 !important;
+            border: 1px solid #bfdbfe !important;
+        }
+        .btn-light-blue:hover {
+            background-color: #dbeafe !important;
+            color: #1e40af !important;
+        }
+
+        .btn-light-indigo {
+            background-color: #eef2ff !important;
+            color: #4338ca !important;
+            border: 1px solid #c7d2fe !important;
+        }
+        .btn-light-indigo:hover {
+            background-color: #e0e7ff !important;
+            color: #3730a3 !important;
+        }
+
+        .btn-light-gray {
+            background-color: #f3f4f6 !important;
+            color: #1f2937 !important;
+            border: 1px solid #d1d5db !important;
+        }
+        .btn-light-gray:hover {
+            background-color: #e5e7eb !important;
+            color: #111827 !important;
+        }
+
+        .btn-light-red {
+            background-color: #fef2f2 !important;
+            color: #dc2626 !important;
+            border: 1px solid #fecaca !important;
+        }
+        .btn-light-red:hover {
+            background-color: #fee2e2 !important;
+            color: #b91c1c !important;
+        }
+
+        /* Utility color overrides to guarantee visibility on buttons */
+        .btn.text-amber-800, .btn[class*="text-amber-800"] { color: #92400e !important; }
+        .btn.text-amber-700, .btn[class*="text-amber-700"] { color: #b45309 !important; }
+        .btn.text-amber-600, .btn[class*="text-amber-600"] { color: #d97706 !important; }
+        .btn.text-blue-700, .btn[class*="text-blue-700"] { color: #1d4ed8 !important; }
+        .btn.text-blue-800, .btn[class*="text-blue-800"] { color: #1e40af !important; }
+        .btn.text-indigo-700, .btn[class*="text-indigo-700"] { color: #4338ca !important; }
+        .btn.text-indigo-800, .btn[class*="text-indigo-800"] { color: #3730a3 !important; }
+        .btn.text-gray-700, .btn[class*="text-gray-700"] { color: #374151 !important; }
+        .btn.text-gray-800, .btn[class*="text-gray-800"] { color: #1f2937 !important; }
+        .btn.text-red-600, .btn[class*="text-red-600"] { color: #dc2626 !important; }
+        .btn.text-red-700, .btn[class*="text-red-700"] { color: #b91c1c !important; }
+        .btn.text-white, .btn[class*="text-white"] { color: #ffffff !important; }
 
         .btn:active {
             transform: scale(0.98);
@@ -349,6 +422,28 @@
             color: #0f172a !important;
         }
 
+        .btn-bio-view {
+            color: #4338ca !important;
+            background-color: #eef2ff !important;
+            border: 1px solid #c7d2fe !important;
+        }
+        .btn-bio-view:hover {
+            color: #ffffff !important;
+            background-color: #4f46e5 !important;
+            border-color: #4f46e5 !important;
+        }
+
+        .btn-edit-student {
+            color: #b45309 !important;
+            background-color: #fffbeb !important;
+            border: 1px solid #fde68a !important;
+        }
+        .btn-edit-student:hover {
+            color: #ffffff !important;
+            background-color: #d97706 !important;
+            border-color: #d97706 !important;
+        }
+
         .date-input {
             border: 1px solid #d1d5db;
             border-radius: 0.5rem;
@@ -442,13 +537,21 @@
 
             <!-- Search & Date Controls (Row 1) -->
             <div class="flex flex-wrap md:flex-nowrap gap-4 items-end justify-between mb-4">
-                <div class="search-wrapper w-full md:w-auto flex-grow max-w-xl">
-                    <label class="block text-sm font-bold text-gray-700 mb-1">بحث بالاسم / الرتبة / السلاح /
-                        الجماعة</label>
-                    <div class="relative">
+                <div class="w-full md:w-auto flex-grow max-w-xl">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-sm font-bold text-gray-700">بحث بالاسم / الرتبة / السلاح / الجماعة / البيانات</label>
+                        <button type="button" onclick="toggleAdvancedSearch()" id="btnToggleAdvSearch"
+                            class="text-xs font-bold py-1 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 flex items-center gap-1.5 transition shadow-xs cursor-pointer"
+                            title="فتح / إغلاق لوحة البحث المتقدم بأكثر من بيان">
+                            <i class="fas fa-sliders-h"></i>
+                            <span>بحث متقدم بأكثر من بيان</span>
+                            <span id="advFilterCountBadge" class="hidden bg-indigo-600 text-white text-[10px] px-1.5 py-0.2 rounded-full font-black">0</span>
+                        </button>
+                    </div>
+                    <div class="search-wrapper w-full max-w-none">
                         <i class="fas fa-search"></i>
                         <input type="text" id="searchInput" oninput="renderTable()"
-                            placeholder="ابحث باسم الطالب، الرتبة، السلاح، الجماعة...">
+                            placeholder="ابحث باسم الطالب، الرتبة، السلاح، الجماعة أو أي بيان...">
                     </div>
                 </div>
 
@@ -464,6 +567,62 @@
                     <div>
                         <button onclick="loadAttendance()" class="btn btn-blue py-2 px-6"><i class="fas fa-sync"></i>
                             تحديث</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advanced Multi-Field Search Panel (Expandable) -->
+            <div id="advancedSearchPanel" class="hidden mb-4 p-4 rounded-xl bg-gradient-to-r from-blue-50/70 via-indigo-50/60 to-purple-50/50 border border-indigo-200/80 shadow-sm transition-all duration-300">
+                <div class="flex items-center justify-between pb-2 mb-3 border-b border-indigo-200/60">
+                    <div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs shadow-xs">
+                            <i class="fas fa-search-plus"></i>
+                        </div>
+                        <h4 class="font-black text-sm text-indigo-950">بحث متقدم بأكثر من بيان في وقت واحد (Multi-Field Search)</h4>
+                        <span class="text-xs text-indigo-700 font-semibold hidden md:inline mr-2">(يمكنك البحث بتطابق عدة حقول معاً في نفس الوقت)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="clearAdvancedFilters()" class="text-xs font-bold text-gray-600 hover:text-red-600 flex items-center gap-1 bg-white px-2.5 py-1 rounded-md border border-gray-300 shadow-xs cursor-pointer">
+                            <i class="fas fa-times-circle text-red-500"></i> تفريغ حقول البحث
+                        </button>
+                        <button type="button" onclick="toggleAdvancedSearch()" class="text-gray-400 hover:text-gray-700 text-sm p-1">
+                            <i class="fas fa-chevron-up"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">اسم الدارس:</label>
+                        <input type="text" id="advSearchName" oninput="renderTable()" placeholder="ابحث بالاسم..."
+                            class="w-full text-xs font-bold p-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">الرقم العسكري:</label>
+                        <input type="text" id="advSearchMilId" oninput="renderTable()" placeholder="الرقم العسكري..."
+                            class="w-full text-xs font-bold p-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">الرقم القومي:</label>
+                        <input type="text" id="advSearchNatId" oninput="renderTable()" placeholder="الرقم القومي..."
+                            class="w-full text-xs font-bold p-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف / الموبايل:</label>
+                        <input type="text" id="advSearchPhone" oninput="renderTable()" placeholder="010..., 011..."
+                            class="w-full text-xs font-bold p-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">الجماعة / الجناح:</label>
+                        <select id="advSearchGroup" onchange="renderTable()"
+                            class="w-full text-xs font-bold p-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500">
+                            <option value="">جميع الجماعات</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">بيان إضافي / بحث عام:</label>
+                        <input type="text" id="advSearchExtra" oninput="renderTable()" placeholder="جهة العمل، العنوان..."
+                            class="w-full text-xs font-bold p-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
             </div>
@@ -591,8 +750,8 @@
 
     <!-- Add Student Modal -->
     <div id="addStudentModal"
-        class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
-        <div class="bg-white rounded-lg p-6 w-full max-w-md relative">
+        class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] px-4">
+        <div class="bg-white rounded-xl p-6 w-full max-w-lg relative shadow-2xl">
             <h3 class="text-xl font-bold mb-4 text-gray-900">إضافة طالب جديد</h3>
             <form id="addStudentForm" class="text-gray-900">
                 <div class="mb-4">
@@ -615,6 +774,11 @@
                     <input type="text" name="group_name" required
                         class="mt-1 block w-full rounded border-gray-300 border p-2">
                 </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-bold text-gray-700">الصورة الشخصية (اختياري)</label>
+                    <input type="file" id="addStudentPhotoInput" accept="image/*"
+                        class="mt-1 block w-full text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
+                </div>
                 <div class="flex justify-end gap-3 mt-6">
                     <button type="button" onclick="hideAddStudentModal()"
                         class="px-4 py-2 text-gray-600 font-bold">إلغاء</button>
@@ -625,8 +789,8 @@
     </div>
 
     <!-- Import Modal -->
-    <div id="importModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
-        <div class="bg-white rounded-lg p-6 w-full max-w-md relative">
+    <div id="importModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] px-4">
+        <div class="bg-white rounded-xl p-6 w-full max-w-lg relative shadow-2xl">
             <h3 class="text-xl font-bold mb-4 text-gray-900">استيراد من Excel</h3>
             <form id="importForm" enctype="multipart/form-data" class="text-gray-900">
                 <div class="mb-4">
@@ -650,9 +814,9 @@
     </div>
 
     <!-- Bio Data & Custom List Builder Modal -->
-    <div id="bioDataModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[75] pt-4 pb-4">
+    <div id="bioDataModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[75] pt-4 pb-4 px-3 md:px-6">
         <div
-            class="bg-white rounded-xl p-6 w-full max-w-6xl max-h-[96vh] overflow-y-auto relative text-gray-900 shadow-2xl flex flex-col">
+            class="bg-white rounded-xl p-6 w-full max-w-7xl xl:max-w-[1700px] w-[96vw] max-h-[96vh] overflow-y-auto relative text-gray-900 shadow-2xl flex flex-col">
             <!-- Modal Header -->
             <div class="flex justify-between items-center mb-4 border-b pb-3 no-print">
                 <div class="flex items-center gap-3">
@@ -926,8 +1090,8 @@
     </div>
 
     <!-- Export Modal -->
-    <div id="exportModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
-        <div class="bg-white rounded-lg p-6 w-full max-w-md relative text-gray-900">
+    <div id="exportModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] px-4">
+        <div class="bg-white rounded-xl p-6 w-full max-w-lg relative text-gray-900 shadow-2xl">
             <h3 class="text-xl font-bold mb-4">تصدير إلى Excel</h3>
             <form id="exportForm">
                 <div class="mb-4">
@@ -950,8 +1114,8 @@
     </div>
 
     <!-- Settings Modal -->
-    <div id="settingsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[60] pt-10">
-        <div class="bg-white rounded-lg p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto relative text-gray-900">
+    <div id="settingsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[60] pt-6 pb-6 px-3 md:px-6">
+        <div class="bg-white rounded-xl p-6 w-full max-w-4xl md:max-w-5xl w-[92vw] max-h-[90vh] overflow-y-auto relative text-gray-900 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-2xl font-bold">إعدادات الحالات والخصم</h3>
                 <button onclick="hideSettingsModal()" class="text-gray-500 hover:text-gray-700"><i
@@ -1047,8 +1211,8 @@
     </div>
 
     <!-- Student Report Modal -->
-    <div id="studentReportModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[70] pt-10">
-        <div class="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto relative text-gray-900">
+    <div id="studentReportModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[70] pt-6 pb-6 px-3 md:px-6">
+        <div class="bg-white rounded-xl p-6 md:p-8 w-full max-w-4xl md:max-w-5xl w-[92vw] max-h-[90vh] overflow-y-auto relative text-gray-900 shadow-2xl">
             <div class="flex justify-between items-center mb-4 border-b pb-4">
                 <h3 class="text-2xl font-bold text-blue-900" id="reportStudentName">تقرير الدارس</h3>
                 <div class="flex items-center gap-2">
@@ -1097,8 +1261,9 @@
 
             <div class="mt-6 flex justify-between items-center">
                 <button onclick="openStudentBioModal(currentReportStudentId)"
-                    class="btn bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold flex items-center gap-2 cursor-pointer">
-                    <i class="fas fa-id-card text-indigo-600"></i> عرض بطاقة وبيانات الدارس
+                    class="btn btn-light-indigo font-bold flex items-center gap-2 cursor-pointer"
+                    style="background-color: #eef2ff !important; color: #3730a3 !important; border: 1px solid #c7d2fe !important;">
+                    <i class="fas fa-id-card" style="color: #4f46e5 !important;"></i> <span>عرض بطاقة وبيانات الدارس</span>
                 </button>
                 <button onclick="hideStudentReportModal()" class="btn btn-gray">إغلاق التقرير</button>
             </div>
@@ -1107,15 +1272,38 @@
 
     <!-- Student Bio Detail Modal -->
     <div id="studentBioDetailModal"
-        class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[75] pt-8 pb-8 overflow-y-auto">
+        class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[75] pt-6 pb-6 px-3 md:px-6 overflow-y-auto">
         <div
-            class="bg-white rounded-2xl p-6 w-full max-w-3xl my-auto max-h-[90vh] overflow-y-auto relative text-gray-900 shadow-2xl border border-gray-100">
+            class="bg-white rounded-2xl p-6 md:p-8 w-full max-w-5xl md:max-w-6xl w-[92vw] my-auto max-h-[92vh] overflow-y-auto relative text-gray-900 shadow-2xl border border-gray-100">
             <!-- Header -->
             <div class="flex justify-between items-start mb-5 border-b pb-4">
-                <div class="flex items-center gap-3">
-                    <div
-                        class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-2xl shadow-inner">
-                        <i class="fas fa-id-badge"></i>
+                <div class="flex items-center gap-4">
+                    <!-- Photo Container with zoom and admin controls -->
+                    <div class="relative group shrink-0">
+                        <div id="bioModalPhotoContainer"
+                            onclick="zoomBioModalPhoto()"
+                            class="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-indigo-50 border-2 border-indigo-200 text-indigo-700 flex items-center justify-center text-3xl shadow-md overflow-hidden cursor-pointer hover:border-indigo-400 transition"
+                            title="اضغط لتكبير الصورة">
+                            <img id="bioModalPhotoImg" src="" alt="صورة الدارس" class="w-full h-full object-cover hidden">
+                            <div id="bioModalPhotoPlaceholder" class="flex flex-col items-center justify-center">
+                                <i class="fas fa-user-tie text-2xl md:text-3xl text-indigo-400"></i>
+                            </div>
+                        </div>
+                        {% if is_admin %}
+                        <div class="absolute -bottom-1.5 -left-1.5 flex gap-1">
+                            <button type="button" onclick="triggerBioCardPhotoUpload()"
+                                class="bg-amber-600 hover:bg-amber-700 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-md transition text-xs cursor-pointer"
+                                title="رفع أو تغيير الصورة">
+                                <i class="fas fa-camera text-[10px]"></i>
+                            </button>
+                            <button type="button" id="btnDeleteBioCardPhoto" onclick="removeBioCardPhoto()"
+                                class="bg-red-600 hover:bg-red-700 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-md transition text-xs cursor-pointer hidden"
+                                title="حذف الصورة">
+                                <i class="fas fa-trash-alt text-[9px]"></i>
+                            </button>
+                        </div>
+                        <input type="file" id="bioCardPhotoInput" accept="image/*" class="hidden" onchange="handleBioCardPhotoUpload(event)">
+                        {% endif %}
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
@@ -1131,10 +1319,19 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <button onclick="openStudentReportFromBio()"
-                        class="btn bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer"
+                        class="btn btn-light-blue text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer"
+                        style="background-color: #eff6ff !important; color: #1d4ed8 !important; border: 1px solid #bfdbfe !important;"
                         title="الانتقال لسجل الحضور والغياب">
-                        <i class="fas fa-history text-blue-600"></i> سجل الحضور
+                        <i class="fas fa-history" style="color: #2563eb !important;"></i> <span>سجل الحضور</span>
                     </button>
+                    {% if is_admin %}
+                    <button onclick="openEditStudentFromBio()"
+                        class="btn btn-light-amber text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer"
+                        style="background-color: #fffbeb !important; color: #92400e !important; border: 1px solid #fcd34d !important;"
+                        title="تعديل بيانات الدارس (خاص بالمسؤول)">
+                        <i class="fas fa-user-edit" style="color: #d97706 !important;"></i> <span>تعديل البيانات</span>
+                    </button>
+                    {% endif %}
                     <button onclick="hideStudentBioModal()"
                         class="text-gray-400 hover:text-gray-700 text-2xl p-1 rounded-lg hover:bg-gray-100 transition cursor-pointer">
                         <i class="fas fa-times"></i>
@@ -1198,11 +1395,18 @@
                         <i class="fas fa-file-word"></i> تصدير Word
                     </button>
                     <button onclick="printStudentBioCard()"
-                        class="btn bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold flex items-center gap-1.5 border border-gray-300 cursor-pointer">
-                        <i class="fas fa-print"></i> طباعة البطاقة
+                        class="btn btn-light-gray text-xs font-bold flex items-center gap-1.5 border border-gray-300 cursor-pointer"
+                        style="background-color: #f3f4f6 !important; color: #1f2937 !important; border: 1px solid #d1d5db !important;">
+                        <i class="fas fa-print" style="color: #374151 !important;"></i> <span>طباعة البطاقة</span>
                     </button>
                 </div>
                 <div class="flex items-center gap-2">
+                    {% if is_admin %}
+                    <button onclick="openEditStudentFromBio()"
+                        class="btn bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer">
+                        <i class="fas fa-user-edit"></i> تعديل بيانات الدارس
+                    </button>
+                    {% endif %}
                     <button onclick="openStudentReportFromBio()"
                         class="btn btn-blue text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer">
                         <i class="fas fa-history"></i> سجل الحضور
@@ -1216,15 +1420,16 @@
     </div>
 
     <!-- Daily Report Modal -->
-    <div id="dailyReportModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[80] pt-10">
+    <div id="dailyReportModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[80] pt-6 pb-6 px-3 md:px-6">
         <div
-            class="bg-white rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto relative text-gray-900 printable-area">
+            class="bg-white rounded-xl p-6 md:p-8 w-full max-w-6xl xl:max-w-7xl w-[94vw] max-h-[92vh] overflow-y-auto relative text-gray-900 printable-area shadow-2xl">
             <div class="flex justify-between items-center mb-4 border-b pb-4 no-print">
                 <h3 class="text-2xl font-bold text-gray-800">التقرير اليومي للمخالفات</h3>
                 <div class="flex gap-3">
                     <button onclick="toggleReportDesignPanel()"
-                        class="btn bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"><i
-                            class="fas fa-cog"></i> تخصيص التقرير</button>
+                        class="btn btn-light-gray text-xs font-bold py-2 px-3 flex items-center gap-1.5 cursor-pointer"
+                        style="background-color: #f3f4f6 !important; color: #374151 !important; border: 1px solid #d1d5db !important;">
+                        <i class="fas fa-cog" style="color: #4b5563 !important;"></i> <span>تخصيص التقرير</span></button>
                     <button onclick="exportDailyReportToWord()"
                         class="btn bg-blue-700 hover:bg-blue-800 text-white flex items-center gap-2 font-bold">
                         <i class="fas fa-file-word"></i> تصدير Word
@@ -1276,7 +1481,8 @@
                 <div class="mt-4 flex gap-2 justify-end">
                     <button onclick="saveReportDesign()" class="btn btn-blue text-xs py-2 px-4">حفظ التغييرات</button>
                     <button onclick="resetReportDesign()"
-                        class="btn bg-gray-200 text-gray-700 hover:bg-gray-300 text-xs py-2 px-4">إعادة تعيين
+                        class="btn btn-light-gray text-xs font-bold py-2 px-4 cursor-pointer"
+                        style="background-color: #e5e7eb !important; color: #374151 !important; border: 1px solid #d1d5db !important;">إعادة تعيين
                         الافتراضي</button>
                 </div>
             </div>
@@ -1389,9 +1595,9 @@
 
     <!-- Comprehensive Report Modal -->
     <div id="comprehensiveReportModal"
-        class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[80] pt-6 pb-6">
+        class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[80] pt-6 pb-6 px-3 md:px-6">
         <div
-            class="bg-white rounded-lg p-6 w-full max-w-5xl max-h-[92vh] overflow-y-auto relative text-gray-900 printable-area">
+            class="bg-white rounded-xl p-6 md:p-8 w-full max-w-7xl xl:max-w-[1700px] w-[96vw] max-h-[92vh] overflow-y-auto relative text-gray-900 printable-area shadow-2xl">
             <div class="flex justify-between items-center mb-4 border-b pb-4 no-print">
                 <div class="flex items-center gap-3">
                     <h3 class="text-2xl font-bold text-gray-800">التقرير الشامل للدارسين</h3>
@@ -1507,9 +1713,9 @@
 
     <!-- Search Results Printable Modal -->
     <div id="searchResultsModal"
-        class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[80] pt-6 pb-6">
+        class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[80] pt-6 pb-6 px-3 md:px-6">
         <div
-            class="bg-white rounded-lg p-6 w-full max-w-5xl max-h-[92vh] overflow-y-auto relative text-gray-900 printable-area">
+            class="bg-white rounded-xl p-6 md:p-8 w-full max-w-7xl xl:max-w-[1700px] w-[96vw] max-h-[92vh] overflow-y-auto relative text-gray-900 printable-area shadow-2xl">
             <div class="flex justify-between items-center mb-4 border-b pb-4 no-print">
                 <div class="flex items-center gap-3">
                     <h3 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
@@ -1616,6 +1822,179 @@
                     <div class="mt-8">لواء أح / أسامة مصطفى على</div>
                     <div class="text-sm">مدير كلية الحرب العليا</div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Student Modal (Admin Only) - Placed at end of DOM with top z-index -->
+    <div id="editStudentModal"
+        style="z-index: 100000 !important;"
+        class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center px-4 py-6 overflow-y-auto">
+        <div class="bg-white rounded-2xl p-6 md:p-8 w-full max-w-3xl my-auto max-h-[92vh] overflow-y-auto relative text-gray-900 shadow-2xl border border-gray-100 flex flex-col"
+            style="z-index: 100001 !important;">
+            <!-- Header -->
+            <div class="flex justify-between items-center mb-5 border-b pb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl shadow-inner">
+                        <i class="fas fa-user-edit"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-black text-gray-900">تعديل بيانات الدارس</h3>
+                        <p class="text-xs text-amber-700 font-bold flex items-center gap-1 mt-0.5">
+                            <i class="fas fa-shield-alt"></i> صلاحية خاصة بحساب المسؤول (Admin) فقط
+                        </p>
+                    </div>
+                </div>
+                <button type="button" onclick="hideEditStudentModal()" class="text-gray-400 hover:text-gray-700 text-2xl p-1 rounded-lg hover:bg-gray-100 transition cursor-pointer">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Form -->
+            <form id="editStudentForm" class="space-y-6">
+                <input type="hidden" id="editStudentId" name="id">
+
+                <!-- Photo Management Section -->
+                <div class="bg-gradient-to-r from-amber-50/60 to-orange-50/30 p-4 rounded-xl border border-amber-200/80 flex flex-col sm:flex-row items-center gap-4">
+                    <div class="relative group shrink-0">
+                        <div id="editStudentPhotoPreviewContainer" class="w-24 h-24 rounded-2xl border-2 border-amber-400 bg-white overflow-hidden flex items-center justify-center shadow-md relative">
+                            <img id="editStudentPhotoImg" src="" alt="صورة الدارس" class="w-full h-full object-cover hidden">
+                            <div id="editStudentPhotoPlaceholder" class="text-gray-400 flex flex-col items-center justify-center">
+                                <i class="fas fa-user-tie text-3xl text-gray-300"></i>
+                                <span class="text-[10px] text-gray-400 font-bold mt-1">بدون صورة</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex-grow text-center sm:text-right">
+                        <h5 class="text-sm font-black text-gray-800 flex items-center gap-1.5 justify-center sm:justify-start">
+                            <i class="fas fa-camera text-amber-600"></i>
+                            <span>الصورة الشخصية للدارس</span>
+                        </h5>
+                        <p class="text-xs text-gray-500 mt-1">تظهر الصورة في بطاقة بيانات الدارس، وعند الضغط عليها في كشوف الحضور والغياب.</p>
+                        <div class="flex flex-wrap gap-2 mt-2.5 justify-center sm:justify-start">
+                            <input type="file" id="editStudentPhotoFileInput" accept="image/*" class="hidden" onchange="handleEditPhotoSelect(event)">
+                            <button type="button" onclick="document.getElementById('editStudentPhotoFileInput').click()"
+                                class="btn btn-light-amber text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-xs cursor-pointer"
+                                style="background-color: #ffffff !important; color: #92400e !important; border: 1.5px solid #fcd34d !important;">
+                                <i class="fas fa-upload" style="color: #d97706 !important;"></i> <span>اختيار صورة جديدة</span>
+                            </button>
+                            <button type="button" id="btnRemoveEditPhoto" onclick="removeEditStudentPhoto()"
+                                class="btn btn-light-red text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-xs cursor-pointer hidden"
+                                style="background-color: #ffffff !important; color: #dc2626 !important; border: 1.5px solid #fca5a5 !important;">
+                                <i class="fas fa-trash-alt" style="color: #dc2626 !important;"></i> <span>حذف الصورة</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="editStudentPhotoData" name="photo">
+                    </div>
+                </div>
+
+                <!-- Basic Data Section -->
+                <div class="bg-gradient-to-br from-gray-50 to-amber-50/20 p-5 rounded-xl border border-gray-200">
+                    <h4 class="font-bold text-sm text-gray-800 mb-3 flex items-center gap-2">
+                        <i class="fas fa-id-card text-amber-600"></i>
+                        <span>البيانات الأساسية للدارس</span>
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">الرتبة <span class="text-red-500">*</span></label>
+                            <input type="text" id="editStudentRank" name="rank" required
+                                class="w-full rounded-lg border border-gray-300 p-2.5 text-sm font-bold focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">الاسم بالكامل <span class="text-red-500">*</span></label>
+                            <input type="text" id="editStudentName" name="name" required
+                                class="w-full rounded-lg border border-gray-300 p-2.5 text-sm font-bold focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">السلاح / الدولة <span class="text-red-500">*</span></label>
+                            <input type="text" id="editStudentCountry" name="country" required
+                                class="w-full rounded-lg border border-gray-300 p-2.5 text-sm font-bold focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">الجماعة / الجناح <span class="text-red-500">*</span></label>
+                            <input type="text" id="editStudentGroup" name="group_name" required
+                                class="w-full rounded-lg border border-gray-300 p-2.5 text-sm font-bold focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-gray-700 mb-1">الخصم الإضافي اليدوي (درجات)</label>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="editStudentManualDed" name="manual_deduction" step="0.5" min="0" value="0"
+                                    class="w-36 rounded-lg border border-gray-300 p-2.5 text-sm font-bold text-red-600 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white">
+                                <span class="text-xs text-gray-500 font-semibold">يتم خصم هذه القيمة مباشرة من الدرجة النهائية للدارس</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Extended Bio Data Section -->
+                <div class="bg-gray-50/70 p-5 rounded-xl border border-gray-200">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h4 class="font-bold text-sm text-gray-800 flex items-center gap-2">
+                                <i class="fas fa-list-alt text-amber-600"></i>
+                                <span>البيانات الشاملة والمعلومات الإضافية (Bio Data)</span>
+                            </h4>
+                            <p class="text-xs text-gray-500 mt-0.5">يمكنك تعديل أي بيان، أو حذف حقل، أو إضافة حقول إضافية جديدة</p>
+                        </div>
+                        <button type="button" onclick="addEditBioFieldRow('', '')"
+                            class="btn btn-light-indigo text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition cursor-pointer"
+                            style="background-color: #eef2ff !important; color: #4338ca !important; border: 1px solid #c7d2fe !important;">
+                            <i class="fas fa-plus-circle" style="color: #4f46e5 !important;"></i> <span>إضافة حقل جديد</span>
+                        </button>
+                    </div>
+
+                    <!-- Container for dynamic key-value rows -->
+                    <div id="editBioFieldsContainer" class="space-y-2 max-h-[35vh] overflow-y-auto pr-1">
+                        <!-- Populated dynamically -->
+                    </div>
+
+                    <div id="editBioEmptyNotice" class="hidden text-center py-6 text-gray-400 font-semibold text-xs border border-dashed border-gray-300 rounded-lg">
+                        لا توجد بيانات شاملة إضافية مسجلة لهذا الدارس. اضغط على "إضافة حقل جديد" لإضافة بيانات.
+                    </div>
+                </div>
+
+                <!-- Status Alert Box -->
+                <div id="editStudentAlert" class="hidden p-3 rounded-lg text-sm font-bold"></div>
+
+                <!-- Footer Buttons -->
+                <div class="flex justify-between items-center pt-4 border-t gap-3">
+                    <span class="text-xs text-gray-500 font-bold" id="editStudentNote">سيتم تحديث سجل الدارس في كافة الجداول والكشوفات فوراً.</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="hideEditStudentModal()"
+                            class="px-5 py-2.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 font-bold text-sm transition cursor-pointer">
+                            إلغاء
+                        </button>
+                        <button type="submit" id="btnSubmitEditStudent"
+                            class="btn bg-amber-600 hover:bg-amber-700 text-white font-bold px-6 py-2.5 rounded-lg shadow-md hover:shadow-lg flex items-center gap-2 transition cursor-pointer">
+                            <i class="fas fa-save"></i>
+                            <span>حفظ التعديلات</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Student Photo Lightbox Modal -->
+    <div id="photoLightboxModal"
+        style="z-index: 100050 !important;"
+        class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="relative max-w-lg w-full bg-gray-900 rounded-2xl overflow-hidden shadow-2xl border border-gray-700 flex flex-col items-center">
+            <div class="w-full flex justify-between items-center p-4 bg-gray-800 text-white border-b border-gray-700">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-id-badge text-amber-400"></i>
+                    <span id="lightboxStudentTitle" class="font-bold text-sm">صورة الدارس</span>
+                </div>
+                <button type="button" onclick="hidePhotoLightbox()" class="text-gray-400 hover:text-white text-xl p-1 rounded-lg hover:bg-gray-700 transition cursor-pointer">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="p-4 flex items-center justify-center bg-black/40 w-full min-h-[300px] max-h-[70vh]">
+                <img id="lightboxImg" src="" alt="صورة الدارس" class="max-h-[65vh] max-w-full object-contain rounded-xl shadow-lg border border-gray-800">
+            </div>
+            <div class="w-full p-3 bg-gray-800 text-center text-xs text-gray-300 font-semibold flex justify-between items-center px-4 border-t border-gray-700">
+                <span id="lightboxRankName" class="font-bold text-sm text-amber-300"></span>
+                <button type="button" onclick="hidePhotoLightbox()" class="px-4 py-1.5 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-xs font-bold transition cursor-pointer">إغلاق</button>
             </div>
         </div>
     </div>
@@ -1871,6 +2250,15 @@
                             return {
                                 ok: true,
                                 json: async () => ({ message: "Student deleted successfully" })
+                            };
+                        }
+                        if (options.method === 'PUT') {
+                            if (window.AndroidDbBridge.updateStudent) {
+                                window.AndroidDbBridge.updateStudent(studentId, options.body);
+                            }
+                            return {
+                                ok: true,
+                                json: async () => ({ message: "تم تحديث بيانات الدارس بنجاح" })
                             };
                         }
                         if (options.method === 'PATCH' && path.endsWith('/manual-deduction')) {
@@ -2151,6 +2539,8 @@
             'رومانيا', 'بلغاريا', 'صربيا', 'كرواتيا', 'سلوفينيا', 'أيسلندا', 'أيرلندا'
         ];
 
+        const IS_ADMIN = {{ 'true' if (is_admin or (current_user.is_authenticated and current_user.is_admin())) else 'false' }};
+
         let customStatuses = {};
         let students = [];
         let attendanceData = {};
@@ -2203,6 +2593,8 @@
         // Modals
         function showAddStudentModal() { document.getElementById('addStudentModal').classList.remove('hidden'); }
         function hideAddStudentModal() { document.getElementById('addStudentModal').classList.add('hidden'); }
+        function showEditStudentModal(id) { openEditStudentModal(id); }
+        function hideEditStudentModal() { document.getElementById('editStudentModal').classList.add('hidden'); }
         function showImportModal() { document.getElementById('importModal').classList.remove('hidden'); }
         function hideImportModal() { document.getElementById('importModal').classList.add('hidden'); }
         function showExportModal() {
@@ -3721,6 +4113,7 @@
         function populateFilterDropdowns() {
             const countryFilter = document.getElementById('countryFilter');
             const rankFilter = document.getElementById('rankFilter');
+            const advGroupFilter = document.getElementById('advSearchGroup');
 
             if (countryFilter) {
                 const currentVal = countryFilter.value;
@@ -3747,47 +4140,232 @@
                     rankFilter.value = currentVal;
                 }
             }
+
+            if (advGroupFilter) {
+                const currentVal = advGroupFilter.value;
+                const groups = [...new Set(students.map(s => (s.group_name || '').trim()))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ar'));
+                let html = '<option value="">جميع الجماعات</option>';
+                groups.forEach(g => {
+                    html += `<option value="${g}">${g}</option>`;
+                });
+                advGroupFilter.innerHTML = html;
+                if (groups.includes(currentVal)) {
+                    advGroupFilter.value = currentVal;
+                }
+            }
+        }
+
+        // Arabic text normalization for smart searching
+        function normalizeArabic(text) {
+            if (!text) return '';
+            return String(text)
+                .toLowerCase()
+                .replace(/[\u064B-\u065F\u0670]/g, '') // remove tashkeel/diacritics
+                .replace(/[إأآا]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .trim();
+        }
+
+        function getStudentSearchableText(student) {
+            let text = `${student.name || ''} ${student.rank || ''} ${student.country || ''} ${student.group_name || ''} `;
+            if (student.bio_data && typeof student.bio_data === 'object') {
+                for (const [k, v] of Object.entries(student.bio_data)) {
+                    if (v !== null && v !== undefined) {
+                        text += `${k} ${v} `;
+                    }
+                }
+            }
+            return normalizeArabic(text);
+        }
+
+        function toggleAdvancedSearch() {
+            const panel = document.getElementById('advancedSearchPanel');
+            const btn = document.getElementById('btnToggleAdvSearch');
+            if (!panel) return;
+            const isHidden = panel.classList.contains('hidden');
+            if (isHidden) {
+                panel.classList.remove('hidden');
+                if (btn) {
+                    btn.classList.add('bg-indigo-600', 'text-white');
+                    btn.classList.remove('bg-indigo-50', 'text-indigo-700');
+                }
+            } else {
+                panel.classList.add('hidden');
+                if (btn) {
+                    btn.classList.remove('bg-indigo-600', 'text-white');
+                    btn.classList.add('bg-indigo-50', 'text-indigo-700');
+                }
+            }
+        }
+
+        function clearAdvancedFilters() {
+            if (document.getElementById('advSearchName')) document.getElementById('advSearchName').value = '';
+            if (document.getElementById('advSearchMilId')) document.getElementById('advSearchMilId').value = '';
+            if (document.getElementById('advSearchNatId')) document.getElementById('advSearchNatId').value = '';
+            if (document.getElementById('advSearchPhone')) document.getElementById('advSearchPhone').value = '';
+            if (document.getElementById('advSearchGroup')) document.getElementById('advSearchGroup').value = '';
+            if (document.getElementById('advSearchExtra')) document.getElementById('advSearchExtra').value = '';
+            renderTable();
         }
 
         function getFilteredStudents() {
-            const searchTerm = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+            const rawSearch = (document.getElementById('searchInput')?.value || '').trim();
+            const searchTokens = normalizeArabic(rawSearch).split(/\s+/).filter(Boolean);
+
             const countryFilterVal = document.getElementById('countryFilter')?.value || 'all';
             const rankFilterVal = document.getElementById('rankFilter')?.value || 'all';
             const deductionFilterVal = document.getElementById('deductionFilter')?.value || 'all';
 
+            // Advanced Multi-Criteria Fields
+            const advName = normalizeArabic(document.getElementById('advSearchName')?.value || '');
+            const advMilId = normalizeArabic(document.getElementById('advSearchMilId')?.value || '');
+            const advNatId = normalizeArabic(document.getElementById('advSearchNatId')?.value || '');
+            const advPhone = normalizeArabic(document.getElementById('advSearchPhone')?.value || '');
+            const advGroup = (document.getElementById('advSearchGroup')?.value || '').trim();
+            const advExtra = normalizeArabic(document.getElementById('advSearchExtra')?.value || '');
+
+            // Update active advanced criteria badge
+            let activeAdvCount = 0;
+            if (advName) activeAdvCount++;
+            if (advMilId) activeAdvCount++;
+            if (advNatId) activeAdvCount++;
+            if (advPhone) activeAdvCount++;
+            if (advGroup) activeAdvCount++;
+            if (advExtra) activeAdvCount++;
+
+            const advBadge = document.getElementById('advFilterCountBadge');
+            if (advBadge) {
+                if (activeAdvCount > 0) {
+                    advBadge.textContent = activeAdvCount;
+                    advBadge.classList.remove('hidden');
+                } else {
+                    advBadge.classList.add('hidden');
+                }
+            }
+
             return students.filter(s => {
-                // Text search matching name, rank, country/weapon, group
-                const matchesSearch = !searchTerm ||
-                    (s.name && s.name.toLowerCase().includes(searchTerm)) ||
-                    (s.rank && s.rank.toLowerCase().includes(searchTerm)) ||
-                    (s.country && s.country.toLowerCase().includes(searchTerm)) ||
-                    (s.group_name && s.group_name.toLowerCase().includes(searchTerm));
+                // Universal multi-token search (AND across all words)
+                if (searchTokens.length > 0) {
+                    const searchableText = getStudentSearchableText(s);
+                    const matchesAllTokens = searchTokens.every(tok => searchableText.includes(tok));
+                    if (!matchesAllTokens) return false;
+                }
 
                 // Country / Weapon filter
-                const matchesCountry = (countryFilterVal === 'all') || ((s.country || '').trim() === countryFilterVal);
+                if (countryFilterVal !== 'all' && (s.country || '').trim() !== countryFilterVal) {
+                    return false;
+                }
 
                 // Rank filter
-                const matchesRank = (rankFilterVal === 'all') || ((s.rank || '').trim() === rankFilterVal);
+                if (rankFilterVal !== 'all' && (s.rank || '').trim() !== rankFilterVal) {
+                    return false;
+                }
 
                 // Group filter (from active group tab)
-                const matchesGroup = (currentGroupFilter === 'all') || (s.group_name === currentGroupFilter);
+                if (currentGroupFilter !== 'all' && s.group_name !== currentGroupFilter) {
+                    return false;
+                }
+
+                // Advanced Field: Name
+                if (advName && !normalizeArabic(s.name || '').includes(advName)) {
+                    return false;
+                }
+
+                // Advanced Field: Group
+                if (advGroup && (s.group_name || '').trim() !== advGroup) {
+                    return false;
+                }
+
+                const bio = s.bio_data && typeof s.bio_data === 'object' ? s.bio_data : {};
+
+                // Advanced Field: Military ID
+                if (advMilId) {
+                    let matchedMil = false;
+                    for (const [k, v] of Object.entries(bio)) {
+                        const normKey = normalizeArabic(k);
+                        if (normKey.includes('عسكر') && normalizeArabic(String(v)).includes(advMilId)) {
+                            matchedMil = true;
+                            break;
+                        }
+                    }
+                    if (!matchedMil) {
+                        for (const v of Object.values(bio)) {
+                            if (normalizeArabic(String(v)).includes(advMilId)) {
+                                matchedMil = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!matchedMil) return false;
+                }
+
+                // Advanced Field: National ID
+                if (advNatId) {
+                    let matchedNat = false;
+                    for (const [k, v] of Object.entries(bio)) {
+                        const normKey = normalizeArabic(k);
+                        if (normKey.includes('قوم') && normalizeArabic(String(v)).includes(advNatId)) {
+                            matchedNat = true;
+                            break;
+                        }
+                    }
+                    if (!matchedNat) {
+                        for (const v of Object.values(bio)) {
+                            if (normalizeArabic(String(v)).includes(advNatId)) {
+                                matchedNat = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!matchedNat) return false;
+                }
+
+                // Advanced Field: Phone
+                if (advPhone) {
+                    let matchedPhone = false;
+                    for (const [k, v] of Object.entries(bio)) {
+                        const normKey = normalizeArabic(k);
+                        if ((normKey.includes('هاتف') || normKey.includes('موبايل') || normKey.includes('تليفون')) &&
+                            normalizeArabic(String(v)).includes(advPhone)) {
+                            matchedPhone = true;
+                            break;
+                        }
+                    }
+                    if (!matchedPhone) {
+                        for (const v of Object.values(bio)) {
+                            if (normalizeArabic(String(v)).includes(advPhone)) {
+                                matchedPhone = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!matchedPhone) return false;
+                }
+
+                // Advanced Field: Extra / General Bio keyword
+                if (advExtra) {
+                    let matchedExtra = false;
+                    for (const [k, v] of Object.entries(bio)) {
+                        if (normalizeArabic(k).includes(advExtra) || normalizeArabic(String(v)).includes(advExtra)) {
+                            matchedExtra = true;
+                            break;
+                        }
+                    }
+                    if (!matchedExtra && !normalizeArabic(s.country || '').includes(advExtra)) {
+                        return false;
+                    }
+                }
 
                 // Deduction status filter
                 const totalDed = parseFloat(s.total_deductions) || 0;
-                let matchesDeduction = true;
-                if (deductionFilterVal === 'deducted') {
-                    matchesDeduction = totalDed > 0;
-                } else if (deductionFilterVal === 'clean') {
-                    matchesDeduction = totalDed === 0;
-                } else if (deductionFilterVal === 'level_8') {
-                    matchesDeduction = totalDed >= 8;
-                } else if (deductionFilterVal === 'level_12') {
-                    matchesDeduction = totalDed >= 12;
-                } else if (deductionFilterVal === 'level_16') {
-                    matchesDeduction = totalDed >= 16;
-                }
+                if (deductionFilterVal === 'deducted' && totalDed <= 0) return false;
+                if (deductionFilterVal === 'clean' && totalDed !== 0) return false;
+                if (deductionFilterVal === 'level_8' && totalDed < 8) return false;
+                if (deductionFilterVal === 'level_12' && totalDed < 12) return false;
+                if (deductionFilterVal === 'level_16' && totalDed < 16) return false;
 
-                return matchesSearch && matchesCountry && matchesRank && matchesGroup && matchesDeduction;
+                return true;
             });
         }
 
@@ -3796,6 +4374,7 @@
             if (document.getElementById('countryFilter')) document.getElementById('countryFilter').value = 'all';
             if (document.getElementById('rankFilter')) document.getElementById('rankFilter').value = 'all';
             if (document.getElementById('deductionFilter')) document.getElementById('deductionFilter').value = 'all';
+            clearAdvancedFilters();
             currentGroupFilter = 'all';
             renderTabs();
             renderTable();
@@ -3989,9 +4568,10 @@
             scoreTh.innerHTML = 'المجموع<br><span class="text-xs opacity-90">(من 100)</span>';
             headerRow.appendChild(scoreTh);
 
-            // Delete Action Column
+            // Actions Column (Admin Only)
             const actionTh = document.createElement('th');
-            actionTh.className = 'text-center w-12 bg-gray-50';
+            actionTh.className = 'text-center w-16 bg-gray-50 text-xs font-bold text-gray-500';
+            actionTh.innerHTML = 'إجراءات';
             headerRow.appendChild(actionTh);
 
             const allStatuses = getAllStatuses();
@@ -4017,25 +4597,57 @@
                 rankTd.textContent = student.rank;
                 row.appendChild(rankTd);
 
-                // Name & Bio Button
+                // Name & Photo Thumbnail & Bio Button & Edit Button (Admin Only)
                 const nameTd = document.createElement('td');
                 nameTd.className = 'font-bold text-gray-800';
                 nameTd.innerHTML = `
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-blue-600 hover:text-blue-800 cursor-pointer hover:underline transition" title="اضغط لعرض سجل الحضور والغياب">${student.name}</span>
-                        <button type="button" class="btn-bio-view px-2 py-0.5 text-xs bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 hover:border-indigo-600 rounded-md font-semibold transition-all duration-150 flex items-center gap-1 shadow-xs shrink-0 cursor-pointer" title="عرض البيانات الشاملة للدارس">
-                            <i class="fas fa-id-card text-xs"></i>
-                            <span>البيانات</span>
-                        </button>
+                        <div class="flex items-center gap-2 min-w-0">
+                            ${student.photo ? `
+                                <img src="${student.photo}" alt="${student.name}" 
+                                    class="student-avatar-thumb w-7 h-7 rounded-full object-cover border border-amber-400 shadow-xs cursor-pointer hover:scale-110 transition shrink-0" 
+                                    title="اضغط لتكبير صورة الدارس">
+                            ` : `
+                                <div class="w-7 h-7 rounded-full bg-gray-100 border border-gray-200 text-gray-400 flex items-center justify-center text-xs shrink-0">
+                                    <i class="fas fa-user text-[11px]"></i>
+                                </div>
+                            `}
+                            <span class="text-blue-600 hover:text-blue-800 cursor-pointer hover:underline transition truncate" title="اضغط لعرض سجل الحضور والغياب">${student.name}</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" class="btn-bio-view px-2 py-0.5 text-xs bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 hover:border-indigo-600 rounded-md font-semibold transition-all duration-150 flex items-center gap-1 shadow-xs shrink-0 cursor-pointer" title="عرض البيانات الشاملة للدارس">
+                                <i class="fas fa-id-card text-xs"></i>
+                                <span>البيانات</span>
+                            </button>
+                            ${IS_ADMIN ? `
+                            <button type="button" class="btn-edit-student px-1.5 py-0.5 text-xs bg-amber-50 hover:bg-amber-600 text-amber-700 hover:text-white border border-amber-200 hover:border-amber-600 rounded-md font-semibold transition-all duration-150 flex items-center gap-1 shadow-xs shrink-0 cursor-pointer" title="تعديل بيانات الدارس">
+                                <i class="fas fa-edit text-xs"></i>
+                                <span>تعديل</span>
+                            </button>` : ''}
+                        </div>
                     </div>
                 `;
-                const nameSpan = nameTd.querySelector('span');
+                const avatarImg = nameTd.querySelector('.student-avatar-thumb');
+                if (avatarImg) {
+                    avatarImg.onclick = (e) => {
+                        e.stopPropagation();
+                        viewStudentPhotoFull(student.photo, student.name, student.rank);
+                    };
+                }
+                const nameSpan = nameTd.querySelector('span.text-blue-600');
                 nameSpan.onclick = () => openStudentReport(student.id, student.name, student.rank, student.country, student.group_name);
                 const bioBtn = nameTd.querySelector('.btn-bio-view');
                 bioBtn.onclick = (e) => {
                     e.stopPropagation();
                     openStudentBioModal(student.id);
                 };
+                const editBtn = nameTd.querySelector('.btn-edit-student');
+                if (editBtn) {
+                    editBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        openEditStudentModal(student.id);
+                    };
+                }
                 row.appendChild(nameTd);
 
                 // Country & Group
@@ -4101,10 +4713,19 @@
                 finalScoreTd.textContent = finalScore;
                 row.appendChild(finalScoreTd);
 
-                // Delete Action
+                // Actions (Admin Only)
                 const actionTd = document.createElement('td');
-                actionTd.className = 'text-center';
-                actionTd.innerHTML = `<button onclick="deleteStudent(${student.id}, '${student.name}')" class="text-red-500 hover:text-white hover:bg-red-600 border border-red-200 bg-red-50 px-2 py-1 rounded transition-colors" title="حذف الدارس"><i class="fas fa-trash"></i></button>`;
+                actionTd.className = 'text-center whitespace-nowrap px-1';
+                if (IS_ADMIN) {
+                    actionTd.innerHTML = `
+                        <div class="flex items-center justify-center gap-1">
+                            <button onclick="openEditStudentModal(${student.id})" class="text-amber-600 hover:text-white hover:bg-amber-600 border border-amber-200 bg-amber-50 p-1.5 rounded transition-colors text-xs" title="تعديل بيانات الدارس"><i class="fas fa-edit"></i></button>
+                            <button onclick="deleteStudent(${student.id}, '${escapeJs(student.name)}')" class="text-red-500 hover:text-white hover:bg-red-600 border border-red-200 bg-red-50 p-1.5 rounded transition-colors text-xs" title="حذف الدارس"><i class="fas fa-trash"></i></button>
+                        </div>
+                    `;
+                } else {
+                    actionTd.innerHTML = `<span class="text-gray-300 text-xs">-</span>`;
+                }
                 row.appendChild(actionTd);
 
                 tbody.appendChild(row);
@@ -4268,13 +4889,280 @@
             });
         }
 
-        async function deleteStudent(studentId, name) {
-            if (confirm(`تحذير: هل أنت متأكد من حذف الدارس "${name}" نهائياً من النظام؟\nجميع سجلات الحضور الخاصة به سيتم مسحها.`)) {
-                try {
-                    await fetch(`/api/students/${studentId}`, { method: 'DELETE' });
+        function escapeJs(str) {
+            if (!str) return '';
+            return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+
+        // --- Edit Student Functions (Admin Only) ---
+        function openEditStudentModal(studentId) {
+            if (!IS_ADMIN) {
+                alert('عفواً، خاصية تعديل بيانات الدارسين متاحة لحساب المسؤول (Admin) فقط.');
+                return;
+            }
+            const student = students.find(s => s.id === studentId);
+            if (!student) {
+                alert('لم يتم العثور على بيانات الدارس.');
+                return;
+            }
+
+            const alertBox = document.getElementById('editStudentAlert');
+            if (alertBox) {
+                alertBox.classList.add('hidden');
+                alertBox.textContent = '';
+            }
+
+            document.getElementById('editStudentId').value = student.id;
+            document.getElementById('editStudentRank').value = student.rank || '';
+            document.getElementById('editStudentName').value = student.name || '';
+            document.getElementById('editStudentCountry').value = student.country || '';
+            document.getElementById('editStudentGroup').value = student.group_name || '';
+            document.getElementById('editStudentManualDed').value = student.manual_deduction || 0;
+
+            // Photo population in edit modal
+            const editPhotoData = document.getElementById('editStudentPhotoData');
+            const editPhotoImg = document.getElementById('editStudentPhotoImg');
+            const editPhotoPlaceholder = document.getElementById('editStudentPhotoPlaceholder');
+            const btnRemovePhoto = document.getElementById('btnRemoveEditPhoto');
+            const editPhotoInput = document.getElementById('editStudentPhotoFileInput');
+            if (editPhotoInput) editPhotoInput.value = '';
+
+            if (student.photo) {
+                if (editPhotoData) editPhotoData.value = student.photo;
+                if (editPhotoImg) {
+                    editPhotoImg.src = student.photo;
+                    editPhotoImg.classList.remove('hidden');
+                }
+                if (editPhotoPlaceholder) editPhotoPlaceholder.classList.add('hidden');
+                if (btnRemovePhoto) btnRemovePhoto.classList.remove('hidden');
+            } else {
+                if (editPhotoData) editPhotoData.value = '';
+                if (editPhotoImg) {
+                    editPhotoImg.src = '';
+                    editPhotoImg.classList.add('hidden');
+                }
+                if (editPhotoPlaceholder) editPhotoPlaceholder.classList.remove('hidden');
+                if (btnRemovePhoto) btnRemovePhoto.classList.add('hidden');
+            }
+
+            const bioContainer = document.getElementById('editBioFieldsContainer');
+            bioContainer.innerHTML = '';
+            const bioData = student.bio_data || {};
+            const entries = Object.entries(bioData);
+
+            if (entries.length === 0) {
+                checkEditBioEmptyState();
+            } else {
+                entries.forEach(([k, v]) => {
+                    addEditBioFieldRow(k, v);
+                });
+                checkEditBioEmptyState();
+            }
+
+            const modal = document.getElementById('editStudentModal');
+            modal.style.zIndex = '100000';
+            modal.classList.remove('hidden');
+        }
+
+        function hideEditStudentModal() {
+            document.getElementById('editStudentModal').classList.add('hidden');
+        }
+
+        function openEditStudentFromBio() {
+            if (!currentBioStudentId) return;
+            openEditStudentModal(currentBioStudentId);
+        }
+
+        async function handleEditPhotoSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                const compressedBase64 = await compressImageFile(file, 600, 600, 0.82);
+                const editPhotoData = document.getElementById('editStudentPhotoData');
+                const editPhotoImg = document.getElementById('editStudentPhotoImg');
+                const editPhotoPlaceholder = document.getElementById('editStudentPhotoPlaceholder');
+                const btnRemovePhoto = document.getElementById('btnRemoveEditPhoto');
+
+                if (editPhotoData) editPhotoData.value = compressedBase64;
+                if (editPhotoImg) {
+                    editPhotoImg.src = compressedBase64;
+                    editPhotoImg.classList.remove('hidden');
+                }
+                if (editPhotoPlaceholder) editPhotoPlaceholder.classList.add('hidden');
+                if (btnRemovePhoto) btnRemovePhoto.classList.remove('hidden');
+            } catch (err) {
+                console.error('Error processing image:', err);
+                alert('حدث خطأ أثناء معالجة ملف الصورة');
+            }
+        }
+
+        function removeEditStudentPhoto() {
+            const editPhotoData = document.getElementById('editStudentPhotoData');
+            const editPhotoImg = document.getElementById('editStudentPhotoImg');
+            const editPhotoPlaceholder = document.getElementById('editStudentPhotoPlaceholder');
+            const btnRemovePhoto = document.getElementById('btnRemoveEditPhoto');
+            const editPhotoInput = document.getElementById('editStudentPhotoFileInput');
+
+            if (editPhotoData) editPhotoData.value = '';
+            if (editPhotoImg) {
+                editPhotoImg.src = '';
+                editPhotoImg.classList.add('hidden');
+            }
+            if (editPhotoPlaceholder) editPhotoPlaceholder.classList.remove('hidden');
+            if (btnRemovePhoto) btnRemovePhoto.classList.add('hidden');
+            if (editPhotoInput) editPhotoInput.value = '';
+        }
+
+        function addEditBioFieldRow(key = '', val = '') {
+            const container = document.getElementById('editBioFieldsContainer');
+            const notice = document.getElementById('editBioEmptyNotice');
+            if (!container) return;
+            if (notice) notice.classList.add('hidden');
+
+            const row = document.createElement('div');
+            row.className = 'bio-field-row flex items-center gap-2 bg-white p-2 rounded-lg border border-gray-200 shadow-2xs';
+
+            const colKey = document.createElement('div');
+            colKey.className = 'w-1/3';
+            const keyInput = document.createElement('input');
+            keyInput.type = 'text';
+            keyInput.className = 'bio-key-input w-full rounded border border-gray-300 p-1.5 text-xs font-bold text-gray-800 bg-gray-50 focus:bg-white focus:ring-1 focus:ring-amber-500';
+            keyInput.placeholder = 'اسم الحقل (مثال: الهاتف)';
+            keyInput.value = key || '';
+            colKey.appendChild(keyInput);
+
+            const colVal = document.createElement('div');
+            colVal.className = 'flex-1';
+            const valInput = document.createElement('input');
+            valInput.type = 'text';
+            valInput.className = 'bio-val-input w-full rounded border border-gray-300 p-1.5 text-xs font-bold text-gray-900 bg-white focus:ring-1 focus:ring-amber-500';
+            valInput.placeholder = 'القيمة';
+            valInput.value = val !== undefined && val !== null ? String(val) : '';
+            colVal.appendChild(valInput);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded transition cursor-pointer';
+            delBtn.title = 'حذف هذا الحقل';
+            delBtn.innerHTML = '<i class="fas fa-trash text-xs"></i>';
+            delBtn.onclick = () => {
+                row.remove();
+                checkEditBioEmptyState();
+            };
+
+            row.appendChild(colKey);
+            row.appendChild(colVal);
+            row.appendChild(delBtn);
+            container.appendChild(row);
+        }
+
+        function checkEditBioEmptyState() {
+            const container = document.getElementById('editBioFieldsContainer');
+            const notice = document.getElementById('editBioEmptyNotice');
+            if (container && notice) {
+                if (container.querySelectorAll('.bio-field-row').length === 0) {
+                    notice.classList.remove('hidden');
+                } else {
+                    notice.classList.add('hidden');
+                }
+            }
+        }
+
+        async function handleEditStudentSubmit(e) {
+            e.preventDefault();
+            if (!IS_ADMIN) {
+                alert('عفواً، خاصية تعديل بيانات الدارسين متاحة لحساب المسؤول (Admin) فقط.');
+                return;
+            }
+
+            const studentId = parseInt(document.getElementById('editStudentId').value);
+            if (!studentId) return;
+
+            const rank = document.getElementById('editStudentRank').value.trim();
+            const name = document.getElementById('editStudentName').value.trim();
+            const country = document.getElementById('editStudentCountry').value.trim();
+            const group_name = document.getElementById('editStudentGroup').value.trim();
+            const manual_deduction = parseFloat(document.getElementById('editStudentManualDed').value) || 0;
+            const photo = document.getElementById('editStudentPhotoData')?.value || null;
+
+            if (!rank || !name || !country || !group_name) {
+                alert('يرجى ملء جميع الحقول الإلزامية (الرتبة، الاسم، السلاح/الدولة، الجماعة).');
+                return;
+            }
+
+            // Collect Bio Data key-values
+            const bioRows = document.querySelectorAll('#editBioFieldsContainer .bio-field-row');
+            const bio_data = {};
+            bioRows.forEach(row => {
+                const k = row.querySelector('.bio-key-input')?.value?.trim();
+                const v = row.querySelector('.bio-val-input')?.value?.trim();
+                if (k) {
+                    bio_data[k] = v || '';
+                }
+            });
+
+            const submitBtn = document.getElementById('btnSubmitEditStudent');
+            const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
+            }
+
+            const alertBox = document.getElementById('editStudentAlert');
+
+            try {
+                const res = await fetch(`/api/students/${studentId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        rank,
+                        name,
+                        country,
+                        group_name,
+                        manual_deduction,
+                        bio_data,
+                        photo
+                    })
+                });
+
+                const result = await res.json();
+
+                if (res.ok) {
+                    hideEditStudentModal();
+                    alert(result.message || 'تم تحديث بيانات الدارس بنجاح');
+
+                    // Reload attendance and student records
                     await loadAttendance();
-                } catch (e) {
-                    alert('Error deleting student.');
+
+                    // If student bio modal was open, refresh its content
+                    const bioModal = document.getElementById('studentBioDetailModal');
+                    if (bioModal && !bioModal.classList.contains('hidden') && currentBioStudentId === studentId) {
+                        openStudentBioModal(studentId);
+                    }
+                } else {
+                    if (alertBox) {
+                        alertBox.className = 'mb-4 p-3 rounded-lg text-sm font-bold bg-red-100 text-red-800 border border-red-200';
+                        alertBox.textContent = result.error || 'حدث خطأ أثناء حفظ التعديلات';
+                        alertBox.classList.remove('hidden');
+                    } else {
+                        alert(result.error || 'حدث خطأ أثناء حفظ التعديلات');
+                    }
+                }
+            } catch (err) {
+                console.error('Error updating student:', err);
+                if (alertBox) {
+                    alertBox.className = 'mb-4 p-3 rounded-lg text-sm font-bold bg-red-100 text-red-800 border border-red-200';
+                    alertBox.textContent = 'حدث خطأ في الاتصال بالخادم أثناء التحديث';
+                    alertBox.classList.remove('hidden');
+                } else {
+                    alert('حدث خطأ في الاتصال بالخادم أثناء التحديث');
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnHtml;
                 }
             }
         }
@@ -4357,6 +5245,26 @@
             document.getElementById('bioModalStudentRank').textContent = student.rank || '-';
             document.getElementById('bioModalStudentGroup').textContent = student.group_name || '-';
             document.getElementById('bioModalStudentCountry').textContent = student.country || '-';
+
+            // Photo handling in Bio Modal
+            const photoImg = document.getElementById('bioModalPhotoImg');
+            const photoPlaceholder = document.getElementById('bioModalPhotoPlaceholder');
+            const btnDeleteBioPhoto = document.getElementById('btnDeleteBioCardPhoto');
+            if (student.photo) {
+                if (photoImg) {
+                    photoImg.src = student.photo;
+                    photoImg.classList.remove('hidden');
+                }
+                if (photoPlaceholder) photoPlaceholder.classList.add('hidden');
+                if (btnDeleteBioPhoto) btnDeleteBioPhoto.classList.remove('hidden');
+            } else {
+                if (photoImg) {
+                    photoImg.src = '';
+                    photoImg.classList.add('hidden');
+                }
+                if (photoPlaceholder) photoPlaceholder.classList.remove('hidden');
+                if (btnDeleteBioPhoto) btnDeleteBioPhoto.classList.add('hidden');
+            }
 
             // Summary info
             const totalDed = parseFloat(student.total_deductions) || 0;
@@ -4444,6 +5352,126 @@
 
         function hideStudentBioModal() {
             document.getElementById('studentBioDetailModal').classList.add('hidden');
+        }
+
+        function zoomBioModalPhoto() {
+            if (!currentBioStudentId) return;
+            const student = students.find(s => s.id === currentBioStudentId);
+            if (student && student.photo) {
+                viewStudentPhotoFull(student.photo, student.name, student.rank);
+            }
+        }
+
+        function triggerBioCardPhotoUpload() {
+            const input = document.getElementById('bioCardPhotoInput');
+            if (input) input.click();
+        }
+
+        async function handleBioCardPhotoUpload(e) {
+            const file = e.target.files[0];
+            if (!file || !currentBioStudentId) return;
+            try {
+                const compressedBase64 = await compressImageFile(file, 600, 600, 0.82);
+                const res = await fetch(`/api/students/${currentBioStudentId}/photo`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ photo: compressedBase64 })
+                });
+                const result = await res.json();
+                if (res.ok) {
+                    const s = students.find(st => st.id === currentBioStudentId);
+                    if (s) s.photo = compressedBase64;
+                    openStudentBioModal(currentBioStudentId);
+                    renderTable();
+                    alert('تم تحديث صورة الدارس بنجاح');
+                } else {
+                    alert(result.error || 'حدث خطأ أثناء حفظ الصورة');
+                }
+            } catch (err) {
+                console.error('Error uploading photo:', err);
+                alert('حدث خطأ أثناء معالجة الصورة');
+            } finally {
+                e.target.value = '';
+            }
+        }
+
+        async function removeBioCardPhoto() {
+            if (!currentBioStudentId) return;
+            if (!confirm('هل أنت متأكد من حذف صورة الدارس؟')) return;
+            try {
+                const res = await fetch(`/api/students/${currentBioStudentId}/photo`, {
+                    method: 'DELETE'
+                });
+                const result = await res.json();
+                if (res.ok) {
+                    const s = students.find(st => st.id === currentBioStudentId);
+                    if (s) s.photo = null;
+                    openStudentBioModal(currentBioStudentId);
+                    renderTable();
+                    alert('تم حذف صورة الدارس بنجاح');
+                } else {
+                    alert(result.error || 'حدث خطأ أثناء حذف الصورة');
+                }
+            } catch (err) {
+                console.error('Error removing photo:', err);
+                alert('حدث خطأ في الاتصال بالخادم أثناء حذف الصورة');
+            }
+        }
+
+        function viewStudentPhotoFull(photoUrl, name, rank) {
+            if (!photoUrl) return;
+            const modal = document.getElementById('photoLightboxModal');
+            const img = document.getElementById('lightboxImg');
+            const rankName = document.getElementById('lightboxRankName');
+            const title = document.getElementById('lightboxStudentTitle');
+            if (img) img.src = photoUrl;
+            if (rankName) rankName.textContent = `${rank ? rank + ' / ' : ''}${name || ''}`;
+            if (title) title.textContent = `صورة الدارس: ${name || ''}`;
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function hidePhotoLightbox() {
+            const modal = document.getElementById('photoLightboxModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function compressImageFile(file, maxWidth = 600, maxHeight = 600, quality = 0.82) {
+            return new Promise((resolve, reject) => {
+                if (!file || !file.type.startsWith('image/')) {
+                    reject(new Error('الملف المحدد ليس صورة صالحة'));
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onerror = reject;
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onerror = reject;
+                    img.onload = () => {
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > height) {
+                            if (width > maxWidth) {
+                                height = Math.round((height * maxWidth) / width);
+                                width = maxWidth;
+                            }
+                        } else {
+                            if (height > maxHeight) {
+                                width = Math.round((width * maxHeight) / height);
+                                height = maxHeight;
+                            }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                        resolve(dataUrl);
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
         }
 
         function openStudentReportFromBio() {
@@ -5056,9 +6084,25 @@
         document.getElementById('addStudentForm').onsubmit = async (e) => {
             e.preventDefault();
             const data = Object.fromEntries(new FormData(e.target));
+            const photoFileInput = document.getElementById('addStudentPhotoInput');
+            if (photoFileInput && photoFileInput.files && photoFileInput.files[0]) {
+                try {
+                    data.photo = await compressImageFile(photoFileInput.files[0], 600, 600, 0.82);
+                } catch (err) {
+                    console.error('Error compressing photo:', err);
+                }
+            }
             await fetch('/api/students', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-            hideAddStudentModal(); e.target.reset(); await loadAttendance();
+            hideAddStudentModal();
+            e.target.reset();
+            if (photoFileInput) photoFileInput.value = '';
+            await loadAttendance();
         };
+
+        const editStudentForm = document.getElementById('editStudentForm');
+        if (editStudentForm) {
+            editStudentForm.onsubmit = handleEditStudentSubmit;
+        }
 
         document.getElementById('importForm').onsubmit = async (e) => {
             e.preventDefault();
