@@ -61,6 +61,32 @@ class AttendanceAppTestCase(unittest.TestCase):
             # Different installation -> different key
             self.assertNotEqual(load_or_create_secret_key(d2), key1)
 
+    def test_login_errors_render_form_not_415(self):
+        client = app.test_client()
+        res = client.post('/login', data={'username': 'admin', 'password': 'wrong'})
+        self.assertEqual(res.status_code, 200)
+        self.assertIn('Invalid username or password', res.data.decode('utf-8'))
+
+        res = client.post('/login', data={'username': '', 'password': ''})
+        self.assertEqual(res.status_code, 200)
+        self.assertIn('Username and password required', res.data.decode('utf-8'))
+
+        res = client.post('/login', json={'username': 'admin', 'password': 'wrong'})
+        self.assertEqual(res.status_code, 401)
+        res = client.post('/login', json={})
+        self.assertEqual(res.status_code, 400)
+
+    def test_login_next_redirect_only_local(self):
+        for bad in ['https://evil.example', '//evil.example', '/\\evil.example']:
+            client = app.test_client()
+            res = client.post('/login?next=' + bad, data={'username': 'admin', 'password': 'admin'})
+            self.assertEqual(res.status_code, 302)
+            self.assertTrue(res.headers['Location'].endswith('/dashboard'), bad)
+
+        client = app.test_client()
+        res = client.post('/login?next=/api/students', data={'username': 'admin', 'password': 'admin'})
+        self.assertTrue(res.headers['Location'].endswith('/api/students'))
+
     def test_dashboard_admin_and_viewer(self):
         # 1. Admin dashboard
         res_admin = self.app.get('/dashboard')

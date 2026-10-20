@@ -7,17 +7,23 @@ from csrf import csrf_protect
 bp = Blueprint("auth", __name__)
 
 
+def is_safe_next_url(target):
+    """Allow only local paths like /dashboard, never other hosts (//evil.com, /\\evil.com)."""
+    return bool(target) and target.startswith("/") and not target.startswith(("//", "/\\"))
+
+
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     """Handle user login"""
     if request.method == "POST":
-        data = request.form if request.form else request.json
+        # request.json raises 415 on form posts, so check the content type first
+        data = (request.get_json(silent=True) or {}) if request.is_json else request.form
         username = data.get("username")
         password = data.get("password")
 
         if not username or not password:
             error = "Username and password required"
-            if request.json:
+            if request.is_json:
                 return jsonify({"error": error}), 400
             return render_template("login.html", error=error)
 
@@ -29,10 +35,12 @@ def login():
             if not user.password_changed:
                 return redirect(url_for("auth.force_password_change"))
             next_page = request.args.get("next")
-            return redirect(next_page) if next_page else redirect(url_for("api.dashboard"))
+            if is_safe_next_url(next_page):
+                return redirect(next_page)
+            return redirect(url_for("api.dashboard"))
         else:
             error = "Invalid username or password"
-            if request.json:
+            if request.is_json:
                 return jsonify({"error": error}), 401
             return render_template("login.html", error=error)
 
