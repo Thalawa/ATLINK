@@ -87,6 +87,52 @@ class AttendanceAppTestCase(unittest.TestCase):
         res = client.post('/login?next=/api/students', data={'username': 'admin', 'password': 'admin'})
         self.assertTrue(res.headers['Location'].endswith('/api/students'))
 
+    def test_register_is_admin_only(self):
+        from models import User
+        form = {'username': 'newuser', 'email': 'newuser@test.com',
+                'password': 'secret123', 'password_confirm': 'secret123'}
+
+        # Anonymous visitor: redirected to login, no account created
+        anon = app.test_client()
+        res = anon.get('/register')
+        self.assertEqual(res.status_code, 302)
+        self.assertIn('/login', res.headers['Location'])
+        res = anon.post('/register', data=form)
+        self.assertEqual(res.status_code, 302)
+        res = anon.post('/register', json=form)
+        self.assertEqual(res.status_code, 403)
+
+        # Regular (non-admin) user: also refused
+        with app.app_context():
+            u = User(username="plain", email="plain@test.com", role="user", password_changed=True)
+            u.set_password("plainpass")
+            db.session.add(u)
+            db.session.commit()
+        plain = app.test_client()
+        plain.post('/login', data={'username': 'plain', 'password': 'plainpass'})
+        res = plain.post('/register', data=form)
+        self.assertEqual(res.status_code, 302)
+        self.assertIn('/dashboard', res.headers['Location'])
+
+        with app.app_context():
+            self.assertIsNone(User.query.filter_by(username='newuser').first())
+
+        # Admin: can create the account; new user must change password on first login
+        res = self.app.get('/register')
+        self.assertEqual(res.status_code, 200)
+        res = self.app.post('/register', data=form)
+        self.assertEqual(res.status_code, 200)
+        self.assertIn('Account created successfully', res.data.decode('utf-8'))
+        with app.app_context():
+            created = User.query.filter_by(username='newuser').first()
+            self.assertIsNotNone(created)
+            self.assertEqual(created.role, 'user')
+            self.assertFalse(created.password_changed)
+
+    def test_login_page_has_no_register_link(self):
+        res = app.test_client().get('/login')
+        self.assertNotIn('/register', res.data.decode('utf-8'))
+
     def test_dashboard_admin_and_viewer(self):
         # 1. Admin dashboard
         res_admin = self.app.get('/dashboard')

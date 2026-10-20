@@ -21,8 +21,8 @@ def csrf_protect(f):
         from flask import current_app
         if current_app.config.get("TESTING", False):
             return f(*args, **kwargs)
-        # Skip CSRF for login/register — user has no session yet
-        if request.path in ("/login", "/register"):
+        # Skip CSRF for login — user has no session yet
+        if request.path == "/login":
             return f(*args, **kwargs)
         if request.is_json:
             token = request.headers.get("X-CSRFToken")

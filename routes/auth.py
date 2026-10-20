@@ -50,7 +50,18 @@ def login():
 @bp.route("/register", methods=["GET", "POST"])
 @csrf_protect
 def register():
-    """Handle user registration"""
+    """Create a new user account (admin only).
+
+    Open self-registration let anyone on the network read all student data.
+    New accounts must change their password on first login (password_changed=False).
+    """
+    if not current_user.is_authenticated or not current_user.is_admin():
+        if request.is_json:
+            return jsonify({"error": "Admin access required"}), 403
+        if current_user.is_authenticated:
+            return redirect(url_for("api.dashboard"))
+        return redirect(url_for("auth.login", next=url_for("auth.register")))
+
     if request.method == "POST":
         if request.is_json:
             data = request.get_json()

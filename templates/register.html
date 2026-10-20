@@ -146,7 +146,7 @@
     <div class="register-container">
         <div class="register-header">
             <h1>🎓 Create Account</h1>
-            <p>Join Attendance System</p>
+            <p>Admin: create a new user account (the user must change the password on first login)</p>
         </div>
 
         {% if error %}
@@ -158,6 +158,7 @@
         {% endif %}
 
         <form method="POST">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
             <div class="form-group">
                 <label for="username">Username</label>
                 <input type="text" id="username" name="username" required autofocus>
@@ -185,7 +186,7 @@
         </form>
 
         <div class="login-link">
-            <p>Already have an account? <a href="{{ url_for('auth.login') }}">Login here</a></p>
+            <p><a href="{{ url_for('api.dashboard') }}">Back to dashboard</a></p>
         </div>
     </div>
 </body>

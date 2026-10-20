@@ -522,6 +522,9 @@
                 استيراد اليومية</button>
             <button onclick="showExportModal()" class="btn btn-green"><i class="fas fa-file-excel"></i> تصدير</button>
             <button onclick="showAddStudentModal()" class="btn btn-blue"><i class="fas fa-plus"></i> إضافة طالب</button>
+            {% if is_admin %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-gray"><i class="fas fa-user-plus"></i> إنشاء حساب مستخدم</a>
+            {% endif %}
         </div>
     </header>
 
