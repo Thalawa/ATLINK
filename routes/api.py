@@ -18,6 +18,25 @@ from csrf import csrf_protect
 
 bp = Blueprint("api", __name__)
 
+ALLOWED_PHOTO_MIMES = ("image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp")
+PHOTO_DATA_URI_RE = re.compile(r"^data:image/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=\s]+$")
+
+
+def normalize_photo(value):
+    """Return a validated photo data URI, None to clear it, or raise ValueError.
+
+    Only embedded raster images are accepted: the value is rendered as <img src>,
+    so URLs or other markup would be an XSS vector.
+    """
+    if value is None:
+        return None
+    value = str(value).strip()
+    if not value:
+        return None
+    if not PHOTO_DATA_URI_RE.match(value):
+        raise ValueError("صيغة الصورة غير مدعومة (PNG / JPEG / GIF / WEBP فقط)")
+    return value
+
 
 def clean_arabic_text(text):
     """Normalize Arabic text for resilient comparison."""
@@ -169,12 +188,16 @@ def students_api():
         group_name = str(data["group_name"]).strip()
         if not group_name:
             return jsonify({"error": "Group name is required"}), 400
+        try:
+            photo = normalize_photo(data.get("photo"))
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
         student = Student(
             rank=data["rank"],
             name=data["name"],
             country=data["country"],
             group_name=group_name,
-            photo=data.get("photo") or None,
+            photo=photo,
         )
         db.session.add(student)
         db.session.commit()
@@ -263,11 +286,10 @@ def update_student(id):
                 pass
 
     if "photo" in data:
-        photo_val = data["photo"]
-        if photo_val and str(photo_val).strip():
-            student.photo = str(photo_val).strip()
-        else:
-            student.photo = None
+        try:
+            student.photo = normalize_photo(data["photo"])
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
 
     try:
         db.session.commit()
@@ -299,14 +321,19 @@ def upload_student_photo(id):
         file = request.files["file"]
         if file and file.filename:
             import base64
+            mime = (file.content_type or "").lower()
+            if mime not in ALLOWED_PHOTO_MIMES:
+                return jsonify({"error": "صيغة الصورة غير مدعومة (PNG / JPEG / GIF / WEBP فقط)"}), 400
             content = file.read()
-            mime = file.content_type or "image/jpeg"
             b64_str = base64.b64encode(content).decode("utf-8")
             student.photo = f"data:{mime};base64,{b64_str}"
         else:
             return jsonify({"error": "ملف الصورة غير صالح"}), 400
-    elif request.json and "photo" in request.json:
-        student.photo = request.json["photo"] or None
+    elif request.is_json and "photo" in (request.get_json(silent=True) or {}):
+        try:
+            student.photo = normalize_photo(request.get_json()["photo"])
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
     else:
         return jsonify({"error": "لم يتم إرسال صورة"}), 400
 

@@ -226,7 +226,7 @@ class AttendanceAppTestCase(unittest.TestCase):
             s_id = s.id
 
         # 1. Update photo via PUT
-        sample_b64 = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBD..."
+        sample_b64 = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBD"
         res_put = self.app.put(f'/api/students/{s_id}',
                                data=json.dumps({"photo": sample_b64}),
                                content_type='application/json')
@@ -243,7 +243,7 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.assertEqual(matched["photo"], sample_b64)
 
         # 3. Upload photo via POST /api/students/<id>/photo (JSON)
-        new_b64 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCA..."
+        new_b64 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCA=="
         res_photo = self.app.post(f'/api/students/{s_id}/photo',
                                   data=json.dumps({"photo": new_b64}),
                                   content_type='application/json')
@@ -266,6 +266,37 @@ class AttendanceAppTestCase(unittest.TestCase):
             from models import Student
             s_updated = Student.query.get(s_id)
             self.assertIsNone(s_updated.photo)
+
+    def test_student_photo_rejects_non_image_values(self):
+        with app.app_context():
+            s = Student(rank="مقدم", name="طالب", country="مصر", group_name="جماعة 1")
+            db.session.add(s)
+            db.session.commit()
+            s_id = s.id
+
+        bad_values = [
+            'x" onerror="alert(1)',
+            'javascript:alert(1)',
+            'https://evil.example/a.png',
+            'data:text/html;base64,PHNjcmlwdD4=',
+            'data:image/svg+xml;base64,PHN2Zz4=',
+        ]
+        for bad in bad_values:
+            res = self.app.put(f'/api/students/{s_id}', json={"photo": bad})
+            self.assertEqual(res.status_code, 400, bad)
+            res = self.app.post(f'/api/students/{s_id}/photo', json={"photo": bad})
+            self.assertEqual(res.status_code, 400, bad)
+            res = self.app.post('/api/students', json={"rank": "r", "name": "n", "country": "c",
+                                                       "group_name": "g", "photo": bad})
+            self.assertEqual(res.status_code, 400, bad)
+
+        res = self.app.post(f'/api/students/{s_id}/photo',
+                            data={'file': (io.BytesIO(b"<script>"), 'x.html', 'text/html')},
+                            content_type='multipart/form-data')
+        self.assertEqual(res.status_code, 400)
+
+        with app.app_context():
+            self.assertIsNone(db.session.get(Student, s_id).photo)
 
     def test_attendance_api(self):
         with app.app_context():
