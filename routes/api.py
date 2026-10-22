@@ -14,7 +14,7 @@ from sqlalchemy import false
 from sqlalchemy.orm import joinedload
 
 from models import db, Student, Attendance, Settings
-from config import admin_required, get_statuses, STATUSES_CONFIG
+from config import college_admin_required, academy_admin_required, get_statuses, STATUSES_CONFIG
 from csrf import csrf_protect
 
 bp = Blueprint("api", __name__)
@@ -220,8 +220,11 @@ def index():
 @bp.route("/dashboard")
 @login_required
 def dashboard():
-    is_admin = current_user.is_authenticated and current_user.is_admin()
-    return render_template("index.html", is_admin=is_admin)
+    return render_template(
+        "index.html",
+        is_admin=current_user.is_college_admin(),
+        is_academy_admin=current_user.is_academy_admin(),
+    )
 
 
 @bp.route("/api/settings", methods=["GET", "POST"])
@@ -229,8 +232,8 @@ def dashboard():
 @csrf_protect
 def settings_api():
     if request.method == "POST":
-        if not current_user.is_admin():
-            return jsonify({"error": "Admin access required"}), 403
+        if not current_user.is_academy_admin():
+            return jsonify({"error": "Academy admin access required"}), 403
         data = json_body()
         if "statuses" not in data:
             return jsonify({"error": "Missing statuses field"}), 400
@@ -253,8 +256,8 @@ def settings_api():
 @csrf_protect
 def students_api():
     if request.method == "POST":
-        if not current_user.is_admin():
-            return jsonify({"error": "Admin access required"}), 403
+        if not current_user.is_college_admin():
+            return jsonify({"error": "College admin access required"}), 403
         data = json_body()
         required_fields = ["rank", "name", "country", "group_name"]
         if not all(field in data for field in required_fields):
@@ -313,7 +316,7 @@ def students_api():
 
 @bp.route("/api/students/<int:id>", methods=["PUT", "POST"])
 @login_required
-@admin_required
+@college_admin_required
 @csrf_protect
 def update_student(id):
     student = get_student_or_404(id)
@@ -389,7 +392,7 @@ def update_student(id):
 
 @bp.route("/api/students/<int:id>/photo", methods=["POST"])
 @login_required
-@admin_required
+@college_admin_required
 @csrf_protect
 def upload_student_photo(id):
     student = get_student_or_404(id)
@@ -428,7 +431,7 @@ def upload_student_photo(id):
 
 @bp.route("/api/students/<int:id>/photo", methods=["DELETE"])
 @login_required
-@admin_required
+@college_admin_required
 @csrf_protect
 def delete_student_photo(id):
     student = get_student_or_404(id)
@@ -443,7 +446,7 @@ def delete_student_photo(id):
 
 @bp.route("/api/students/<int:id>", methods=["DELETE"])
 @login_required
-@admin_required
+@college_admin_required
 @csrf_protect
 def delete_student(id):
     student = get_student_or_404(id)
@@ -455,7 +458,7 @@ def delete_student(id):
 
 @bp.route("/api/students/bulk-delete", methods=["POST"])
 @login_required
-@admin_required
+@college_admin_required
 @csrf_protect
 def bulk_delete_students():
     data = request.json or {}
@@ -477,7 +480,7 @@ def bulk_delete_students():
 
 @bp.route("/api/students/delete-group", methods=["POST"])
 @login_required
-@admin_required
+@college_admin_required
 @csrf_protect
 def delete_student_group():
     data = request.json or {}
@@ -502,7 +505,7 @@ def delete_student_group():
 
 @bp.route("/api/students/clear-bio", methods=["POST"])
 @login_required
-@admin_required
+@college_admin_required
 @csrf_protect
 def clear_student_bio():
     data = request.json or {}
@@ -529,7 +532,7 @@ def clear_student_bio():
 
 @bp.route("/api/students/clear-all", methods=["POST"])
 @login_required
-@admin_required
+@college_admin_required
 @csrf_protect
 def clear_all_students():
     try:
@@ -544,7 +547,7 @@ def clear_all_students():
 
 @bp.route("/api/students/<int:id>/manual-deduction", methods=["PATCH"])
 @login_required
-@admin_required
+@college_admin_required
 @csrf_protect
 def update_manual_deduction(id):
     student = get_student_or_404(id)
@@ -564,8 +567,8 @@ def update_manual_deduction(id):
 @csrf_protect
 def attendance_api():
     if request.method == "POST":
-        if not current_user.is_admin():
-            return jsonify({"error": "Admin access required"}), 403
+        if not current_user.is_college_admin():
+            return jsonify({"error": "College admin access required"}), 403
         data = json_body()
         required_fields = ["student_id", "date", "status"]
         if not all(field in data for field in required_fields):
@@ -622,7 +625,7 @@ def attendance_range_api():
 
 @bp.route("/api/import-excel", methods=["POST"])
 @login_required
-@admin_required
+@college_admin_required
 @csrf_protect
 def import_excel_api():
     from openpyxl import load_workbook
@@ -747,7 +750,7 @@ def import_excel_api():
 
 @bp.route("/api/students/import-bio", methods=["POST"])
 @login_required
-@admin_required
+@college_admin_required
 @csrf_protect
 def import_student_bio():
     if "file" not in request.files:
@@ -907,7 +910,7 @@ def import_student_bio():
 
 @bp.route("/api/students/merge-duplicates", methods=["POST"])
 @login_required
-@admin_required
+@college_admin_required
 @csrf_protect
 def merge_duplicate_students():
     """Preview (default) or apply merging of students whose normalized names match.
@@ -1119,10 +1122,10 @@ def export_excel():
 
 @bp.route("/api/shutdown", methods=["POST"])
 @login_required
-@admin_required
+@academy_admin_required
 @csrf_protect
 def shutdown_api():
-    """Shutdown the Flask server and exit the process (admin only)."""
+    """Shutdown the server for every college (academy admin only)."""
     print("Shutdown requested. Closing application...")
     Timer(0.5, lambda: os._exit(0)).start()
     return jsonify({"message": "Server shutting down..."})

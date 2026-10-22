@@ -499,11 +499,19 @@
             <h2 class="text-lg opacity-90 font-semibold mt-1">Attendance Tracking System</h2>
         </div>
         <div class="flex flex-wrap gap-3">
-            <button onclick="exitApp()"
+            <a href="{{ url_for('auth.logout') }}"
                 class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-all shadow-lg active:scale-95">
-                <i class="fas fa-power-off"></i>
+                <i class="fas fa-sign-out-alt"></i>
                 <span>خروج</span>
+            </a>
+            {% if is_academy_admin %}
+            <!-- Stops the server for every college -->
+            <button onclick="exitApp()"
+                class="bg-gray-800 hover:bg-black text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-all shadow-lg active:scale-95">
+                <i class="fas fa-power-off"></i>
+                <span>إيقاف الخادم</span>
             </button>
+            {% endif %}
             <button onclick="showBioDataModal()" class="btn btn-purple flex items-center gap-2 shadow-sm"><i
                     class="fas fa-id-card"></i> البيانات الشاملة والكشوفات</button>
             <button onclick="showSearchResultsModal()" class="btn btn-teal flex items-center gap-2 shadow-sm"><i
@@ -514,7 +522,9 @@
             <button onclick="showComprehensiveReportModal()"
                 class="btn bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2 shadow-sm"><i
                     class="fas fa-list-alt"></i> تقرير شامل</button>
+            {% if is_admin or is_academy_admin %}
             <button onclick="showSettingsModal()" class="btn btn-gray"><i class="fas fa-cog"></i> إعدادات</button>
+            {% endif %}
             <button onclick="showChangePasswordModal()" class="btn btn-amber flex items-center gap-2"><i
                     class="fas fa-key"></i> تغيير كلمة المرور</button>
             <button onclick="showImportModal()" class="btn bg-indigo-700 hover:bg-indigo-800 text-white"><i
@@ -522,7 +532,7 @@
                 استيراد اليومية</button>
             <button onclick="showExportModal()" class="btn btn-green"><i class="fas fa-file-excel"></i> تصدير</button>
             <button onclick="showAddStudentModal()" class="btn btn-blue"><i class="fas fa-plus"></i> إضافة طالب</button>
-            {% if is_admin %}
+            {% if is_admin or is_academy_admin %}
             <a href="{{ url_for('auth.register') }}" class="btn btn-gray"><i class="fas fa-user-plus"></i> إنشاء حساب مستخدم</a>
             {% endif %}
         </div>
@@ -1126,13 +1136,14 @@
     <div id="settingsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[60] pt-6 pb-6 px-3 md:px-6">
         <div class="bg-white rounded-xl p-6 w-full max-w-4xl md:max-w-5xl w-[92vw] max-h-[90vh] overflow-y-auto relative text-gray-900 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
-                <h3 class="text-2xl font-bold">إعدادات الحالات والخصم</h3>
+                <h3 class="text-2xl font-bold">الإعدادات</h3>
                 <button onclick="hideSettingsModal()" class="text-gray-500 hover:text-gray-700"><i
                         class="fas fa-times text-xl"></i></button>
             </div>
 
+            {% if is_academy_admin %}
             <p class="text-sm text-gray-600 mb-6 font-bold">
-                تعديل الحالات، الألوان، وقيمة الخصم. (الحالات الأساسية لا يمكن حذفها ولكن يمكن تعديلها).
+                تعديل الحالات، الألوان، وقيمة الخصم — موحّدة لكل الكليات. (الحالات الأساسية لا يمكن حذفها ولكن يمكن تعديلها).
             </p>
 
             <div id="statusesList" class="space-y-3 mb-6">
@@ -1168,6 +1179,9 @@
                         إضافة</button>
                 </div>
             </form>
+            {% else %}
+            <p class="text-sm text-gray-600 mb-2 font-bold">الحالات ودرجات الخصم موحّدة لكل الكليات وتعدّلها إدارة الأكاديمية.</p>
+            {% endif %}
 
             {% if is_admin %}
             <hr class="my-6 border-gray-200">
@@ -2557,7 +2571,7 @@
             'رومانيا', 'بلغاريا', 'صربيا', 'كرواتيا', 'سلوفينيا', 'أيسلندا', 'أيرلندا'
         ];
 
-        const IS_ADMIN = {{ 'true' if (is_admin or (current_user.is_authenticated and current_user.is_admin())) else 'false' }};
+        const IS_ADMIN = {{ 'true' if is_admin else 'false' }};  // may edit students (college admin)
 
         let customStatuses = {};
         let students = [];
@@ -5635,6 +5649,7 @@
         // --- Settings Management (Edit ALL statuses) ---
         function loadStatusesForModal() {
             const container = document.getElementById('statusesList');
+            if (!container) return;  // statuses are edited by the academy admin only
             container.innerHTML = '';
 
             // Iterate over the unified allStatuses map
@@ -6167,7 +6182,7 @@
         const btnPreviewMerge = document.getElementById('btnPreviewMerge');
         if (btnPreviewMerge) btnPreviewMerge.onclick = previewDuplicateMerge;
 
-        document.getElementById('addStatusForm').onsubmit = async (e) => {
+        if (document.getElementById('addStatusForm')) document.getElementById('addStatusForm').onsubmit = async (e) => {
             e.preventDefault();
             const formData = new FormData(e.target);
             const data = Object.fromEntries(formData);

@@ -58,7 +58,7 @@
             font-size: 14px;
         }
 
-        .form-group input {
+        .form-group input, .form-group select {
             width: 100%;
             padding: 12px;
             border: 2px solid #e0e0e0;
@@ -67,7 +67,7 @@
             transition: border-color 0.3s;
         }
 
-        .form-group input:focus {
+        .form-group input:focus, .form-group select:focus {
             outline: none;
             border-color: #667eea;
         }
@@ -181,6 +181,27 @@
                 <label for="password_confirm">Confirm Password</label>
                 <input type="password" id="password_confirm" name="password_confirm" required>
             </div>
+
+            {% if is_academy %}
+            <div class="form-group">
+                <label for="role">الدور / Role</label>
+                <select id="role" name="role" required>
+                    <option value="college_admin">مسؤول كلية / College admin</option>
+                    <option value="user">مستخدم / User</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="college_id">الكلية / College</label>
+                <select id="college_id" name="college_id" required>
+                    {% for c in colleges %}
+                    <option value="{{ c.id }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% else %}
+            <div class="form-help">The new account will be a regular user of your college.</div>
+            {% endif %}
 
             <button type="submit" class="register-btn">Create Account</button>
         </form>

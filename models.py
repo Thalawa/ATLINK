@@ -6,6 +6,10 @@ from datetime import datetime, timezone
 
 db = SQLAlchemy()
 
+ROLE_ACADEMY_ADMIN = "academy_admin"
+ROLE_COLLEGE_ADMIN = "college_admin"
+ROLE_USER = "user"
+
 
 def utcnow():
     """Naive UTC timestamp, same stored format as the deprecated datetime.utcnow()."""
@@ -30,7 +34,7 @@ class User(UserMixin, db.Model):
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
-    role = db.Column(db.String(20), default="user")  # "admin" or "user"
+    role = db.Column(db.String(20), default=ROLE_USER)  # academy_admin / college_admin / user
     password_changed = db.Column(db.Boolean, default=False)  # forced password change on first login
     # NULL only for academy-level accounts (added in a later stage)
     college_id = db.Column(db.Integer, db.ForeignKey("college.id"), nullable=True, index=True)
@@ -47,9 +51,13 @@ class User(UserMixin, db.Model):
         from werkzeug.security import check_password_hash
         return check_password_hash(self.password_hash, password)
 
-    def is_admin(self):
-        """Check if user is admin"""
-        return self.role == "admin"
+    def is_academy_admin(self):
+        """Academy management: unified statuses, accounts, server; no student/attendance edits."""
+        return self.role == ROLE_ACADEMY_ADMIN
+
+    def is_college_admin(self):
+        """Edits students and attendance of their own college."""
+        return self.role == ROLE_COLLEGE_ADMIN and self.college_id is not None
 
 
 class Settings(db.Model):

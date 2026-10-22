@@ -35,11 +35,11 @@ class AttendanceAppTestCase(unittest.TestCase):
             # Create or update default admin user for tests
             admin = User.query.filter_by(username="admin").first()
             if not admin:
-                admin = User(username="admin", email="admin@test.com", role="admin", password_changed=True)
+                admin = User(username="admin", email="admin@test.com", role="college_admin", password_changed=True)
                 db.session.add(admin)
             else:
                 admin.password_changed = True
-                admin.role = "admin"
+                admin.role = "college_admin"
             admin.college_id = college.id
             admin.set_password("admin")
             db.session.commit()
@@ -150,6 +150,20 @@ class AttendanceAppTestCase(unittest.TestCase):
             # The header row itself must not be imported as a student
             self.assertEqual([s.name for s in Student.query.all()], ["أحمد علي"])
 
+    def _academy_client(self):
+        """Client logged in as an academy admin (no college)."""
+        from models import User
+        with app.app_context():
+            if not User.query.filter_by(username="academy_admin").first():
+                u = User(username="academy_admin", email="academy@test.com", role="academy_admin",
+                         password_changed=True)
+                u.set_password("academy_pw")
+                db.session.add(u)
+                db.session.commit()
+        c = app.test_client()
+        c.post('/login', data={'username': 'academy_admin', 'password': 'academy_pw'})
+        return c
+
     def test_settings_rejects_invalid_statuses(self):
         good = {"ar": "حالة", "color": "#112233", "weight": 1}
         bad_payloads = [
@@ -163,8 +177,9 @@ class AttendanceAppTestCase(unittest.TestCase):
             {"statuses": {"a": "not-a-dict"}},
             {"statuses": {"x" * 21: good}},                     # longer than the DB column
         ]
+        academy = self._academy_client()
         for payload in bad_payloads:
-            res = self.app.post('/api/settings', data=json.dumps(payload), content_type='application/json')
+            res = academy.post('/api/settings', data=json.dumps(payload), content_type='application/json')
             self.assertEqual(res.status_code, 400, payload)
         with app.app_context():
             stored = json.loads(Settings.query.filter_by(key="statuses").first().value)
@@ -188,7 +203,7 @@ class AttendanceAppTestCase(unittest.TestCase):
             "x2": {"ar": "أذن 2", "color": "#62ea84", "weight": 0.5},
             "x3": {"ar": "أذن 3", "color": "#00787a", "weight": 0.75},
         }
-        res = self.app.post('/api/settings', json={"statuses": real})
+        res = self._academy_client().post('/api/settings', json={"statuses": real})
         self.assertEqual(res.status_code, 200, res.data)
 
         # Custom statuses are then valid for attendance
@@ -414,6 +429,9 @@ class AttendanceAppTestCase(unittest.TestCase):
                 self.assertEqual(colleges[0].header_line, "الأكاديمية العسكرية للدراسات العليا والإستراتيجية")
                 self.assertEqual({s.college_id for s in Student.query.all()}, {cid})
                 self.assertEqual({u.college_id for u in User.query.all()}, {cid})
+                # the old single-college "admin" role becomes the college admin role
+                self.assertEqual({u.username: u.role for u in User.query.all()},
+                                 {"admin": "college_admin", "u1": "user"})
                 self.assertEqual(Student.query.count(), 2)
                 self.assertEqual(sorted((a.student_id, a.status) for a in Attendance.query.all()),
                                  [(1, "late"), (2, "absent")])
@@ -487,7 +505,7 @@ class AttendanceAppTestCase(unittest.TestCase):
             db.session.flush()
             b = Student(college_id=college_b.id, rank="عقيد", name="احمد سامى فوزى", country="مصر",
                         group_name="الأولى")
-            admin_b = User(username="admin_b", email="b@test.com", role="admin", password_changed=True,
+            admin_b = User(username="admin_b", email="b@test.com", role="college_admin", password_changed=True,
                            college_id=college_b.id)
             admin_b.set_password("admin_b_pw")
             db.session.add_all([b, admin_b])
@@ -573,6 +591,161 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.assertEqual(c.get('/api/students').get_json(), [])
         self.assertEqual(c.get('/api/attendance').get_json(), [])
 
+    # --- Multi-college stage 2.1: roles and permissions ---
+
+    def _user_client(self):
+        """Client logged in as a regular user of the test college."""
+        from models import User
+        with app.app_context():
+            u = User(college_id=self.college_id, username="plain_user", email="plain_user@test.com",
+                     role="user", password_changed=True)
+            u.set_password("plain_pw")
+            db.session.add(u)
+            db.session.commit()
+        c = app.test_client()
+        c.post('/login', data={'username': 'plain_user', 'password': 'plain_pw'})
+        return c
+
+    def _student_writes(self, client, s_id):
+        """Status codes of every student/attendance write endpoint."""
+        xlsx = lambda: (self._attendance_workbook(["غائب", ""]), 'a.xlsx')
+        return {
+            "add": client.post('/api/students', json={"rank": "r", "name": "n", "country": "c", "group_name": "g"}).status_code,
+            "edit": client.put(f'/api/students/{s_id}', json={"name": "x"}).status_code,
+            "photo": client.post(f'/api/students/{s_id}/photo', json={"photo": None}).status_code,
+            "del_photo": client.delete(f'/api/students/{s_id}/photo').status_code,
+            "deduction": client.patch(f'/api/students/{s_id}/manual-deduction', json={"manual_deduction": 1}).status_code,
+            "attendance": client.post('/api/attendance', json={"student_id": s_id, "date": "2026-07-20", "status": "late"}).status_code,
+            "import": client.post('/api/import-excel', data={'file': xlsx(), 'year': '2026'}, content_type='multipart/form-data').status_code,
+            "import_bio": client.post('/api/students/import-bio', data={'file': xlsx()}, content_type='multipart/form-data').status_code,
+            "merge": client.post('/api/students/merge-duplicates', json={}).status_code,
+            "clear_bio": client.post('/api/students/clear-bio', json={"student_ids": [s_id]}).status_code,
+            "bulk_delete": client.post('/api/students/bulk-delete', json={"student_ids": [-1]}).status_code,
+            "delete_group": client.post('/api/students/delete-group', json={"group_name": "nope"}).status_code,
+            "delete": client.delete(f'/api/students/{s_id}').status_code,
+            "clear_all": client.post('/api/students/clear-all').status_code,
+        }
+
+    def _one_student(self):
+        with app.app_context():
+            s = Student(college_id=self.college_id, rank="r", name="دارس الصلاحيات", country="c", group_name="g")
+            db.session.add(s)
+            db.session.commit()
+            return s.id
+
+    def test_academy_admin_cannot_edit_students_or_attendance(self):
+        s_id = self._one_student()
+        codes = self._student_writes(self._academy_client(), s_id)
+        self.assertEqual(set(codes.values()), {403}, codes)
+        with app.app_context():
+            self.assertEqual(db.session.get(Student, s_id).name, "دارس الصلاحيات")
+            self.assertEqual(Attendance.query.count(), 0)
+
+    def test_regular_user_cannot_edit(self):
+        s_id = self._one_student()
+        c = self._user_client()
+        codes = self._student_writes(c, s_id)
+        self.assertEqual(set(codes.values()), {403}, codes)
+        self.assertEqual(c.post('/api/settings', json={"statuses": {}}).status_code, 403)
+        self.assertEqual(len(c.get('/api/students').get_json()), 1)  # but can read own college
+
+    def test_college_admin_cannot_change_statuses_or_stop_server(self):
+        from unittest import mock
+        statuses = {"present": {"ar": "حاضر", "color": "#22c55e", "weight": 0}}
+        with mock.patch("routes.api.Timer") as timer:
+            self.assertEqual(self.app.post('/api/settings', json={"statuses": statuses}).status_code, 403)
+            self.assertEqual(self.app.post('/api/shutdown').status_code, 403)
+            timer.assert_not_called()
+        # college admin still edits students of their college
+        s_id = self._one_student()
+        self.assertEqual(self.app.put(f'/api/students/{s_id}', json={"name": "تعديل"}).status_code, 200)
+
+    def test_academy_admin_manages_statuses_and_server(self):
+        from unittest import mock
+        academy = self._academy_client()
+        statuses = {"present": {"ar": "حاضر", "color": "#22c55e", "weight": 0}}
+        self.assertEqual(academy.post('/api/settings', json={"statuses": statuses}).status_code, 200)
+        with mock.patch("routes.api.Timer") as timer:  # do not really exit the test process
+            self.assertEqual(academy.post('/api/shutdown').status_code, 200)
+            timer.assert_called_once()
+        self.assertEqual(academy.get('/api/students').get_json(), [])  # no college data (read-only view: stage 3)
+
+    def test_register_by_role(self):
+        from models import User, College
+        with app.app_context():
+            other = College(name="كلية أخرى")
+            db.session.add(other)
+            db.session.commit()
+            other_id = other.id
+        form = lambda name, **extra: dict({'username': name, 'email': f'{name}@t.com', 'password': 'secret1',
+                                           'password_confirm': 'secret1'}, **extra)
+        # college admin: always a regular user of their own college, whatever is posted
+        self.assertEqual(self.app.post('/register', data=form("by_college", role="college_admin",
+                                                               college_id=str(other_id))).status_code, 200)
+        # academy admin: chooses role and college
+        academy = self._academy_client()
+        self.assertEqual(academy.post('/register', data=form("new_head", role="college_admin",
+                                                               college_id=str(other_id))).status_code, 200)
+        self.assertEqual(academy.post('/register', data=form("bad_role", role="academy_admin",
+                                                               college_id=str(other_id))).status_code, 200)
+        self.assertEqual(academy.post('/register', data=form("bad_college", role="user",
+                                                               college_id="99999")).status_code, 200)
+        page = academy.get('/register').data.decode('utf-8')
+        self.assertIn('name="college_id"', page)
+        self.assertIn('كلية أخرى', page)
+        self.assertNotIn('name="college_id"', self.app.get('/register').data.decode('utf-8'))
+        # regular user: cannot create accounts
+        self.assertEqual(self._user_client().post('/register', data=form("by_user")).status_code, 302)
+        with app.app_context():
+            accounts = {u.username: (u.role, u.college_id) for u in User.query.all()}
+        self.assertEqual(accounts["by_college"], ("user", self.college_id))
+        self.assertEqual(accounts["new_head"], ("college_admin", other_id))
+        for rejected in ("bad_role", "bad_college", "by_user"):
+            self.assertNotIn(rejected, accounts)
+
+    def test_dashboard_buttons_by_role(self):
+        college = self.app.get('/dashboard').data.decode('utf-8')
+        self.assertIn('/logout', college)
+        self.assertNotIn('إيقاف الخادم', college)
+        self.assertIn('id="btnPreviewMerge"', college)
+        self.assertNotIn('id="addStatusForm"', college)
+        academy = self._academy_client().get('/dashboard').data.decode('utf-8')
+        self.assertIn('إيقاف الخادم', academy)
+        self.assertIn('id="addStatusForm"', academy)
+        self.assertIn('const IS_ADMIN = false;', academy)
+        user = self._user_client().get('/dashboard').data.decode('utf-8')
+        self.assertNotIn('إيقاف الخادم', user)
+        self.assertNotIn('showSettingsModal()" class', user)
+
+    def test_create_academy_admin_script(self):
+        import tempfile, os, subprocess, sys
+        from main import init_db
+        from models import User
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "srv.db")
+            file_app = self._app_on_file(path)
+            init_db(file_app)
+            with file_app.app_context():
+                db.session.remove(); db.engine.dispose()
+            run = lambda *a: subprocess.run([sys.executable, os.path.join(root, "scripts", "create_academy_admin.py"), *a],
+                                            capture_output=True, text=True)
+            self.assertNotEqual(run("academy", "--db", path, "--password", "abc").returncode, 0)  # too short
+            res = run("academy", "--db", path, "--password", "academy-pw-1")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertNotIn("academy-pw-1", res.stdout + res.stderr)
+            self.assertNotEqual(run("academy", "--db", path, "--password", "academy-pw-1").returncode, 0)  # exists
+            with file_app.app_context():
+                u = User.query.filter_by(username="academy").one()
+                self.assertEqual((u.role, u.college_id, u.password_changed), ("academy_admin", None, False))
+                db.session.remove(); db.engine.dispose()
+            file_app.config["TESTING"] = True
+            c = file_app.test_client()
+            res = c.post('/login', data={'username': 'academy', 'password': 'academy-pw-1'})
+            self.assertTrue(res.headers['Location'].endswith('/force-password-change'))
+            with file_app.app_context():
+                db.session.remove(); db.engine.dispose()
+
     def test_register_is_admin_only(self):
         from models import User
         form = {'username': 'newuser', 'email': 'newuser@test.com',
@@ -649,7 +822,7 @@ class AttendanceAppTestCase(unittest.TestCase):
 
         # Test POST
         new_statuses = {"test": {"ar": "اختبار", "en": "Test", "color": "#000000", "weight": 1.0}}
-        response = self.app.post('/api/settings', 
+        response = self._academy_client().post('/api/settings', 
                                  data=json.dumps({"statuses": new_statuses}),
                                  content_type='application/json')
         self.assertEqual(response.status_code, 200)
@@ -855,7 +1028,7 @@ class AttendanceAppTestCase(unittest.TestCase):
     def test_change_password(self):
         with app.app_context():
             from models import User
-            user = User(college_id=self.college_id, username="admin_test", email="admin_test@test.com", role="admin")
+            user = User(college_id=self.college_id, username="admin_test", email="admin_test@test.com", role="college_admin")
             user.set_password("oldpass123")
             db.session.add(user)
             db.session.commit()
@@ -904,7 +1077,7 @@ class AttendanceAppTestCase(unittest.TestCase):
         # Create user with password_changed=False
         with app.app_context():
             from models import User
-            user = User(college_id=self.college_id, username="force_test", email="force_test@test.com", role="admin")
+            user = User(college_id=self.college_id, username="force_test", email="force_test@test.com", role="college_admin")
             user.set_password("oldpass123")
             user.password_changed = False
             db.session.add(user)

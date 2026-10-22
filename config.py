@@ -27,11 +27,21 @@ def get_statuses() -> Dict:
     return STATUSES_CONFIG
 
 
-def admin_required(f):
-    """Decorator to require admin role"""
+def college_admin_required(f):
+    """Decorator: only a college admin may edit students/attendance (of their own college)."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if not current_user.is_authenticated or not current_user.is_admin():
-            return jsonify({"error": "Admin access required"}), 403
+        if not current_user.is_authenticated or not current_user.is_college_admin():
+            return jsonify({"error": "College admin access required"}), 403
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+def academy_admin_required(f):
+    """Decorator: academy-wide settings (statuses, server) are for the academy admin only."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not current_user.is_authenticated or not current_user.is_academy_admin():
+            return jsonify({"error": "Academy admin access required"}), 403
         return f(*args, **kwargs)
     return decorated_function

@@ -1,7 +1,7 @@
 """Authentication routes: login, register, logout, password change."""
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for
 from flask_login import login_user, logout_user, login_required, current_user
-from models import db, User
+from models import db, User, College, ROLE_COLLEGE_ADMIN, ROLE_USER
 from csrf import csrf_protect
 
 bp = Blueprint("auth", __name__)
@@ -50,23 +50,32 @@ def login():
 @bp.route("/register", methods=["GET", "POST"])
 @csrf_protect
 def register():
-    """Create a new user account (admin only).
+    """Create a user account.
 
+    - College admin: creates regular users of their own college.
+    - Academy admin: creates college admins or users for any college.
     Open self-registration let anyone on the network read all student data.
     New accounts must change their password on first login (password_changed=False).
     """
-    if not current_user.is_authenticated or not current_user.is_admin():
+    can_register = current_user.is_authenticated and (
+        current_user.is_college_admin() or current_user.is_academy_admin())
+    if not can_register:
         if request.is_json:
             return jsonify({"error": "Admin access required"}), 403
         if current_user.is_authenticated:
             return redirect(url_for("api.dashboard"))
         return redirect(url_for("auth.login", next=url_for("auth.register")))
 
-    if request.method == "POST":
+    is_academy = current_user.is_academy_admin()
+    colleges = College.query.order_by(College.id).all() if is_academy else []
+
+    def fail(error, status=400):
         if request.is_json:
-            data = request.get_json()
-        else:
-            data = request.form.to_dict()
+            return jsonify({"error": error}), status
+        return render_template("register.html", error=error, is_academy=is_academy, colleges=colleges)
+
+    if request.method == "POST":
+        data = (request.get_json(silent=True) or {}) if request.is_json else request.form.to_dict()
 
         username = data.get("username")
         email = data.get("email")
@@ -74,56 +83,49 @@ def register():
         password_confirm = data.get("password_confirm")
 
         if not all([username, email, password, password_confirm]):
-            error = "All fields are required"
-            if request.is_json:
-                return jsonify({"error": error}), 400
-            return render_template("register.html", error=error)
-
+            return fail("All fields are required")
         if len(password) < 6:
-            error = "Password must be at least 6 characters"
-            if request.is_json:
-                return jsonify({"error": error}), 400
-            return render_template("register.html", error=error)
-
+            return fail("Password must be at least 6 characters")
         if password != password_confirm:
-            error = "Passwords do not match"
-            if request.is_json:
-                return jsonify({"error": error}), 400
-            return render_template("register.html", error=error)
-
+            return fail("Passwords do not match")
         if User.query.filter_by(username=username).first():
-            error = "Username already exists"
-            if request.is_json:
-                return jsonify({"error": error}), 400
-            return render_template("register.html", error=error)
-
+            return fail("Username already exists")
         if User.query.filter_by(email=email).first():
-            error = "Email already exists"
-            if request.is_json:
-                return jsonify({"error": error}), 400
-            return render_template("register.html", error=error)
+            return fail("Email already exists")
+
+        if is_academy:
+            role = data.get("role")
+            if role not in (ROLE_COLLEGE_ADMIN, ROLE_USER):
+                return fail("Invalid role")
+            try:
+                college = db.session.get(College, int(data.get("college_id")))
+            except (TypeError, ValueError):
+                college = None
+            if college is None:
+                return fail("Please choose a college")
+            college_id = college.id
+        else:
+            role, college_id = ROLE_USER, current_user.college_id
 
         try:
             user = User()
             user.username = username
             user.email = email
             user.set_password(password)
-            user.role = "user"
+            user.role = role
+            user.college_id = college_id
             db.session.add(user)
             db.session.commit()
 
             message = "Account created successfully! Please log in."
             if request.is_json:
                 return jsonify({"message": message}), 201
-            return render_template("register.html", success=message)
+            return render_template("register.html", success=message, is_academy=is_academy, colleges=colleges)
         except Exception as e:
             db.session.rollback()
-            error = f"Registration failed: {str(e)}"
-            if request.is_json:
-                return jsonify({"error": error}), 500
-            return render_template("register.html", error=error)
+            return fail(f"Registration failed: {str(e)}", 500)
 
-    return render_template("register.html")
+    return render_template("register.html", is_academy=is_academy, colleges=colleges)
 
 
 @bp.route("/logout")

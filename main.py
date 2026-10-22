@@ -148,7 +148,7 @@ def ensure_default_college():
 def init_db(app):
     """Initialize database with default settings and auto-migrate missing columns if needed."""
     import sqlite3
-    from models import db, User, Settings
+    from models import db, User, Settings, ROLE_COLLEGE_ADMIN
 
     with app.app_context():
         # Auto-migrate SQLite schema for missing columns in existing databases
@@ -200,12 +200,17 @@ def init_db(app):
 
         default_college = ensure_default_college()
 
+        # Single-college versions had one "admin" role; it becomes the college admin role.
+        # Academy admins are never created automatically (scripts/create_academy_admin.py).
+        if User.query.filter_by(role="admin").update({"role": ROLE_COLLEGE_ADMIN}):
+            db.session.commit()
+
         if not User.query.filter_by(username="admin").first():
             admin = User()
             admin.username = "admin"
             admin.email = "admin@attendance.local"
             admin.set_password("admin")
-            admin.role = "admin"
+            admin.role = ROLE_COLLEGE_ADMIN
             admin.college_id = default_college.id if default_college else None
             db.session.add(admin)
             db.session.commit()

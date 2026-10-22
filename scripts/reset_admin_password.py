@@ -1,7 +1,9 @@
-"""Reset (or create) an admin account's password in the SQLite database.
+"""Reset the password of an existing account (its role and college are kept).
 
 The password is asked interactively (not echoed, not printed) unless --password
 is given, and the user must change it at the next login.
+To create the first academy admin account use scripts/create_academy_admin.py;
+college accounts are created from the application.
 
 Usage:
     python scripts/reset_admin_password.py [username] [--db PATH] [--password PW]
@@ -37,20 +39,12 @@ def reset_password(db_path, username, new_password):
         row = cursor.fetchone()
         new_hash = generate_password_hash(new_password)
 
+        if not row:
+            print(f"[-] No account '{username}' in '{db_path}'")
+            return False
         # password_changed = 0 forces a password change at the next login
-        if row:
-            cursor.execute(
-                "UPDATE user SET password_hash = ?, role = 'admin', password_changed = 0 WHERE id = ?",
-                (new_hash, row[0]),
-            )
-            print(f"[+] Password reset for '{username}' (ID: {row[0]}) in '{db_path}'")
-        else:
-            cursor.execute(
-                "INSERT INTO user (username, password_hash, email, role, password_changed, created_at) "
-                "VALUES (?, ?, ?, 'admin', 0, datetime('now'))",
-                (username, new_hash, f"{username}@attendance.local"),
-            )
-            print(f"[+] Created admin '{username}' in '{db_path}'")
+        cursor.execute("UPDATE user SET password_hash = ?, password_changed = 0 WHERE id = ?", (new_hash, row[0]))
+        print(f"[+] Password reset for '{username}' (ID: {row[0]}) in '{db_path}'")
         conn.commit()
         return True
     finally:
@@ -58,7 +52,7 @@ def reset_password(db_path, username, new_password):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Reset an admin password (must be changed at next login).")
+    parser = argparse.ArgumentParser(description="Reset an account password (must be changed at next login).")
     parser.add_argument("username", nargs="?", default="admin")
     parser.add_argument("--db", help="database file (default: dist/instance and instance)")
     parser.add_argument("--password", help="new password (default: ask without echo)")
