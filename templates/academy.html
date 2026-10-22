@@ -45,6 +45,26 @@
     <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
         <div id="globalMsg"></div>
 
+        <!-- Daily monitoring (read only) -->
+        <section class="card">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 class="text-xl font-black"><i class="fas fa-chart-bar text-green-700"></i> المتابعة اليومية</h2>
+                <div class="flex items-center gap-2">
+                    <input type="date" id="dailyDate" class="inp" style="width: auto;">
+                    <button type="button" id="btnToday" class="btn bg-gray-100 border">اليوم</button>
+                </div>
+            </div>
+            <div id="dailyWeekend" class="msg bg-yellow-50 text-yellow-800 hidden">يوم إجازة (الخميس/الجمعة): لا يُسجَّل فيه حضور.</div>
+            <div id="dailyCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-4"></div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead id="dailyHead"></thead>
+                    <tbody id="dailyBody"></tbody>
+                </table>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">الحاضر = من ليس له حالة أخرى مسجّلة ذلك اليوم؛ أي حالة غير «حاضر» تُحسب مخالفة (نفس تعريف التقرير اليومي للكليات).</p>
+        </section>
+
         <!-- Colleges -->
         <section class="card">
             <h2 class="text-xl font-black mb-1"><i class="fas fa-university text-blue-700"></i> الكليات</h2>
@@ -294,7 +314,57 @@
             } catch (e) { showMsg(e.message, false); }
         };
 
-        Promise.all([loadColleges(), loadUsers(), loadStatuses()]).catch(e => showMsg(e.message, false));
+        // --- Daily monitoring ---
+        const pct = (v) => v === null || v === undefined ? '—' : `${v}%`;
+        const ratio = (g) => `${g.present} / ${g.total}`;
+
+        function dailyCard(row, highlight) {
+            const rateColor = row.rate === null ? 'text-gray-400' : row.rate >= 95 ? 'text-green-700' : row.rate >= 85 ? 'text-amber-600' : 'text-red-600';
+            return el('div', { className: `rounded-lg border p-3 ${highlight ? 'bg-blue-50 border-blue-200' : 'bg-white'}` }, [
+                el('div', { className: 'font-black text-gray-800 mb-1', textContent: row.name }),
+                el('div', { className: `text-3xl font-black ${rateColor}`, textContent: pct(row.rate) }),
+                el('div', { className: 'text-xs text-gray-600 font-bold mt-1',
+                    textContent: `الدارسون ${row.total} · الحاضرون ${row.present} · المخالفون ${row.infractions}` }),
+                el('div', { className: 'text-xs text-gray-500 mt-1',
+                    textContent: `مصريون ${ratio(row.egyptian)} · وافدون ${ratio(row.foreign)}` }),
+            ]);
+        }
+
+        async function loadDaily() {
+            const day = document.getElementById('dailyDate').value;
+            const d = await api(`/api/academy/daily?date=${encodeURIComponent(day)}`);
+            document.getElementById('dailyWeekend').classList.toggle('hidden', !d.is_weekend);
+            document.getElementById('dailyCards').replaceChildren(
+                ...d.colleges.map(r => dailyCard(r, false)), dailyCard(d.academy, true));
+
+            // status columns: only statuses that occur that day
+            const used = Object.keys(d.statuses).filter(code => d.academy.by_status[code]);
+            const th = (text) => el('th', { textContent: text });
+            document.getElementById('dailyHead').replaceChildren(el('tr', {}, [
+                th('الكلية'), th('الدارسون'), th('الحاضرون'), th('المخالفون'), th('نسبة الحضور'),
+                th('مصريون (حاضر/العدد)'), th('وافدون (حاضر/العدد)'), th('خصم اليوم'),
+                ...used.map(code => th(d.statuses[code].ar)),
+            ]));
+            const row = (r, total) => el('tr', { className: total ? 'font-black bg-gray-50' : '' }, [
+                cell(r.name), cell(String(r.total)), cell(String(r.present)), cell(String(r.infractions)), cell(pct(r.rate)),
+                cell(ratio(r.egyptian)), cell(ratio(r.foreign)), cell(String(r.deductions)),
+                ...used.map(code => cell(String(r.by_status[code] || 0))),
+            ]);
+            document.getElementById('dailyBody').replaceChildren(...d.colleges.map(r => row(r, false)), row(d.academy, true));
+        }
+
+        const todayStr = () => {
+            const n = new Date();
+            return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+        };
+        document.getElementById('dailyDate').value = todayStr();
+        document.getElementById('dailyDate').onchange = () => loadDaily().catch(e => showMsg(e.message, false));
+        document.getElementById('btnToday').onclick = () => {
+            document.getElementById('dailyDate').value = todayStr();
+            loadDaily().catch(e => showMsg(e.message, false));
+        };
+
+        Promise.all([loadDaily(), loadColleges(), loadUsers(), loadStatuses()]).catch(e => showMsg(e.message, false));
     </script>
 </body>
 

@@ -968,6 +968,81 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.assertEqual(res.status_code, 200, res.data)
         self.assertEqual(c.get('/api/students').status_code, 200)
 
+    # --- Multi-college stage 3.1: academy daily monitoring ---
+
+    def _two_colleges_with_attendance(self):
+        """Test college: 4 students (3 Egyptian, 1 foreign); second college: 2 students.
+        On 2026-07-20 (Monday): absent + late in college A, medical in college B."""
+        from models import College
+        with app.app_context():
+            b = College(name="كلية ب")
+            db.session.add(b)
+            db.session.flush()
+            a1 = Student(college_id=self.college_id, rank="r", name="أ1", country="مشــــاه", group_name="g")
+            a2 = Student(college_id=self.college_id, rank="r", name="أ2", country="دفاع جوي", group_name="g")
+            a3 = Student(college_id=self.college_id, rank="r", name="أ3", country="السعودية", group_name="g")
+            a4 = Student(college_id=self.college_id, rank="r", name="أ4", country="مدرعات", group_name="g")
+            b1 = Student(college_id=b.id, rank="r", name="ب1", country="الكويت", group_name="g")
+            b2 = Student(college_id=b.id, rank="r", name="ب2", country="مشاه", group_name="g")
+            db.session.add_all([a1, a2, a3, a4, b1, b2])
+            db.session.flush()
+            day = date(2026, 7, 20)
+            db.session.add_all([
+                Attendance(student_id=a1.id, date=day, status="absent"),      # weight 4
+                Attendance(student_id=a3.id, date=day, status="late"),        # weight 0.5, foreign
+                Attendance(student_id=a4.id, date=day, status="present"),     # explicit present
+                Attendance(student_id=b1.id, date=day, status="medical"),     # weight 1, foreign
+                Attendance(student_id=a2.id, date=date(2026, 7, 21), status="absent"),  # other day
+            ])
+            db.session.commit()
+            return b.id
+
+    def test_academy_daily_counts(self):
+        b_id = self._two_colleges_with_attendance()
+        d = self._academy_client().get('/api/academy/daily?date=2026-07-20').get_json()
+        self.assertFalse(d["is_weekend"])
+        a = next(c for c in d["colleges"] if c["id"] == self.college_id)
+        b = next(c for c in d["colleges"] if c["id"] == b_id)
+        self.assertEqual((a["total"], a["present"], a["infractions"]), (4, 2, 2))
+        self.assertEqual(a["by_status"], {"absent": 1, "late": 1})
+        self.assertEqual(a["deductions"], 4.5)
+        self.assertEqual(a["rate"], 50.0)
+        self.assertEqual(a["egyptian"], {"total": 3, "present": 2})
+        self.assertEqual(a["foreign"], {"total": 1, "present": 0})
+        self.assertEqual((b["total"], b["present"], b["by_status"]), (2, 1, {"medical": 1}))
+        self.assertEqual(b["foreign"], {"total": 1, "present": 0})
+        self.assertEqual(b["egyptian"], {"total": 1, "present": 1})
+        t = d["academy"]
+        self.assertEqual((t["total"], t["present"], t["infractions"], t["deductions"]), (6, 3, 3, 5.5))
+        self.assertEqual(t["by_status"], {"absent": 1, "late": 1, "medical": 1})
+        self.assertEqual(t["rate"], 50.0)
+        self.assertEqual(t["egyptian"], {"total": 4, "present": 3})
+        self.assertEqual(t["foreign"], {"total": 2, "present": 0})
+        self.assertIn("absent", d["statuses"])
+        self.assertNotIn("present", d["statuses"])
+
+    def test_academy_daily_empty_day_weekend_and_errors(self):
+        self._two_colleges_with_attendance()
+        academy = self._academy_client()
+        d = academy.get('/api/academy/daily?date=2026-07-23').get_json()  # Thursday, no records
+        self.assertTrue(d["is_weekend"])
+        self.assertEqual((d["academy"]["present"], d["academy"]["infractions"]), (6, 0))
+        self.assertEqual(d["academy"]["rate"], 100.0)
+        self.assertEqual(academy.get('/api/academy/daily?date=20-07-2026').status_code, 400)
+        self.assertEqual(academy.get('/api/academy/daily').status_code, 200)  # defaults to today
+        # read-only and academy-only
+        self.assertEqual(self.app.get('/api/academy/daily').status_code, 403)
+        self.assertEqual(self._user_client().get('/api/academy/daily').status_code, 403)
+
+    def test_foreign_country_rule_and_shared_list(self):
+        from config import FOREIGN_COUNTRIES, is_foreign_country
+        for country, expected in [("السعودية", True), ("الكويت", True), ("مشــــاه", False), ("دفاع جوي", False),
+                                  ("القوات الجوية", False), ("جزر القمر", True), ("دولة جزر القمر", True),
+                                  ("السعودية / الرياض", True), ("", False), (None, False)]:
+            self.assertEqual(is_foreign_country(country), expected, country)
+        html = self.app.get('/dashboard').data.decode('utf-8')
+        self.assertIn("const COUNTRY_WHITELIST = " + json.dumps(FOREIGN_COUNTRIES), html)
+
     def test_register_is_admin_only(self):
         from models import User
         form = {'username': 'newuser', 'email': 'newuser@test.com',

@@ -14,7 +14,7 @@ from sqlalchemy import false, func
 from sqlalchemy.orm import joinedload
 
 from models import db, Student, Attendance, Settings, College
-from config import college_admin_required, academy_admin_required, get_statuses, STATUSES_CONFIG
+from config import college_admin_required, academy_admin_required, get_statuses, STATUSES_CONFIG, FOREIGN_COUNTRIES
 from csrf import csrf_protect
 
 bp = Blueprint("api", __name__)
@@ -227,6 +227,7 @@ def dashboard():
         "index.html",
         is_admin=current_user.is_college_admin(),
         college=college_report_info(current_user.college),
+        foreign_countries=FOREIGN_COUNTRIES,
     )
 
 

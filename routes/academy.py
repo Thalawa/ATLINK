@@ -7,8 +7,10 @@ from flask import Blueprint, render_template, redirect, url_for, jsonify, reques
 from flask_login import login_required, current_user
 from sqlalchemy import func
 
-from models import db, College, Student, User
-from config import academy_admin_required, STATUSES_CONFIG
+from datetime import datetime, date
+
+from models import db, College, Student, User, Attendance
+from config import academy_admin_required, STATUSES_CONFIG, get_statuses, is_foreign_country
 from csrf import csrf_protect
 from routes.api import json_body
 
@@ -120,3 +122,67 @@ def reset_user_password(user_id):
     db.session.commit()
     return jsonify({"message": f"تم تعيين كلمة مرور جديدة للحساب ({user.username}) ويجب تغييرها عند الدخول"})
 
+
+
+# --- Daily monitoring (read only) -------------------------------------------
+WEEKEND_DAYS = (3, 4)  # Thursday, Friday (date.weekday()); no attendance is taken
+
+
+def daily_summary(day):
+    """Per-college counts for one day, with the same rules as the college daily report:
+    a student without a record that day is present; any other status is an infraction.
+    Egyptian/foreign split uses config.is_foreign_country (shared with the report page).
+    """
+    statuses = {**STATUSES_CONFIG, **get_statuses()}
+    day_status = dict(db.session.query(Attendance.student_id, Attendance.status)
+                      .filter(Attendance.date == day).all())
+
+    def empty():
+        return {"total": 0, "present": 0, "infractions": 0, "deductions": 0.0,
+                "by_status": {}, "egyptian": {"total": 0, "present": 0}, "foreign": {"total": 0, "present": 0}}
+
+    colleges = College.query.order_by(College.id).all()
+    rows = {c.id: dict(empty(), id=c.id, name=c.name) for c in colleges}
+    academy = dict(empty(), id=None, name="إجمالي الأكاديمية")
+
+    for student_id, college_id, country in db.session.query(Student.id, Student.college_id, Student.country):
+        if college_id not in rows:
+            continue
+        status = day_status.get(student_id, "present")
+        group = "foreign" if is_foreign_country(country) else "egyptian"
+        for row in (rows[college_id], academy):
+            row["total"] += 1
+            row[group]["total"] += 1
+            if status == "present":
+                row["present"] += 1
+                row[group]["present"] += 1
+            else:
+                row["infractions"] += 1
+                row["by_status"][status] = row["by_status"].get(status, 0) + 1
+                row["deductions"] += float(statuses.get(status, {}).get("weight", 0) or 0)
+
+    def finish(row):
+        row["rate"] = round(row["present"] * 100.0 / row["total"], 1) if row["total"] else None
+        row["deductions"] = round(row["deductions"], 2)
+        return row
+
+    return {
+        "date": day.isoformat(),
+        "is_weekend": day.weekday() in WEEKEND_DAYS,
+        "statuses": {code: {"ar": info.get("ar", code), "color": info.get("color", "#999999")}
+                     for code, info in statuses.items() if code != "present"},
+        "colleges": [finish(rows[c.id]) for c in colleges],
+        "academy": finish(academy),
+    }
+
+
+@bp.route("/api/academy/daily")
+@login_required
+@academy_admin_required
+def daily_api():
+    day_str = request.args.get("date")
+    try:
+        day = datetime.strptime(day_str, "%Y-%m-%d").date() if day_str else date.today()
+    except ValueError:
+        return jsonify({"error": "Invalid date format. Use YYYY-MM-DD"}), 400
+    return jsonify(daily_summary(day))

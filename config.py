@@ -1,5 +1,6 @@
 """Shared configuration (status definitions, decorators)."""
 import json
+import re
 from typing import Dict
 from functools import wraps
 from flask_login import current_user
@@ -45,3 +46,34 @@ def academy_admin_required(f):
             return jsonify({"error": "Academy admin access required"}), 403
         return f(*args, **kwargs)
     return decorated_function
+
+
+# Countries whose students are reported as foreign ("وافدون"); everyone else counts as Egyptian.
+# Single source for the college daily report (sent to the page) and the academy dashboard.
+FOREIGN_COUNTRIES = [
+    "السعودية", "الإمارات", "الأردن", "الكويت", "قطر", "البحرين", "عمان", "اليمن",
+    "العراق", "سوريا", "لبنان", "ليبيا", "تونس", "الجزائر", "المغرب", "السودان",
+    "الصومال", "فلسطين", "تنزانيا", "أريتريا", "جيبوتي", "موريتانيا", "جزر القمر", "مالي",
+    "النيجر", "تشاد", "السنغال", "غامبيا", "غينيا", "سيراليون", "ليبيريا", "غانا",
+    "نيجيريا", "الكاميرون", "أوغندا", "كينيا", "رواندا", "بوروندي", "زامبيا", "زيمبابوي",
+    "موزمبيق", "مدغشقر", "ملاوي", "بوتسوانا", "ناميبيا", "أنغولا", "أستراليا", "كندا",
+    "أمريكا", "بريطانيا", "فرنسا", "ألمانيا", "إيطاليا", "إسبانيا", "البرتغال", "هولندا",
+    "بلجيكا", "السويد", "النرويج", "الدنمارك", "فنلندا", "سويسرا", "النمسا", "اليونان",
+    "تركيا", "إيران", "باكستان", "أفغانستان", "الهند", "بنجلاديش", "سريلانكا", "نيبال",
+    "ميانمار", "تايلاند", "ماليزيا", "إندونيسيا", "الفلبين", "فييتنام", "كمبوديا", "لاوس",
+    "سنغافورة", "كوريا", "اليابان", "الصين", "منغوليا", "روسيا", "أوكرانيا", "بولندا",
+    "التشيك", "رومانيا", "بلغاريا", "صربيا", "كرواتيا", "سلوفينيا", "أيسلندا", "أيرلندا",
+]
+
+
+def is_foreign_country(country):
+    """Same rule as the original page code: whole-word match, or substring for multi-word names."""
+    if not country or not str(country).strip():
+        return False
+    normalized = str(country).lower().strip()
+    words = re.split(r"[\s/\-,().:]+", normalized)
+    for c in FOREIGN_COUNTRIES:
+        c_lower = c.lower()
+        if (c_lower in normalized) if " " in c_lower else (c_lower in words):
+            return True
+    return False
