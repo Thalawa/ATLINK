@@ -1043,6 +1043,61 @@ class AttendanceAppTestCase(unittest.TestCase):
         html = self.app.get('/dashboard').data.decode('utf-8')
         self.assertIn("const COUNTRY_WHITELIST = " + json.dumps(FOREIGN_COUNTRIES), html)
 
+    # --- Multi-college stage 3.2: period comparison ---
+
+    def test_academy_period_comparison(self):
+        b_id = self._two_colleges_with_attendance()
+        with app.app_context():
+            a1 = Student.query.filter_by(name="أ1").one()
+            # Thursday record must be ignored (weekend, same as the Excel export)
+            db.session.add(Attendance(student_id=a1.id, date=date(2026, 7, 23), status="absent"))
+            # push a1 over the 8 / 12 / 16 thresholds within the period: 4 (20th) + 4 (22nd) + 4 (25th Sat) + 4 (26th Sun) = 16
+            for day in (22, 25, 26):
+                db.session.add(Attendance(student_id=a1.id, date=date(2026, 7, day), status="absent"))
+            db.session.commit()
+        # 20 (Mon) .. 26 (Sun): study days = 20, 21, 22, 25, 26 (23 Thu, 24 Fri excluded)
+        d = self._academy_client().get('/api/academy/period?start=2026-07-20&end=2026-07-26').get_json()
+        self.assertEqual(d["study_days"], 5)
+        a = next(c for c in d["colleges"] if c["id"] == self.college_id)
+        b = next(c for c in d["colleges"] if c["id"] == b_id)
+        self.assertEqual([p["date"] for p in a["series"]], ["2026-07-20", "2026-07-21", "2026-07-22", "2026-07-25", "2026-07-26"])
+        # college A (4 students): infractions per day 2 (abs+late), 1 (a2 abs), 1, 1, 1 -> rates 50, 75, 75, 75, 75
+        self.assertEqual([p["rate"] for p in a["series"]], [50.0, 75.0, 75.0, 75.0, 75.0])
+        self.assertEqual(a["avg_rate"], 70.0)
+        self.assertEqual(a["infractions"], 6)
+        self.assertEqual(a["by_status"], {"absent": 5, "late": 1})
+        self.assertEqual(a["deductions"], 20.5)
+        self.assertEqual(a["levels"], {"red": 1, "yellow": 0, "green": 0})   # a1: 16
+        self.assertEqual(a["days_with_records"], 5)
+        # college B: one medical on the 20th only
+        self.assertEqual((b["infractions"], b["deductions"], b["days_with_records"]), (1, 1.0, 1))
+        self.assertEqual([p["rate"] for p in b["series"]], [50.0, 100.0, 100.0, 100.0, 100.0])
+        t = d["academy"]
+        self.assertEqual((t["students"], t["infractions"], t["deductions"]), (6, 7, 21.5))
+        self.assertEqual(t["levels"]["red"], 1)
+
+    def test_academy_period_matches_excel_period_deductions(self):
+        """Sum of the export's per-student 'period deductions' = the academy's college deductions."""
+        self._two_colleges_with_attendance()
+        res = self.app.post('/api/export', json={"start_date": "2026-07-19", "end_date": "2026-07-26"})
+        ws = openpyxl.load_workbook(io.BytesIO(res.data)).active
+        header = [c.value for c in ws[1]]
+        col = next(i for i, h in enumerate(header) if h and str(h).startswith("خصم الفترة"))
+        excel_total = sum(float(r[col]) for r in ws.iter_rows(min_row=2, values_only=True))
+        d = self._academy_client().get('/api/academy/period?start=2026-07-19&end=2026-07-26').get_json()
+        a = next(c for c in d["colleges"] if c["id"] == self.college_id)
+        self.assertEqual(a["deductions"], excel_total)
+
+    def test_academy_period_errors_and_access(self):
+        academy = self._academy_client()
+        self.assertEqual(academy.get('/api/academy/period?start=2026-07-26&end=2026-07-20').status_code, 400)
+        self.assertEqual(academy.get('/api/academy/period?start=x&end=2026-07-20').status_code, 400)
+        self.assertEqual(academy.get('/api/academy/period?start=2025-01-01&end=2026-07-20').status_code, 400)  # > 366 days
+        d = academy.get('/api/academy/period?start=2026-07-23&end=2026-07-24').get_json()  # only weekend days
+        self.assertEqual((d["study_days"], d["academy"]["avg_rate"]), (0, None))
+        self.assertEqual(self.app.get('/api/academy/period?start=2026-07-20&end=2026-07-26').status_code, 403)
+        self.assertEqual(self._user_client().get('/api/academy/period?start=2026-07-20&end=2026-07-26').status_code, 403)
+
     def test_register_is_admin_only(self):
         from models import User
         form = {'username': 'newuser', 'email': 'newuser@test.com',

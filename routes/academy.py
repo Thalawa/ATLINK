@@ -7,7 +7,7 @@ from flask import Blueprint, render_template, redirect, url_for, jsonify, reques
 from flask_login import login_required, current_user
 from sqlalchemy import func
 
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 
 from models import db, College, Student, User, Attendance
 from config import academy_admin_required, STATUSES_CONFIG, get_statuses, is_foreign_country
@@ -186,3 +186,106 @@ def daily_api():
     except ValueError:
         return jsonify({"error": "Invalid date format. Use YYYY-MM-DD"}), 400
     return jsonify(daily_summary(day))
+
+
+# --- Period comparison (read only) -------------------------------------------
+MAX_PERIOD_DAYS = 366
+DEDUCTION_LEVELS = (("red", 16), ("yellow", 12), ("green", 8))  # same thresholds/colors as the Excel export
+
+
+def period_summary(start, end):
+    """Per-college comparison over study days (weekends excluded), using the same rules
+    as the Excel export's "period deductions": no record = present; weekend records ignored.
+    Attendance rate is averaged over all study days of the period; days_with_records shows
+    how many of them actually have records, so missing days are visible.
+    """
+    statuses = {**STATUSES_CONFIG, **get_statuses()}
+    weight = lambda code: float(statuses.get(code, {}).get("weight", 0) or 0)
+    study_days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+    study_days = [d for d in study_days if d.weekday() not in WEEKEND_DAYS]
+    study_set = set(study_days)
+
+    students = db.session.query(Student.id, Student.college_id).all()
+    college_of = {sid: cid for sid, cid in students}
+    records = [(sid, d, st) for sid, d, st in db.session.query(Attendance.student_id, Attendance.date, Attendance.status)
+               .filter(Attendance.date >= start, Attendance.date <= end).all() if d in study_set and sid in college_of]
+
+    colleges = College.query.order_by(College.id).all()
+    keys = [c.id for c in colleges] + ["academy"]
+    names = {c.id: c.name for c in colleges}
+    names["academy"] = "إجمالي الأكاديمية"
+    totals = {k: 0 for k in keys}
+    for sid, cid in students:
+        if cid in totals:
+            totals[cid] += 1
+            totals["academy"] += 1
+
+    infractions = {k: {d: 0 for d in study_days} for k in keys}   # per key, per day
+    recorded_days = {k: set() for k in keys}
+    by_status = {k: {} for k in keys}
+    deductions = {k: 0.0 for k in keys}
+    per_student = {}
+    for sid, d, st in records:
+        cid = college_of[sid]
+        if cid not in totals:
+            continue
+        for k in (cid, "academy"):
+            recorded_days[k].add(d)
+            if st != "present":
+                infractions[k][d] += 1
+                by_status[k][st] = by_status[k].get(st, 0) + 1
+                deductions[k] += weight(st)
+        per_student[sid] = per_student.get(sid, 0.0) + weight(st)
+
+    levels = {k: {name: 0 for name, _ in DEDUCTION_LEVELS} for k in keys}
+    for sid, total_w in per_student.items():
+        cid = college_of[sid]
+        for name, threshold in DEDUCTION_LEVELS:
+            if total_w >= threshold:
+                for k in (cid, "academy"):
+                    levels[k][name] += 1
+                break
+
+    def row(k):
+        series = [{"date": d.isoformat(),
+                   "rate": round((totals[k] - infractions[k][d]) * 100.0 / totals[k], 1) if totals[k] else None}
+                  for d in study_days]
+        rates = [p["rate"] for p in series if p["rate"] is not None]
+        return {
+            "id": None if k == "academy" else k,
+            "name": names[k],
+            "students": totals[k],
+            "avg_rate": round(sum(rates) / len(rates), 1) if rates else None,
+            "infractions": sum(infractions[k].values()),
+            "by_status": by_status[k],
+            "deductions": round(deductions[k], 2),
+            "levels": levels[k],
+            "days_with_records": len(recorded_days[k]),
+            "series": series,
+        }
+
+    return {
+        "start": start.isoformat(),
+        "end": end.isoformat(),
+        "study_days": len(study_days),
+        "statuses": {code: {"ar": info.get("ar", code), "color": info.get("color", "#999999")}
+                     for code, info in statuses.items() if code != "present"},
+        "colleges": [row(c.id) for c in colleges],
+        "academy": row("academy"),
+    }
+
+
+@bp.route("/api/academy/period")
+@login_required
+@academy_admin_required
+def period_api():
+    try:
+        start = datetime.strptime(request.args.get("start", ""), "%Y-%m-%d").date()
+        end = datetime.strptime(request.args.get("end", ""), "%Y-%m-%d").date()
+    except ValueError:
+        return jsonify({"error": "Invalid date format. Use YYYY-MM-DD"}), 400
+    if start > end:
+        return jsonify({"error": "Start date must be before end date"}), 400
+    if (end - start).days + 1 > MAX_PERIOD_DAYS:
+        return jsonify({"error": f"الفترة أطول من {MAX_PERIOD_DAYS} يومًا"}), 400
+    return jsonify(period_summary(start, end))
