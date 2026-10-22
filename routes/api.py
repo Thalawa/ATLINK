@@ -19,6 +19,13 @@ from csrf import csrf_protect
 bp = Blueprint("api", __name__)
 
 ALLOWED_PHOTO_MIMES = ("image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp")
+MAX_PHOTO_BYTES = 2 * 1024 * 1024  # photos are stored in the DB and sent with every student list
+PHOTO_TOO_LARGE_MSG = "حجم الصورة كبير جدًا (الحد الأقصى 2 ميجابايت)"
+XLSX_ONLY_MSG = "صيغة الملف غير مدعومة: يرجى حفظ الملف من Excel بصيغة ‎.xlsx"
+
+
+def is_xlsx(filename):
+    return (filename or "").lower().endswith(".xlsx")
 PHOTO_DATA_URI_RE = re.compile(r"^data:image/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=\s]+$")
 
 
@@ -79,6 +86,9 @@ def normalize_photo(value):
         return None
     if not PHOTO_DATA_URI_RE.match(value):
         raise ValueError("صيغة الصورة غير مدعومة (PNG / JPEG / GIF / WEBP فقط)")
+    encoded_len = len(re.sub(r"\s", "", value.split(",", 1)[1]))
+    if encoded_len * 3 // 4 > MAX_PHOTO_BYTES:
+        raise ValueError(PHOTO_TOO_LARGE_MSG)
     return value
 
 
@@ -373,6 +383,8 @@ def upload_student_photo(id):
             if mime not in ALLOWED_PHOTO_MIMES:
                 return jsonify({"error": "صيغة الصورة غير مدعومة (PNG / JPEG / GIF / WEBP فقط)"}), 400
             content = file.read()
+            if len(content) > MAX_PHOTO_BYTES:
+                return jsonify({"error": PHOTO_TOO_LARGE_MSG}), 400
             b64_str = base64.b64encode(content).decode("utf-8")
             student.photo = f"data:{mime};base64,{b64_str}"
         else:
@@ -601,6 +613,8 @@ def import_excel_api():
     file = request.files["file"]
     if file.filename == "":
         return jsonify({"error": "No file selected"}), 400
+    if not is_xlsx(file.filename):
+        return jsonify({"error": XLSX_ONLY_MSG}), 400
     # Date headers only carry day/month ("الاثنين\n20/7"); without an explicit year
     # strptime defaults to 1900 and the records disappear from every date range.
     year_str = (request.form.get("year") or "").strip()
@@ -722,8 +736,8 @@ def import_student_bio():
     file = request.files["file"]
     if file.filename == "":
         return jsonify({"error": "No file selected"}), 400
-    if not file.filename.endswith((".xlsx", ".xls")):
-        return jsonify({"error": "Invalid file format. Please upload an Excel (.xlsx or .xls) file"}), 400
+    if not is_xlsx(file.filename):
+        return jsonify({"error": XLSX_ONLY_MSG}), 400
 
     try:
         wb = openpyxl.load_workbook(file)

@@ -65,6 +65,8 @@ def create_app(test_config=None):
         app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
     elif not (test_config and "SECRET_KEY" in test_config):
         app.config["SECRET_KEY"] = load_or_create_secret_key(instance_path)
+    # Reject oversized uploads early (Excel sheets and compressed photos are far smaller)
+    app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
     if test_config:
         app.config.update(test_config)
 
@@ -90,6 +92,12 @@ def create_app(test_config=None):
     from routes.api import bp as api_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(api_bp)
+
+    @app.errorhandler(413)
+    def request_too_large(e):
+        from flask import jsonify
+        limit_mb = app.config["MAX_CONTENT_LENGTH"] // (1024 * 1024)
+        return jsonify({"error": f"حجم الملف كبير جدًا (الحد الأقصى {limit_mb} ميجابايت)"}), 413
 
     # Make CSRF token available in all templates
     @app.context_processor

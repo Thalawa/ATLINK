@@ -319,6 +319,46 @@ class AttendanceAppTestCase(unittest.TestCase):
             self.assertEqual(Student.query.count(), 2)
             self.assertEqual(Attendance.query.count(), 2)
 
+    def test_upload_size_limit(self):
+        self.assertEqual(app.config["MAX_CONTENT_LENGTH"], 10 * 1024 * 1024)
+        big = io.BytesIO(b"0" * (10 * 1024 * 1024 + 1))
+        res = self.app.post('/api/import-excel', data={'file': (big, 'big.xlsx'), 'year': '2026'},
+                            content_type='multipart/form-data')
+        self.assertEqual(res.status_code, 413)
+        self.assertIn('الحد الأقصى', json.loads(res.data)['error'])
+
+    def test_photo_size_limit(self):
+        import base64
+        with app.app_context():
+            s = Student(rank="r", name="n", country="c", group_name="g")
+            db.session.add(s)
+            db.session.commit()
+            s_id = s.id
+        too_big = b"\xff" * (2 * 1024 * 1024 + 3)
+        uri = "data:image/jpeg;base64," + base64.b64encode(too_big).decode()
+        self.assertEqual(self.app.put(f'/api/students/{s_id}', json={"photo": uri}).status_code, 400)
+        res = self.app.post(f'/api/students/{s_id}/photo',
+                            data={'file': (io.BytesIO(too_big), 'p.jpg', 'image/jpeg')},
+                            content_type='multipart/form-data')
+        self.assertEqual(res.status_code, 400)
+        ok = "data:image/jpeg;base64," + base64.b64encode(b"\xff" * 100 * 1024).decode()
+        self.assertEqual(self.app.put(f'/api/students/{s_id}', json={"photo": ok}).status_code, 200)
+
+    def test_imports_accept_only_xlsx(self):
+        for url in ['/api/import-excel', '/api/students/import-bio']:
+            for name in ['old.xls', 'data.csv', 'noext']:
+                res = self.app.post(url, data={'file': (io.BytesIO(b"x"), name), 'year': '2026'},
+                                    content_type='multipart/form-data')
+                self.assertEqual(res.status_code, 400, (url, name))
+                self.assertIn('.xlsx', json.loads(res.data)['error'])
+        # Upper-case extension is still a valid xlsx
+        res = self._import_named(self._attendance_workbook(["غائب", ""]), 'ATT.XLSX')
+        self.assertEqual(res.status_code, 200, res.data)
+
+    def _import_named(self, buf, filename):
+        return self.app.post('/api/import-excel', data={'file': (buf, filename), 'year': '2026'},
+                             content_type='multipart/form-data')
+
     def test_register_is_admin_only(self):
         from models import User
         form = {'username': 'newuser', 'email': 'newuser@test.com',
