@@ -240,6 +240,85 @@ class AttendanceAppTestCase(unittest.TestCase):
         with app.app_context():
             self.assertEqual(db.session.get(Student, s_id).manual_deduction, 2.5)
 
+    def _make_duplicate_pair(self):
+        """Mirror the production pattern: old record with attendance + real group,
+        newer record from the bio import with bio data and the default group."""
+        with app.app_context():
+            old = Student(rank="عقيد أح", name="أسامة عبد الله حنفي", country="المشاه", group_name="السابعة")
+            db.session.add(old)
+            db.session.flush()
+            db.session.add_all([
+                Attendance(student_id=old.id, date=date(2026, 7, 20), status="late"),
+                Attendance(student_id=old.id, date=date(2026, 7, 21), status="absent"),
+            ])
+            new = Student(rank="عقيد أح", name="اسامه عبد الله حنفى", country="المشاه", group_name="الأولى",
+                          bio_data=json.dumps({"الهاتف": "0100"}, ensure_ascii=False))
+            other = Student(rank="r", name="شخص آخر", country="c", group_name="الثانية")
+            db.session.add_all([new, other])
+            db.session.commit()
+            return old.id, new.id
+
+    def test_merge_duplicates_preview_does_not_change_anything(self):
+        old_id, new_id = self._make_duplicate_pair()
+        for body in [{}, {"apply": "yes"}, {"apply": 1}]:
+            res = self.app.post('/api/students/merge-duplicates', json=body)
+            self.assertEqual(res.status_code, 200)
+            plan = json.loads(res.data)
+            self.assertFalse(plan["applied"])
+            self.assertEqual(len(plan["merges"]), 1)
+            self.assertEqual(plan["merges"][0]["keep"]["id"], old_id)
+            self.assertEqual([r["id"] for r in plan["merges"][0]["remove"]], [new_id])
+        with app.app_context():
+            self.assertEqual(Student.query.count(), 3)
+
+    def test_merge_duplicates_keeps_attendance_group_and_bio(self):
+        old_id, new_id = self._make_duplicate_pair()
+        res = self.app.post('/api/students/merge-duplicates', json={"apply": True})
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual(json.loads(res.data)["removed_students"], 1)
+        with app.app_context():
+            self.assertEqual(Student.query.count(), 2)
+            self.assertIsNone(db.session.get(Student, new_id))
+            kept = db.session.get(Student, old_id)
+            self.assertEqual(kept.group_name, "السابعة")          # real group kept, not the import default
+            self.assertEqual(json.loads(kept.bio_data), {"الهاتف": "0100"})
+            self.assertEqual(sorted(a.status for a in kept.attendances), ["absent", "late"])
+            self.assertEqual(Attendance.query.count(), 2)          # no attendance lost
+
+    def test_merge_duplicates_moves_attendance_from_removed_record(self):
+        with app.app_context():
+            a = Student(rank="r", name="محمد علي", country="c", group_name="الثانية")
+            b = Student(rank="r", name="محمد على", country="c", group_name="الأولى")
+            db.session.add_all([a, b])
+            db.session.flush()
+            db.session.add(Attendance(student_id=b.id, date=date(2026, 7, 22), status="medical"))
+            db.session.commit()
+            b_id = b.id
+        res = self.app.post('/api/students/merge-duplicates', json={"apply": True})
+        self.assertEqual(res.status_code, 200, res.data)
+        with app.app_context():
+            self.assertEqual(Student.query.count(), 1)
+            kept = Student.query.one()
+            self.assertEqual(kept.id, b_id)  # the record with attendance is the one kept
+            self.assertEqual([a.status for a in kept.attendances], ["medical"])
+
+    def test_merge_duplicates_skips_likely_different_people(self):
+        with app.app_context():
+            a = Student(rank="r", name="أحمد محمود", country="c", group_name="الثانية")
+            b = Student(rank="r", name="احمد محمود", country="c", group_name="الثالثة")
+            db.session.add_all([a, b])
+            db.session.flush()
+            db.session.add_all([Attendance(student_id=a.id, date=date(2026, 7, 20), status="late"),
+                                Attendance(student_id=b.id, date=date(2026, 7, 20), status="absent")])
+            db.session.commit()
+        res = self.app.post('/api/students/merge-duplicates', json={"apply": True})
+        plan = json.loads(res.data)
+        self.assertEqual(plan["merges"], [])
+        self.assertEqual(len(plan["skipped"]), 1)
+        with app.app_context():
+            self.assertEqual(Student.query.count(), 2)
+            self.assertEqual(Attendance.query.count(), 2)
+
     def test_register_is_admin_only(self):
         from models import User
         form = {'username': 'newuser', 'email': 'newuser@test.com',

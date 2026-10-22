@@ -1168,6 +1168,15 @@
                         إضافة</button>
                 </div>
             </form>
+
+            {% if is_admin %}
+            <hr class="my-6 border-gray-200">
+            <h4 class="font-bold text-lg mb-2">دمج الدارسين المكررين</h4>
+            <p class="text-sm text-gray-600 mb-3">يبحث عن الدارسين المسجلين أكثر من مرة بتهجئة مختلفة (مثل أسامة / اسامه).
+                يبقى السجل الذي لديه سجلات الحضور والجماعة الحقيقية، وتُنقل إليه البيانات الشاملة. اعرض القائمة أولًا ثم أكّد الدمج.</p>
+            <button type="button" id="btnPreviewMerge" class="btn btn-gray"><i class="fas fa-search"></i> عرض المكررات</button>
+            <div id="mergePreview" class="hidden mt-4"></div>
+            {% endif %}
         </div>
     </div>
 
@@ -6090,6 +6099,73 @@
             });
             updateStatusClasses();
         }
+
+        // --- Duplicate students merge (admin): preview first, then apply on confirmation ---
+        function describeMergeStudent(s) {
+            return `${escapeHtml(s.rank)} / ${escapeHtml(s.name)} — ${escapeHtml(s.group_name)}` +
+                ` (حضور: ${s.attendance_count}${s.has_bio ? '، بيانات شاملة' : ''})`;
+        }
+
+        async function previewDuplicateMerge() {
+            const box = document.getElementById('mergePreview');
+            box.classList.remove('hidden');
+            box.innerHTML = '<div class="text-gray-500"><i class="fas fa-spinner fa-spin"></i> جاري البحث...</div>';
+            try {
+                const res = await fetch('/api/students/merge-duplicates', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                const plan = await res.json();
+                if (!res.ok) throw new Error(plan.error || 'error');
+                if (plan.merges.length === 0 && plan.skipped.length === 0) {
+                    box.innerHTML = '<div class="p-3 rounded bg-green-50 text-green-800 font-bold">لا توجد سجلات مكررة.</div>';
+                    return;
+                }
+                let html = `<div class="font-bold mb-2">سيتم دمج ${plan.merges.length} مجموعة:</div>`;
+                html += '<div class="max-h-72 overflow-y-auto border rounded text-sm">';
+                plan.merges.forEach(m => {
+                    html += `<div class="p-2 border-b">
+                        <div class="text-green-700"><i class="fas fa-check"></i> يبقى: ${describeMergeStudent(m.keep)}</div>
+                        ${m.remove.map(r => `<div class="text-red-600"><i class="fas fa-times"></i> يُدمج ويُحذف: ${describeMergeStudent(r)}</div>`).join('')}
+                    </div>`;
+                });
+                html += '</div>';
+                if (plan.skipped.length > 0) {
+                    html += `<div class="font-bold mt-3 mb-2 text-amber-700">لن يُدمج (${plan.skipped.length}) — قد يكونون أشخاصًا مختلفين، راجعهم يدويًا:</div>`;
+                    html += '<div class="max-h-40 overflow-y-auto border rounded text-sm">';
+                    plan.skipped.forEach(s => {
+                        html += `<div class="p-2 border-b">${s.students.map(describeMergeStudent).join('<br>')}
+                            <div class="text-amber-700 text-xs">${s.reasons.map(escapeHtml).join('، ')}</div></div>`;
+                    });
+                    html += '</div>';
+                }
+                if (plan.merges.length > 0) {
+                    html += '<button type="button" id="btnApplyMerge" class="btn btn-red mt-3"><i class="fas fa-object-group"></i> تأكيد الدمج</button>';
+                }
+                box.innerHTML = html;
+                const applyBtn = document.getElementById('btnApplyMerge');
+                if (applyBtn) applyBtn.onclick = applyDuplicateMerge;
+            } catch (e) {
+                box.innerHTML = '<div class="p-3 rounded bg-red-50 text-red-700 font-bold">تعذر جلب قائمة المكررات.</div>';
+            }
+        }
+
+        async function applyDuplicateMerge() {
+            if (!confirm('هل أنت متأكد من دمج السجلات المكررة المعروضة؟ لا يمكن التراجع عن هذه العملية.')) return;
+            const res = await fetch('/api/students/merge-duplicates', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ apply: true })
+            });
+            const result = await res.json();
+            alert(result.message || result.error);
+            document.getElementById('mergePreview').classList.add('hidden');
+            await loadAttendance();
+        }
+
+        const btnPreviewMerge = document.getElementById('btnPreviewMerge');
+        if (btnPreviewMerge) btnPreviewMerge.onclick = previewDuplicateMerge;
 
         document.getElementById('addStatusForm').onsubmit = async (e) => {
             e.preventDefault();

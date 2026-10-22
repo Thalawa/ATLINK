@@ -876,67 +876,103 @@ def import_student_bio():
 @admin_required
 @csrf_protect
 def merge_duplicate_students():
-    """Find and merge any duplicate student records that share the same normalized name."""
+    """Preview (default) or apply merging of students whose normalized names match.
+
+    Body: {"apply": true} to write; anything else only returns the plan.
+    """
+    data = json_body()
+    plan = plan_duplicate_merges()
+    if data.get("apply") is not True:
+        return jsonify({**plan, "applied": False})
     try:
-        students = Student.query.all()
-        by_compact = {}
-        for s in students:
-            key = compact_arabic_text(s.name)
-            by_compact.setdefault(key, []).append(s)
-
-        merged_groups = 0
-        removed_students = 0
-
-        for key, s_list in by_compact.items():
-            if len(s_list) > 1:
-                # Determine primary student: sort by having bio_data, having attendances, having a group other than default
-                def student_quality_score(s):
-                    score = 0
-                    if s.bio_data:
-                        score += 10
-                    if s.attendances:
-                        score += len(s.attendances) * 2
-                    if s.group_name and s.group_name != "الأولى":
-                        score += 5
-                    if s.rank and s.rank != "دارس":
-                        score += 2
-                    return score
-
-                s_list.sort(key=student_quality_score, reverse=True)
-                primary = s_list[0]
-                primary_bio = json.loads(primary.bio_data) if primary.bio_data else {}
-
-                for dup in s_list[1:]:
-                    # Merge bio data
-                    if dup.bio_data:
-                        dup_bio = json.loads(dup.bio_data)
-                        for k, v in dup_bio.items():
-                            if k not in primary_bio or not primary_bio[k]:
-                                primary_bio[k] = v
-                    # Move attendance records
-                    for att in dup.attendances:
-                        # Check if primary already has attendance on this date
-                        existing_att = Attendance.query.filter_by(student_id=primary.id, date=att.date).first()
-                        if not existing_att:
-                            att.student_id = primary.id
-                        else:
-                            db.session.delete(att)
-                    # Delete the duplicate student record
-                    db.session.delete(dup)
-                    removed_students += 1
-
-                primary.bio_data = json.dumps(primary_bio, ensure_ascii=False) if primary_bio else None
-                merged_groups += 1
-
+        removed = apply_duplicate_merges(plan["merges"])
         db.session.commit()
-        return jsonify({
-            "message": f"تم دمج {merged_groups} مجموعة مكررة وحذف {removed_students} سجل مكرر بنجاح",
-            "merged_groups": merged_groups,
-            "removed_students": removed_students
-        })
     except Exception as e:
         db.session.rollback()
         return jsonify({"error": f"فشل دمج السجلات المكررة: {str(e)}"}), 500
+    return jsonify({
+        **plan,
+        "applied": True,
+        "message": f"تم دمج {len(plan['merges'])} مجموعة مكررة وحذف {removed} سجل مكرر بنجاح",
+        "merged_groups": len(plan["merges"]),
+        "removed_students": removed,
+    })
+
+
+# Placeholder values written by imports when a column is missing; a real value elsewhere wins.
+DEFAULT_FIELD_VALUES = {"rank": {"", "دارس"}, "country": {"", "-"}, "group_name": {""}}
+
+
+def _student_summary(s):
+    return {"id": s.id, "rank": s.rank, "name": s.name, "country": s.country,
+            "group_name": s.group_name, "attendance_count": len(s.attendances),
+            "has_bio": bool(s.bio_data and json.loads(s.bio_data))}
+
+
+def plan_duplicate_merges():
+    """Group students by normalized name and decide which record to keep.
+
+    The kept record is the one holding attendance (it carries the real group);
+    otherwise the oldest. Sets that look like two different people are skipped:
+    more than one record with attendance, bio data, or a manual deduction.
+    """
+    by_key = {}
+    for s in Student.query.order_by(Student.id).all():
+        by_key.setdefault(compact_arabic_text(s.name), []).append(s)
+
+    merges, skipped = [], []
+    for records in by_key.values():
+        if len(records) < 2:
+            continue
+        summaries = [_student_summary(s) for s in records]
+        conflicts = []
+        if sum(1 for s in records if s.attendances) > 1:
+            conflicts.append("أكثر من سجل لديه سجلات حضور")
+        if sum(1 for x in summaries if x["has_bio"]) > 1:
+            conflicts.append("أكثر من سجل لديه بيانات شاملة")
+        if sum(1 for s in records if s.manual_deduction) > 1:
+            conflicts.append("أكثر من سجل لديه خصم يدوي")
+        if conflicts:
+            skipped.append({"students": summaries, "reasons": conflicts})
+            continue
+        keep = next((s for s in records if s.attendances), records[0])
+        merges.append({"keep": _student_summary(keep),
+                       "remove": [x for x in summaries if x["id"] != keep.id]})
+    return {"merges": merges, "skipped": skipped}
+
+
+def apply_duplicate_merges(merges):
+    """Fold each 'remove' record into its 'keep' record and delete it. Returns removed count."""
+    removed = 0
+    for m in merges:
+        keep = db.session.get(Student, m["keep"]["id"])
+        keep_bio = json.loads(keep.bio_data) if keep.bio_data else {}
+        for r in m["remove"]:
+            dup = db.session.get(Student, r["id"])
+            for k, v in (json.loads(dup.bio_data) if dup.bio_data else {}).items():
+                if not keep_bio.get(k):
+                    keep_bio[k] = v
+            for field, defaults in DEFAULT_FIELD_VALUES.items():
+                if (getattr(keep, field) or "") in defaults and (getattr(dup, field) or "") not in defaults:
+                    setattr(keep, field, getattr(dup, field))
+            if not keep.photo and dup.photo:
+                keep.photo = dup.photo
+            if not keep.manual_deduction and dup.manual_deduction:
+                keep.manual_deduction = dup.manual_deduction
+            # Detach attendance from dup before deleting it: the delete-orphan cascade
+            # would otherwise delete records still in dup.attendances.
+            kept_dates = {a.date for a in keep.attendances}
+            for att in list(dup.attendances):
+                dup.attendances.remove(att)
+                if att.date in kept_dates:
+                    db.session.delete(att)
+                else:
+                    keep.attendances.append(att)
+                    kept_dates.add(att.date)
+            db.session.delete(dup)
+            removed += 1
+        keep.bio_data = json.dumps(keep_bio, ensure_ascii=False) if keep_bio else None
+    return removed
 
 
 @bp.route("/api/students/bio-columns", methods=["GET"])
