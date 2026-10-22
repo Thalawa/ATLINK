@@ -246,6 +246,7 @@ def students_api():
             country=values["country"],
             group_name=values["group_name"],
             photo=photo,
+            college_id=current_user.college_id,
         )
         db.session.add(student)
         db.session.commit()
@@ -681,7 +682,8 @@ def import_excel_api():
                 continue
             student = Student.query.filter_by(name=name, group_name=group_name).first()
             if not student:
-                student = Student(rank=rank, name=name, country=country, group_name=group_name)
+                student = Student(rank=rank, name=name, country=country, group_name=group_name,
+                                  college_id=current_user.college_id)
                 db.session.add(student)
                 db.session.flush()
                 students_added += 1
@@ -849,7 +851,8 @@ def import_student_bio():
                     name=name,
                     country=country or "-",
                     group_name=group_name or "الأولى",
-                    bio_data=json.dumps(row_bio, ensure_ascii=False) if row_bio else None
+                    bio_data=json.dumps(row_bio, ensure_ascii=False) if row_bio else None,
+                    college_id=current_user.college_id,
                 )
                 db.session.add(student)
                 c_name = clean_arabic_text(student.name)

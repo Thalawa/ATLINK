@@ -359,6 +359,106 @@ class AttendanceAppTestCase(unittest.TestCase):
         return self.app.post('/api/import-excel', data={'file': (buf, filename), 'year': '2026'},
                              content_type='multipart/form-data')
 
+    # --- Multi-college stage 1.1: College model and migration of existing data ---
+
+    def _old_schema_db(self, path):
+        """Create a database shaped like the pre-college versions, with sample data."""
+        import sqlite3
+        c = sqlite3.connect(path)
+        c.executescript("""
+            CREATE TABLE user (id INTEGER PRIMARY KEY, username VARCHAR(80) UNIQUE NOT NULL,
+                password_hash VARCHAR(255) NOT NULL, email VARCHAR(120) UNIQUE NOT NULL,
+                role VARCHAR(20), password_changed BOOLEAN DEFAULT 0, created_at DATETIME);
+            CREATE TABLE settings (id INTEGER PRIMARY KEY, key VARCHAR(50) UNIQUE NOT NULL, value TEXT NOT NULL);
+            CREATE TABLE student (id INTEGER PRIMARY KEY, rank VARCHAR(50) NOT NULL, name VARCHAR(100) NOT NULL,
+                country VARCHAR(50) NOT NULL, group_name VARCHAR(50) NOT NULL, manual_deduction FLOAT DEFAULT 0.0,
+                bio_data TEXT, photo TEXT, created_at DATETIME);
+            CREATE TABLE attendance (id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES student(id),
+                date DATE NOT NULL, status VARCHAR(20) NOT NULL,
+                CONSTRAINT unique_attendance UNIQUE (student_id, date));
+            INSERT INTO user (username, password_hash, email, role, password_changed)
+                VALUES ('admin', 'x', 'admin@x', 'admin', 1), ('u1', 'x', 'u1@x', 'user', 1);
+            INSERT INTO student (rank, name, country, group_name) VALUES
+                ('r', 'دارس أول', 'c', 'الأولى'), ('r', 'دارس ثان', 'c', 'الثانية');
+            INSERT INTO attendance (student_id, date, status) VALUES (1, '2026-07-20', 'late'), (2, '2026-07-21', 'absent');
+        """)
+        c.commit()
+        c.close()
+
+    def _app_on_file(self, path):
+        from main import create_app as make_app
+        return make_app({"SQLALCHEMY_DATABASE_URI": f"sqlite:///{path}", "SECRET_KEY": "k"})
+
+    def test_college_migration_from_old_database(self):
+        import tempfile, os, sqlite3
+        from main import init_db
+        from models import College, User
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "old.db")
+            self._old_schema_db(path)
+            file_app = self._app_on_file(path)
+            init_db(file_app)
+            with file_app.app_context():
+                colleges = College.query.all()
+                self.assertEqual([c.name for c in colleges], ["كلية الحرب العليا"])
+                cid = colleges[0].id
+                self.assertEqual(colleges[0].header_line, "الأكاديمية العسكرية للدراسات العليا والإستراتيجية")
+                self.assertEqual({s.college_id for s in Student.query.all()}, {cid})
+                self.assertEqual({u.college_id for u in User.query.all()}, {cid})
+                self.assertEqual(Student.query.count(), 2)
+                self.assertEqual(sorted((a.student_id, a.status) for a in Attendance.query.all()),
+                                 [(1, "late"), (2, "absent")])
+                # A later academy-level account (no college) must not be reassigned on restart
+                db.session.add(User(username="academy", email="ac@x", password_hash="x", role="user"))
+                db.session.commit()
+            init_db(file_app)  # second start
+            with file_app.app_context():
+                self.assertEqual(College.query.count(), 1)
+                self.assertIsNone(User.query.filter_by(username="academy").one().college_id)
+            with file_app.app_context():
+                db.session.remove()
+                db.engine.dispose()  # release the file before the temp dir is removed
+
+    def test_college_created_on_fresh_install(self):
+        import tempfile, os
+        from main import init_db
+        from models import College, User
+        with tempfile.TemporaryDirectory() as d:
+            file_app = self._app_on_file(os.path.join(d, "new.db"))
+            init_db(file_app)
+            with file_app.app_context():
+                college = College.query.one()
+                self.assertEqual(college.name, "كلية الحرب العليا")
+                self.assertEqual(User.query.filter_by(username="admin").one().college_id, college.id)
+                db.session.remove()
+                db.engine.dispose()
+
+    def test_new_students_get_creators_college(self):
+        from models import College, User
+        with app.app_context():
+            college = College(name="كلية الدفاع الوطني")
+            db.session.add(college)
+            db.session.flush()
+            User.query.filter_by(username="admin").one().college_id = college.id
+            db.session.commit()
+            cid = college.id
+        # manual add
+        self.assertEqual(self.app.post('/api/students', json={"rank": "r", "name": "يدوي", "country": "c",
+                                                              "group_name": "g"}).status_code, 201)
+        # attendance Excel import
+        self.assertEqual(self._import(self._attendance_workbook(["غائب", ""]), year=2026).status_code, 200)
+        # bio import (new name -> new student)
+        wb = openpyxl.Workbook()
+        wb.active.append(["الاسم", "الهاتف"])
+        wb.active.append(["دارس من البيانات الشاملة", "000"])
+        buf = io.BytesIO(); wb.save(buf); buf.seek(0)
+        res = self.app.post('/api/students/import-bio', data={'file': (buf, 'bio.xlsx')},
+                            content_type='multipart/form-data')
+        self.assertEqual(res.status_code, 200, res.data)
+        with app.app_context():
+            self.assertEqual(Student.query.count(), 3)
+            self.assertEqual({s.college_id for s in Student.query.all()}, {cid})
+
     def test_register_is_admin_only(self):
         from models import User
         form = {'username': 'newuser', 'email': 'newuser@test.com',

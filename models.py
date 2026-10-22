@@ -12,6 +12,17 @@ def utcnow():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+class College(db.Model):
+    """A college of the academy; students and college users belong to exactly one."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), unique=True, nullable=False)
+    header_line = db.Column(db.String(150), nullable=True)     # report header, e.g. the academy name
+    director_name = db.Column(db.String(150), nullable=True)   # report signature
+    director_title = db.Column(db.String(150), nullable=True)
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+
 class User(UserMixin, db.Model):
     """Model for user authentication"""
 
@@ -21,7 +32,11 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     role = db.Column(db.String(20), default="user")  # "admin" or "user"
     password_changed = db.Column(db.Boolean, default=False)  # forced password change on first login
+    # NULL only for academy-level accounts (added in a later stage)
+    college_id = db.Column(db.Integer, db.ForeignKey("college.id"), nullable=True, index=True)
     created_at = db.Column(db.DateTime, default=utcnow)
+
+    college = db.relationship("College", lazy=True)
 
     def set_password(self, password):
         """Hash and set password"""
@@ -56,6 +71,7 @@ class Student(db.Model):
     manual_deduction = db.Column(db.Float, default=0.0)
     bio_data = db.Column(db.Text, nullable=True)  # JSON-encoded extra bio fields (military_id, national_id, phone, address, etc.)
     photo = db.Column(db.Text, nullable=True)  # Base64 data URI or image URL
+    college_id = db.Column(db.Integer, db.ForeignKey("college.id"), nullable=True, index=True)
     created_at = db.Column(db.DateTime, default=utcnow)
 
     attendances = db.relationship(

@@ -117,6 +117,34 @@ def run_server(app):
     app.run(debug=debug, host=host, port=port)
 
 
+# The original single-college installation; its report header/signature were
+# previously hard-coded in templates/index.html.
+DEFAULT_COLLEGE = {
+    "name": "كلية الحرب العليا",
+    "header_line": "الأكاديمية العسكرية للدراسات العليا والإستراتيجية",
+    "director_name": "لواء أح / أسامة مصطفى على",
+    "director_title": "مدير كلية الحرب العليا",
+}
+
+
+def ensure_default_college():
+    """On the first run without any college, create the original college and attach
+    all existing students and users to it. Returns that college, or None if colleges
+    already exist (so later academy accounts with no college are never reassigned).
+    """
+    from models import db, College, Student, User
+
+    if College.query.first() is not None:
+        return None
+    college = College(**DEFAULT_COLLEGE)
+    db.session.add(college)
+    db.session.flush()
+    Student.query.filter(Student.college_id.is_(None)).update({"college_id": college.id})
+    User.query.filter(User.college_id.is_(None)).update({"college_id": college.id})
+    db.session.commit()
+    return college
+
+
 def init_db(app):
     """Initialize database with default settings and auto-migrate missing columns if needed."""
     import sqlite3
@@ -139,6 +167,9 @@ def init_db(app):
                         if "password_changed" not in user_cols:
                             cursor.execute("ALTER TABLE user ADD COLUMN password_changed BOOLEAN DEFAULT 0")
                             conn.commit()
+                        if "college_id" not in user_cols:
+                            cursor.execute("ALTER TABLE user ADD COLUMN college_id INTEGER REFERENCES college(id)")
+                            conn.commit()
                     # Check 'student' table columns
                     cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='student'")
                     if cursor.fetchone():
@@ -153,6 +184,9 @@ def init_db(app):
                         if "photo" not in student_cols:
                             cursor.execute("ALTER TABLE student ADD COLUMN photo TEXT")
                             conn.commit()
+                        if "college_id" not in student_cols:
+                            cursor.execute("ALTER TABLE student ADD COLUMN college_id INTEGER REFERENCES college(id)")
+                            conn.commit()
                     conn.close()
                 except Exception as e:
                     print(f"[Warning] SQLite auto-migration note: {e}")
@@ -164,12 +198,15 @@ def init_db(app):
             db.session.add(settings)
             db.session.commit()
 
+        default_college = ensure_default_college()
+
         if not User.query.filter_by(username="admin").first():
             admin = User()
             admin.username = "admin"
             admin.email = "admin@attendance.local"
             admin.set_password("admin")
             admin.role = "admin"
+            admin.college_id = default_college.id if default_college else None
             db.session.add(admin)
             db.session.commit()
             print("[OK] Database initialized successfully!")
