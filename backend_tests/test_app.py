@@ -1098,6 +1098,64 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.assertEqual(self.app.get('/api/academy/period?start=2026-07-20&end=2026-07-26').status_code, 403)
         self.assertEqual(self._user_client().get('/api/academy/period?start=2026-07-20&end=2026-07-26').status_code, 403)
 
+    # --- Multi-college stage 3.3: academy read-only view of a college ---
+
+    def test_academy_views_college_read_only(self):
+        (a_id, b_id, college_b), _ = self._setup_two_colleges()
+        academy = self._academy_client()
+        # no view chosen: nothing
+        self.assertEqual(academy.get('/api/students').get_json(), [])
+        self.assertTrue(academy.get('/dashboard').headers['Location'].endswith('/academy'))
+        # view college A
+        res = academy.get(f'/academy/college/{self.college_id}')
+        self.assertTrue(res.headers['Location'].endswith('/dashboard'))
+        html = academy.get('/dashboard').data.decode('utf-8')
+        self.assertIn('قراءة فقط', html)
+        self.assertIn('const IS_ADMIN = false;', html)
+        self.assertIn('كلية الاختبار', html)
+        self.assertEqual([s["id"] for s in academy.get('/api/students').get_json()], [a_id])
+        self.assertEqual(len(academy.get('/api/attendance/range?start=2026-07-01&end=2026-07-31').get_json()), 2)
+        self.assertIn("سري_أ", academy.get('/api/students/bio-columns').get_json())
+        res = academy.post('/api/export', json={"start_date": "2026-07-19", "end_date": "2026-07-22"})
+        ws = openpyxl.load_workbook(io.BytesIO(res.data)).active
+        self.assertEqual([r[1] for r in ws.iter_rows(min_row=2, values_only=True)], ["أحمد سامي فوزي"])
+        # every write is still refused while viewing, and nothing changes
+        before = self._college_a_snapshot()
+        codes = self._student_writes(academy, a_id)
+        self.assertEqual(set(codes.values()), {403}, codes)
+        self.assertEqual(self._college_a_snapshot(), before)
+        # switch to college B
+        academy.get(f'/academy/college/{college_b}')
+        self.assertEqual([s["id"] for s in academy.get('/api/students').get_json()], [b_id])
+        # close the view: data hidden again
+        res = academy.get('/academy/college/close')
+        self.assertTrue(res.headers['Location'].endswith('/academy'))
+        self.assertEqual(academy.get('/api/students').get_json(), [])
+        self.assertEqual(academy.get('/academy/college/99999').status_code, 404)
+
+    def test_college_accounts_ignore_view_setting(self):
+        (a_id, b_id, college_b), client_b = self._setup_two_colleges()
+        # even with the academy's session key forced into a college admin's session,
+        # a college account keeps seeing only its own college
+        with client_b.session_transaction() as sess:
+            sess["academy_view_college_id"] = self.college_id
+        self.assertEqual([s["id"] for s in client_b.get('/api/students').get_json()], [b_id])
+        self.assertEqual(client_b.put(f'/api/students/{a_id}', json={"name": "x"}).status_code, 404)
+        # and they cannot open the view route
+        res = client_b.get(f'/academy/college/{self.college_id}')
+        self.assertTrue(res.headers['Location'].endswith('/dashboard'))
+        user = self._user_client()
+        self.assertTrue(user.get(f'/academy/college/{college_b}').headers['Location'].endswith('/dashboard'))
+        self.assertEqual(len(user.get('/api/students').get_json()), 1)  # own college (A) only
+
+    def test_logout_clears_academy_view(self):
+        self._setup_two_colleges()
+        academy = self._academy_client()
+        academy.get(f'/academy/college/{self.college_id}')
+        academy.get('/logout')
+        with academy.session_transaction() as sess:
+            self.assertNotIn("academy_view_college_id", sess)
+
     def test_register_is_admin_only(self):
         from models import User
         form = {'username': 'newuser', 'email': 'newuser@test.com',

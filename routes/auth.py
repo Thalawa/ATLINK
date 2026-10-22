@@ -1,5 +1,5 @@
 """Authentication routes: login, register, logout, password change."""
-from flask import Blueprint, render_template, request, jsonify, redirect, url_for
+from flask import Blueprint, render_template, request, jsonify, redirect, url_for, session
 from flask_login import login_user, logout_user, login_required, current_user
 from models import db, User, College, ROLE_COLLEGE_ADMIN, ROLE_USER
 from csrf import csrf_protect
@@ -132,6 +132,7 @@ def register():
 @login_required
 def logout():
     """Handle user logout"""
+    session.pop("academy_view_college_id", None)  # routes.api.VIEW_COLLEGE_KEY
     logout_user()
     return redirect(url_for("auth.login"))
 

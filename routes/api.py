@@ -1,5 +1,5 @@
 """API-only application routes."""
-from flask import Blueprint, render_template, request, jsonify, send_file, redirect, url_for, abort
+from flask import Blueprint, render_template, request, jsonify, send_file, redirect, url_for, abort, session
 from datetime import datetime, date, timedelta
 import json
 import os
@@ -36,14 +36,27 @@ MAX_STATUS_CODE_LEN = 20  # Attendance.status is String(20)
 
 # --- College isolation -------------------------------------------------------
 # Every student/attendance access goes through these helpers so a user only ever
-# sees or changes data of their own college. Accounts without a college (academy
-# level) get nothing here; their read-only access is added separately.
+# sees or changes data of their own college. The academy admin has no college; it
+# may READ the college it chose to view (session key below). Writes stay blocked for
+# the academy by the role checks (college_admin_required / is_college_admin).
+VIEW_COLLEGE_KEY = "academy_view_college_id"
+
+
+def scope_college_id():
+    """College whose data the current user works on, or None for no data."""
+    if current_user.college_id is not None:
+        return current_user.college_id  # college accounts: always their own college
+    if current_user.is_academy_admin():
+        return session.get(VIEW_COLLEGE_KEY)
+    return None
+
 
 def college_students():
-    """Query of the current user's college students."""
-    if current_user.college_id is None:
+    """Query of the students of the college in scope."""
+    college_id = scope_college_id()
+    if college_id is None:
         return Student.query.filter(false())
-    return Student.query.filter(Student.college_id == current_user.college_id)
+    return Student.query.filter(Student.college_id == college_id)
 
 
 def get_student_or_404(student_id):
@@ -220,13 +233,17 @@ def index():
 @bp.route("/dashboard")
 @login_required
 def dashboard():
+    academy_view = None
     if current_user.is_academy_admin():
-        # the academy has its own page; it does not edit college data
-        return redirect(url_for("academy.index"))
+        # the academy has its own page; it may only look at a college it chose, read only
+        academy_view = db.session.get(College, session.get(VIEW_COLLEGE_KEY) or 0)
+        if academy_view is None:
+            return redirect(url_for("academy.index"))
     return render_template(
         "index.html",
         is_admin=current_user.is_college_admin(),
-        college=college_report_info(current_user.college),
+        academy_view=academy_view is not None,
+        college=college_report_info(academy_view or current_user.college),
         foreign_countries=FOREIGN_COUNTRIES,
     )
 

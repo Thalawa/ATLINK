@@ -229,8 +229,11 @@
                         await Promise.all([loadColleges(), loadUsers()]);
                     } catch (e) { showMsg(e.message, false); }
                 };
+                const view = el('a', { href: `/academy/college/${c.id}`, className: 'btn bg-green-50 text-green-800 border border-green-200',
+                    textContent: 'عرض', title: 'فتح لوحة الكلية للقراءة فقط' });
                 body.append(el('tr', {}, [cell(fields.name), cell(fields.header_line), cell(fields.report_title), cell(fields.director_name),
-                    cell(fields.director_title), cell(String(c.students)), cell(String(c.users)), cell(save)]));
+                    cell(fields.director_title), cell(String(c.students)), cell(String(c.users)),
+                    cell(el('div', { className: 'flex gap-1' }, [save, view]))]));
             });
         }
 

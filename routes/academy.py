@@ -3,7 +3,7 @@
 The academy admin manages the academy-wide setup but never edits students or
 attendance; college data stays with each college admin.
 """
-from flask import Blueprint, render_template, redirect, url_for, jsonify, request
+from flask import Blueprint, render_template, redirect, url_for, jsonify, request, session
 from flask_login import login_required, current_user
 from sqlalchemy import func
 
@@ -12,7 +12,7 @@ from datetime import datetime, date, timedelta
 from models import db, College, Student, User, Attendance
 from config import academy_admin_required, STATUSES_CONFIG, get_statuses, is_foreign_country
 from csrf import csrf_protect
-from routes.api import json_body
+from routes.api import json_body, VIEW_COLLEGE_KEY
 
 bp = Blueprint("academy", __name__)
 
@@ -27,6 +27,24 @@ def index():
     if not current_user.is_academy_admin():
         return redirect(url_for("api.dashboard"))
     return render_template("academy.html", default_status_codes=list(STATUSES_CONFIG))
+
+
+@bp.route("/academy/college/<int:college_id>")
+@login_required
+def view_college(college_id):
+    """Open a college's dashboard read-only (academy admin)."""
+    if not current_user.is_academy_admin():
+        return redirect(url_for("api.dashboard"))
+    college = db.get_or_404(College, college_id)
+    session[VIEW_COLLEGE_KEY] = college.id
+    return redirect(url_for("api.dashboard"))
+
+
+@bp.route("/academy/college/close")
+@login_required
+def close_college_view():
+    session.pop(VIEW_COLLEGE_KEY, None)
+    return redirect(url_for("academy.index"))
 
 
 def _college_json(college, students=0, users=0):

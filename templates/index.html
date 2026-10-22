@@ -534,6 +534,13 @@
             {% endif %}
         </div>
     </header>
+    {% if academy_view %}
+    <div class="bg-amber-100 border-b-2 border-amber-400 text-amber-900 px-4 py-2 flex flex-wrap items-center justify-between gap-2 font-bold">
+        <span><i class="fas fa-eye"></i> إدارة الأكاديمية تشاهد {{ college.name }} — قراءة فقط</span>
+        <a href="{{ url_for('academy.close_college_view') }}" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1 rounded">
+            <i class="fas fa-arrow-right"></i> العودة لصفحة الأكاديمية</a>
+    </div>
+    {% endif %}
 
     <main class="main-container">
 
