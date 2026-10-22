@@ -126,6 +126,7 @@ DEFAULT_COLLEGE = {
     "header_line": "الأكاديمية العسكرية للدراسات العليا والإستراتيجية",
     "director_name": "لواء أح / أسامة مصطفى على",
     "director_title": "مدير كلية الحرب العليا",
+    "report_title": "يومية تمام الدارسين للدورة (50) حرب عليا",
 }
 
 
@@ -188,6 +189,13 @@ def init_db(app):
                             conn.commit()
                         if "college_id" not in student_cols:
                             cursor.execute("ALTER TABLE student ADD COLUMN college_id INTEGER REFERENCES college(id)")
+                            conn.commit()
+                    # Check 'college' table columns
+                    cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='college'")
+                    if cursor.fetchone():
+                        cursor.execute("PRAGMA table_info(college)")
+                        if "report_title" not in [row[1] for row in cursor.fetchall()]:
+                            cursor.execute("ALTER TABLE college ADD COLUMN report_title VARCHAR(200)")
                             conn.commit()
                     conn.close()
                 except Exception as e:

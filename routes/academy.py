@@ -15,8 +15,8 @@ from routes.api import json_body
 bp = Blueprint("academy", __name__)
 
 MIN_PASSWORD_LENGTH = 6  # same rule as registration / password change
-COLLEGE_FIELDS = ("name", "header_line", "director_name", "director_title")
-COLLEGE_FIELD_MAX = {"name": 100, "header_line": 150, "director_name": 150, "director_title": 150}
+COLLEGE_FIELDS = ("name", "header_line", "director_name", "director_title", "report_title")
+COLLEGE_FIELD_MAX = {"name": 100, "header_line": 150, "director_name": 150, "director_title": 150, "report_title": 200}
 
 
 @bp.route("/academy")

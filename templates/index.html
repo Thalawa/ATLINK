@@ -497,6 +497,7 @@
         <div>
             <h1 class="text-3xl font-bold tracking-tight">نظام تسجيل الحضور</h1>
             <h2 class="text-lg opacity-90 font-semibold mt-1">Attendance Tracking System</h2>
+            {% if college.name %}<p class="text-base font-bold mt-1"><i class="fas fa-university"></i> {{ college.name }}</p>{% endif %}
         </div>
         <div class="flex flex-wrap gap-3">
             <a href="{{ url_for('auth.logout') }}"
@@ -887,7 +888,7 @@
                         <label class="block text-xs font-bold text-gray-700 mb-1">
                             <i class="fas fa-comment-alt text-gray-500"></i> السطر الفرعي / البيان:
                         </label>
-                        <input type="text" id="customListSubtitle" placeholder="مثال: للدورة (50) حرب عليا"
+                        <input type="text" id="customListSubtitle" placeholder="مثال: للدورة (50)"
                             class="w-full p-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500">
                     </div>
                     <div>
@@ -1442,28 +1443,28 @@
                         <label class="block text-xs font-bold text-gray-600 mb-1">السطر الأول في الترويسة
                             (الأيمن)</label>
                         <input type="text" id="inputHeaderLine1" class="w-full p-2 border rounded text-sm"
-                            placeholder="الأكاديمية العسكرية للدراسات العليا والإستراتيجية">
+                            placeholder="{{ college.headerLine1 }}">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-600 mb-1">السطر الثاني في الترويسة
                             (الأيمن)</label>
                         <input type="text" id="inputHeaderLine2" class="w-full p-2 border rounded text-sm"
-                            placeholder="كلية الحرب العليا">
+                            placeholder="{{ college.headerLine2 }}">
                     </div>
                     <div class="md:col-span-2">
                         <label class="block text-xs font-bold text-gray-600 mb-1">عنوان التقرير الرئيسي</label>
                         <input type="text" id="inputReportTitle" class="w-full p-2 border rounded text-sm"
-                            placeholder="يومية تمام الدارسين للدورة (٤٩) حرب عليا">
+                            placeholder="{{ college.reportTitle }}">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-600 mb-1">اسم صاحب التوقيع</label>
                         <input type="text" id="inputSignatureName" class="w-full p-2 border rounded text-sm"
-                            placeholder="لواء أح / أسامة مصطفى على">
+                            placeholder="{{ college.signatureName }}">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-600 mb-1">منصب صاحب التوقيع</label>
                         <input type="text" id="inputSignatureTitle" class="w-full p-2 border rounded text-sm"
-                            placeholder="مدير كلية الحرب العليا">
+                            placeholder="{{ college.signatureTitle }}">
                     </div>
                 </div>
                 <div class="mt-4 flex gap-2 justify-end">
@@ -1479,10 +1480,8 @@
             <div id="printHeader" class="hidden print-block w-full mb-6">
                 <div class="flex justify-between items-start mb-6">
                     <div class="text-right">
-                        <div id="printHeaderLine1" class="font-bold border-b border-gray-400 pb-1 mb-1">الأكاديمية
-                            العسكرية للدراسات العليا والإستراتيجية</div>
-                        <div id="printHeaderLine2" class="font-bold border-b border-gray-400 pb-1 mb-1">كلية الحرب
-                            العليا</div>
+                        <div id="printHeaderLine1" class="font-bold border-b border-gray-400 pb-1 mb-1">{{ college.headerLine1 }}</div>
+                        <div id="printHeaderLine2" class="font-bold border-b border-gray-400 pb-1 mb-1">{{ college.headerLine2 }}</div>
                     </div>
                     <div class="text-left text-sm font-bold">
                         <div>التاريــخ : <span id="printDateDisplay"></span></div>
@@ -1490,7 +1489,7 @@
                 </div>
 
                 <div class="text-center py-4 border-y-2 border-black my-6">
-                    <h1 id="printTitle" class="text-2xl font-black mb-1">يومية تمام الدارسين للدورة (٤٩) حرب عليا</h1>
+                    <h1 id="printTitle" class="text-2xl font-black mb-1">{{ college.reportTitle }}</h1>
                     <h2 class="text-xl font-bold" id="printFullDateTitle"></h2>
                 </div>
             </div>
@@ -1574,8 +1573,8 @@
             <div id="printFooter" class="hidden print-block mt-16 text-left pl-32">
                 <div class="inline-block text-center font-bold">
                     <div>التوقيع /</div>
-                    <div id="printSignatureName" class="mt-10">لواء أح / أسامة مصطفى على</div>
-                    <div id="printSignatureTitle" class="text-sm">مدير كلية الحرب العليا</div>
+                    <div id="printSignatureName" class="mt-10">{{ college.signatureName }}</div>
+                    <div id="printSignatureTitle" class="text-sm">{{ college.signatureTitle }}</div>
                 </div>
             </div>
         </div>
@@ -1631,9 +1630,8 @@
             <div id="compPrintHeader" class="hidden print-block w-full mb-4">
                 <div class="flex justify-between items-start mb-2">
                     <div class="text-right">
-                        <div class="font-bold mb-1">الأكاديمية العسكرية للدراسات العليا والإستراتيجية</div>
-                        <div class="font-bold"><span class="border-b-2 border-black pb-0.5 inline-block">كلية الحرب
-                                العليا</span></div>
+                        <div class="font-bold mb-1">{{ college.headerLine1 }}</div>
+                        <div class="font-bold"><span class="border-b-2 border-black pb-0.5 inline-block">{{ college.headerLine2 }}</span></div>
                     </div>
                     <div class="text-left text-sm font-bold">
                         <div>التاريــخ : <span id="compPrintDateDisplay"></span></div>
@@ -1692,8 +1690,8 @@
             <div id="compPrintFooter" class="hidden print-block mt-12 text-left pl-24">
                 <div class="inline-block text-center font-bold">
                     <div>التوقيع /</div>
-                    <div class="mt-8">لواء أح / أسامة مصطفى على</div>
-                    <div class="text-sm">مدير كلية الحرب العليا</div>
+                    <div class="mt-8">{{ college.signatureName }}</div>
+                    <div class="text-sm">{{ college.signatureTitle }}</div>
                 </div>
             </div>
         </div>
@@ -1746,9 +1744,8 @@
             <div id="searchPrintHeader" class="hidden print-block w-full mb-4">
                 <div class="flex justify-between items-start mb-2">
                     <div class="text-right">
-                        <div class="font-bold mb-1">الأكاديمية العسكرية للدراسات العليا والإستراتيجية</div>
-                        <div class="font-bold"><span class="border-b-2 border-black pb-0.5 inline-block">كلية الحرب
-                                العليا</span></div>
+                        <div class="font-bold mb-1">{{ college.headerLine1 }}</div>
+                        <div class="font-bold"><span class="border-b-2 border-black pb-0.5 inline-block">{{ college.headerLine2 }}</span></div>
                     </div>
                     <div class="text-left text-sm font-bold">
                         <div>التاريــخ : <span id="searchPrintDateDisplay"></span></div>
@@ -1807,8 +1804,8 @@
             <div id="searchPrintFooter" class="hidden print-block mt-12 text-left pl-24">
                 <div class="inline-block text-center font-bold">
                     <div>التوقيع /</div>
-                    <div class="mt-8">لواء أح / أسامة مصطفى على</div>
-                    <div class="text-sm">مدير كلية الحرب العليا</div>
+                    <div class="mt-8">{{ college.signatureName }}</div>
+                    <div class="text-sm">{{ college.signatureTitle }}</div>
                 </div>
             </div>
         </div>
@@ -2528,6 +2525,7 @@
         ];
 
         const IS_ADMIN = {{ 'true' if is_admin else 'false' }};  // may edit students (college admin)
+        const COLLEGE = {{ college | tojson }};  // report header/signature of the user's college
 
         let customStatuses = {};
         let students = [];
@@ -2869,13 +2867,13 @@
             filename = 'Report.doc',
             title = '',
             subtitle = '',
-            headerLine1 = 'الأكاديمية العسكرية للدراسات العليا والإستراتيجية',
-            headerLine2 = 'كلية الحرب العليا',
+            headerLine1 = COLLEGE.headerLine1,
+            headerLine2 = COLLEGE.headerLine2,
             dateStr = '',
             summaryCards = [],
             tables = [],
-            signatureName = 'لواء أح / أسامة مصطفى على',
-            signatureTitle = 'مدير كلية الحرب العليا',
+            signatureName = COLLEGE.signatureName,
+            signatureTitle = COLLEGE.signatureTitle,
             orientation = 'portrait'
         }) {
             const todayStr = dateStr || new Date().toISOString().split('T')[0];
@@ -3286,7 +3284,12 @@
 
                 generateWordDocument({
                     filename: `التقرير_اليومي_${date}.doc`,
-                    title: 'يومية تمام الدارسين للدورة (50) حرب عليا',
+                    // same title/header/signature as the on-screen daily report (college + saved design)
+                    title: document.getElementById('printTitle').textContent.trim(),
+                    headerLine1: document.getElementById('printHeaderLine1').textContent.trim(),
+                    headerLine2: document.getElementById('printHeaderLine2').textContent.trim(),
+                    signatureName: document.getElementById('printSignatureName').textContent.trim(),
+                    signatureTitle: document.getElementById('printSignatureTitle').textContent.trim(),
                     subtitle: `عن يوم ${arabicDay} الموافق ${date}م`,
                     dateStr: date,
                     summaryCards: summaryCards,
@@ -3663,8 +3666,8 @@
                 <table class="header-tbl" dir="rtl">
                     <tr>
                         <td style="text-align: right; font-weight: bold;">
-                            <div>الأكاديمية العسكرية للدراسات العليا والإستراتيجية</div>
-                            <div style="border-bottom: 2px solid black; display: inline-block; padding-bottom: 2px;">كلية الحرب العليا</div>
+                            <div>${escapeHtml(COLLEGE.headerLine1)}</div>
+                            <div style="border-bottom: 2px solid black; display: inline-block; padding-bottom: 2px;">${escapeHtml(COLLEGE.headerLine2)}</div>
                         </td>
                         <td style="text-align: left; font-weight: bold;">
                             <div>التاريخ : ${todayStr}م</div>
@@ -3687,8 +3690,8 @@
                         <td style="width: 60%;"></td>
                         <td style="width: 40%;">
                             <div>التوقيع /</div>
-                            <div style="margin-top: 35px; font-size: 13pt;">لواء أح / أسامة مصطفى على</div>
-                            <div style="font-size: 11pt; color: #334155;">مدير كلية الحرب العليا</div>
+                            <div style="margin-top: 35px; font-size: 13pt;">${escapeHtml(COLLEGE.signatureName)}</div>
+                            <div style="font-size: 11pt; color: #334155;">${escapeHtml(COLLEGE.signatureTitle)}</div>
                         </td>
                     </tr>
                 </table>
@@ -3971,15 +3974,28 @@
 
         // Report Customization Functions
         const DEFAULT_REPORT_DESIGN = {
-            headerLine1: "الأكاديمية العسكرية للدراسات العليا والإستراتيجية",
-            headerLine2: "كلية الحرب العليا",
-            reportTitle: "يومية تمام الدارسين للدورة (50) حرب عليا",
-            signatureName: "لواء أح / أسامة مصطفى على",
-            signatureTitle: "مدير كلية الحرب العليا"
+            headerLine1: COLLEGE.headerLine1,
+            headerLine2: COLLEGE.headerLine2,
+            reportTitle: COLLEGE.reportTitle,
+            signatureName: COLLEGE.signatureName,
+            signatureTitle: COLLEGE.signatureTitle
         };
+        // Saved per college: one browser may be used by people of different colleges
+        const REPORT_DESIGN_KEY = `report_design_config_${COLLEGE.id}`;
+        (function migrateReportDesign() {
+            // designs saved before colleges existed were made for the original college
+            try {
+                const legacy = localStorage.getItem('report_design_config');
+                if (legacy && COLLEGE.isOriginal && !localStorage.getItem(REPORT_DESIGN_KEY)) {
+                    localStorage.setItem(REPORT_DESIGN_KEY, legacy);
+                }
+                if (legacy && COLLEGE.isOriginal) localStorage.removeItem('report_design_config');
+            } catch (e) { /* storage unavailable */ }
+        })();
 
         function loadReportDesign() {
-            let design = localStorage.getItem('report_design_config');
+            let design = null;
+            try { design = localStorage.getItem(REPORT_DESIGN_KEY); } catch (e) { /* storage unavailable */ }
             if (design) {
                 try {
                     design = JSON.parse(design);
@@ -4033,14 +4049,14 @@
                 signatureTitle: document.getElementById('inputSignatureTitle').value.trim()
             };
 
-            localStorage.setItem('report_design_config', JSON.stringify(design));
+            try { localStorage.setItem(REPORT_DESIGN_KEY, JSON.stringify(design)); } catch (e) { /* storage unavailable */ }
             loadReportDesign();
             toggleReportDesignPanel();
         }
 
         function resetReportDesign() {
             if (confirm("هل أنت متأكد من إعادة تعيين تصميم التقرير إلى القيم الافتراضية؟")) {
-                localStorage.removeItem('report_design_config');
+                try { localStorage.removeItem(REPORT_DESIGN_KEY); } catch (e) { /* storage unavailable */ }
                 loadReportDesign();
                 const panel = document.getElementById('reportDesignPanel');
                 if (panel) panel.classList.add('hidden');

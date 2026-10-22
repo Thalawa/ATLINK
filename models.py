@@ -24,6 +24,7 @@ class College(db.Model):
     header_line = db.Column(db.String(150), nullable=True)     # report header, e.g. the academy name
     director_name = db.Column(db.String(150), nullable=True)   # report signature
     director_title = db.Column(db.String(150), nullable=True)
+    report_title = db.Column(db.String(200), nullable=True)    # daily report title
     created_at = db.Column(db.DateTime, default=utcnow)
 
 

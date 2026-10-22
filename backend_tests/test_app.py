@@ -825,6 +825,96 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.assertIn('showImportModal()" class', admin)
         self.assertIn('showAddStudentModal()" class', admin)
 
+    # --- Multi-college stage 2.3: college header/signature in reports ---
+
+    WAR_COLLEGE_TEXTS = ["الأكاديمية العسكرية للدراسات العليا والإستراتيجية", "كلية الحرب العليا",
+                         "لواء أح / أسامة مصطفى على", "مدير كلية الحرب العليا",
+                         "يومية تمام الدارسين للدورة (50) حرب عليا"]
+
+    def test_original_college_reports_unchanged(self):
+        """The migrated college gets exactly the texts that used to be hard-coded."""
+        import tempfile, os
+        from main import init_db
+        from models import User
+        with tempfile.TemporaryDirectory() as d:
+            file_app = self._app_on_file(os.path.join(d, "war.db"))
+            file_app.config["TESTING"] = True
+            init_db(file_app)
+            with file_app.app_context():
+                User.query.filter_by(username="admin").one().password_changed = True
+                db.session.commit()
+            c = file_app.test_client()
+            c.post('/login', data={'username': 'admin', 'password': 'admin'})
+            html = c.get('/dashboard').data.decode('utf-8')
+            for text in self.WAR_COLLEGE_TEXTS:
+                self.assertIn(text, html, text)
+            self.assertIn('"isOriginal": true', html)
+            with file_app.app_context():
+                db.session.remove(); db.engine.dispose()
+
+    def test_other_college_reports_use_its_own_data(self):
+        from models import College, User
+        with app.app_context():
+            ndc = College(name="كلية الدفاع الوطني", header_line="ترويسة الدفاع", director_name="لواء / مدير الدفاع",
+                          director_title="مدير كلية الدفاع الوطني", report_title="يومية الدفاع الوطني")
+            db.session.add(ndc)
+            db.session.flush()
+            u = User(username="ndc_admin", email="ndc@t.com", role="college_admin", password_changed=True, college_id=ndc.id)
+            u.set_password("ndc_pw")
+            db.session.add(u)
+            db.session.commit()
+        c = app.test_client()
+        c.post('/login', data={'username': 'ndc_admin', 'password': 'ndc_pw'})
+        html = c.get('/dashboard').data.decode('utf-8')
+        for text in ["ترويسة الدفاع", "لواء / مدير الدفاع", "مدير كلية الدفاع الوطني", "يومية الدفاع الوطني",
+                     "كلية الدفاع الوطني"]:
+            self.assertIn(text, html, text)
+        for text in self.WAR_COLLEGE_TEXTS:
+            self.assertNotIn(text, html, text)
+        self.assertIn('"isOriginal": false', html)
+
+    def test_college_texts_are_escaped_in_dashboard(self):
+        from models import College
+        with app.app_context():
+            c = db.session.get(College, self.college_id)
+            c.name = '<script>alert(1)</script>'
+            c.director_name = '</script><img src=x onerror=alert(2)>'
+            db.session.commit()
+        html = self.app.get('/dashboard').data.decode('utf-8')
+        self.assertNotIn('<script>alert(1)</script>', html)
+        self.assertNotIn('<img src=x onerror=alert(2)>', html)
+        self.assertNotIn('</script><img', html)  # tojson escapes "<" so the JSON cannot close the script tag
+
+    def test_academy_edits_report_title(self):
+        academy = self._academy_client()
+        res = academy.put(f'/api/academy/colleges/{self.college_id}', json={"report_title": "يومية الاختبار (51)"})
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual(res.get_json()["report_title"], "يومية الاختبار (51)")
+        self.assertIn("يومية الاختبار (51)", self.app.get('/dashboard').data.decode('utf-8'))
+        self.assertEqual(academy.put(f'/api/academy/colleges/{self.college_id}', json={"report_title": "x" * 201}).status_code, 400)
+
+    def test_report_title_column_added_to_existing_college_table(self):
+        import tempfile, os, sqlite3
+        from main import init_db
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "stage1.db")
+            self._old_schema_db(path)
+            c = sqlite3.connect(path)
+            c.executescript("CREATE TABLE college (id INTEGER PRIMARY KEY, name VARCHAR(100) UNIQUE NOT NULL, "
+                            "header_line VARCHAR(150), director_name VARCHAR(150), director_title VARCHAR(150), created_at DATETIME);"
+                            "INSERT INTO college (name) VALUES ('كلية قائمة');")
+            c.commit(); c.close()
+            file_app = self._app_on_file(path)
+            init_db(file_app)
+            c = sqlite3.connect(path)
+            cols = [r[1] for r in c.execute("PRAGMA table_info(college)")]
+            names = [r[0] for r in c.execute("SELECT name FROM college")]
+            c.close()
+            self.assertIn("report_title", cols)
+            self.assertEqual(names, ["كلية قائمة"])  # an existing college is not replaced
+            with file_app.app_context():
+                db.session.remove(); db.engine.dispose()
+
     def test_register_is_admin_only(self):
         from models import User
         form = {'username': 'newuser', 'email': 'newuser@test.com',

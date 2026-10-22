@@ -10,10 +10,10 @@ from openpyxl import Workbook
 from openpyxl.styles import PatternFill, Font, Alignment
 from io import BytesIO
 from flask_login import login_required, current_user
-from sqlalchemy import false
+from sqlalchemy import false, func
 from sqlalchemy.orm import joinedload
 
-from models import db, Student, Attendance, Settings
+from models import db, Student, Attendance, Settings, College
 from config import college_admin_required, academy_admin_required, get_statuses, STATUSES_CONFIG
 from csrf import csrf_protect
 
@@ -226,7 +226,27 @@ def dashboard():
     return render_template(
         "index.html",
         is_admin=current_user.is_college_admin(),
+        college=college_report_info(current_user.college),
     )
+
+
+def college_report_info(college):
+    """Header/signature used by the dashboard's reports (previously hard-coded for one college)."""
+    if college is None:
+        return {"id": None, "name": "", "headerLine1": "", "headerLine2": "", "reportTitle": "يومية تمام الدارسين",
+                "signatureName": "", "signatureTitle": "", "isOriginal": False}
+    first_college_id = db.session.query(func.min(College.id)).scalar()
+    return {
+        "id": college.id,
+        "name": college.name,
+        "headerLine1": college.header_line or "",
+        "headerLine2": college.name,
+        "reportTitle": college.report_title or "يومية تمام الدارسين",
+        "signatureName": college.director_name or "",
+        "signatureTitle": college.director_title or "",
+        # report designs saved in the browser before colleges existed belong to the original college
+        "isOriginal": college.id == first_college_id,
+    }
 
 
 @bp.route("/api/settings", methods=["GET", "POST"])

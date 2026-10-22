@@ -48,16 +48,17 @@
         <!-- Colleges -->
         <section class="card">
             <h2 class="text-xl font-black mb-1"><i class="fas fa-university text-blue-700"></i> الكليات</h2>
-            <p class="text-sm text-gray-600 mb-4">الترويسة واسم المدير وصفته تظهر في تقارير الكلية.</p>
+            <p class="text-sm text-gray-600 mb-4">الترويسة وعنوان اليومية واسم المدير وصفته تظهر في تقارير الكلية.</p>
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
-                    <thead><tr><th>الكلية</th><th>سطر الترويسة</th><th>اسم المدير</th><th>صفة المدير</th><th>الدارسون</th><th>الحسابات</th><th></th></tr></thead>
+                    <thead><tr><th>الكلية</th><th>سطر الترويسة</th><th>عنوان اليومية</th><th>اسم المدير</th><th>صفة المدير</th><th>الدارسون</th><th>الحسابات</th><th></th></tr></thead>
                     <tbody id="collegesBody"></tbody>
                 </table>
             </div>
-            <form id="addCollegeForm" class="grid grid-cols-1 md:grid-cols-5 gap-2 mt-4 bg-gray-50 p-3 rounded-lg border">
+            <form id="addCollegeForm" class="grid grid-cols-1 md:grid-cols-6 gap-2 mt-4 bg-gray-50 p-3 rounded-lg border">
                 <input class="inp" name="name" placeholder="اسم الكلية الجديدة" required maxlength="100">
                 <input class="inp" name="header_line" placeholder="سطر الترويسة" maxlength="150">
+                <input class="inp" name="report_title" placeholder="عنوان اليومية" maxlength="200">
                 <input class="inp" name="director_name" placeholder="اسم المدير" maxlength="150">
                 <input class="inp" name="director_title" placeholder="صفة المدير" maxlength="150">
                 <button type="submit" class="btn bg-blue-700 hover:bg-blue-800 text-white justify-center"><i class="fas fa-plus"></i> إضافة كلية</button>
@@ -166,6 +167,7 @@
                 const fields = {
                     name: input(c.name, { maxLength: 100 }),
                     header_line: input(c.header_line, { maxLength: 150 }),
+                    report_title: input(c.report_title, { maxLength: 200 }),
                     director_name: input(c.director_name, { maxLength: 150 }),
                     director_title: input(c.director_title, { maxLength: 150 }),
                 };
@@ -178,7 +180,7 @@
                         await Promise.all([loadColleges(), loadUsers()]);
                     } catch (e) { showMsg(e.message, false); }
                 };
-                body.append(el('tr', {}, [cell(fields.name), cell(fields.header_line), cell(fields.director_name),
+                body.append(el('tr', {}, [cell(fields.name), cell(fields.header_line), cell(fields.report_title), cell(fields.director_name),
                     cell(fields.director_title), cell(String(c.students)), cell(String(c.users)), cell(save)]));
             });
         }
