@@ -1,5 +1,5 @@
 """API-only application routes."""
-from flask import Blueprint, render_template, request, jsonify, send_file, redirect, url_for
+from flask import Blueprint, render_template, request, jsonify, send_file, redirect, url_for, abort
 from datetime import datetime, date, timedelta
 import json
 import os
@@ -10,6 +10,7 @@ from openpyxl import Workbook
 from openpyxl.styles import PatternFill, Font, Alignment
 from io import BytesIO
 from flask_login import login_required, current_user
+from sqlalchemy import false
 from sqlalchemy.orm import joinedload
 
 from models import db, Student, Attendance, Settings
@@ -31,6 +32,32 @@ PHOTO_DATA_URI_RE = re.compile(r"^data:image/(png|jpeg|jpg|gif|webp);base64,[A-Z
 
 HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 MAX_STATUS_CODE_LEN = 20  # Attendance.status is String(20)
+
+
+# --- College isolation -------------------------------------------------------
+# Every student/attendance access goes through these helpers so a user only ever
+# sees or changes data of their own college. Accounts without a college (academy
+# level) get nothing here; their read-only access is added separately.
+
+def college_students():
+    """Query of the current user's college students."""
+    if current_user.college_id is None:
+        return Student.query.filter(false())
+    return Student.query.filter(Student.college_id == current_user.college_id)
+
+
+def get_student_or_404(student_id):
+    """The student with this id if it belongs to the user's college, else 404
+    (other colleges' students look exactly like non-existent ones)."""
+    student = college_students().filter(Student.id == student_id).first()
+    if student is None:
+        abort(404)
+    return student
+
+
+def college_attendance():
+    """Query of attendance records of the current user's college students."""
+    return Attendance.query.filter(Attendance.student_id.in_(college_students().with_entities(Student.id)))
 
 
 def json_body():
@@ -254,7 +281,7 @@ def students_api():
 
     statuses_config = get_statuses()
     from sqlalchemy.orm import joinedload
-    all_students = Student.query.options(joinedload(Student.attendances)).all()
+    all_students = college_students().options(joinedload(Student.attendances)).all()
     results = []
     for student in all_students:
         total_deductions = student.manual_deduction or 0.0
@@ -289,7 +316,7 @@ def students_api():
 @admin_required
 @csrf_protect
 def update_student(id):
-    student = db.get_or_404(Student, id)
+    student = get_student_or_404(id)
     data = request.json or {}
 
     if "rank" in data:
@@ -365,7 +392,7 @@ def update_student(id):
 @admin_required
 @csrf_protect
 def upload_student_photo(id):
-    student = db.get_or_404(Student, id)
+    student = get_student_or_404(id)
     if "file" in request.files:
         file = request.files["file"]
         if file and file.filename:
@@ -404,7 +431,7 @@ def upload_student_photo(id):
 @admin_required
 @csrf_protect
 def delete_student_photo(id):
-    student = db.get_or_404(Student, id)
+    student = get_student_or_404(id)
     student.photo = None
     try:
         db.session.commit()
@@ -419,7 +446,7 @@ def delete_student_photo(id):
 @admin_required
 @csrf_protect
 def delete_student(id):
-    student = db.get_or_404(Student, id)
+    student = get_student_or_404(id)
     name = student.name
     db.session.delete(student)
     db.session.commit()
@@ -437,7 +464,7 @@ def bulk_delete_students():
         return jsonify({"error": "يرجى تحديد دارس واحد على الأقل للحذف"}), 400
 
     try:
-        students = Student.query.filter(Student.id.in_(student_ids)).all()
+        students = college_students().filter(Student.id.in_(student_ids)).all()
         count = len(students)
         for s in students:
             db.session.delete(s)
@@ -459,7 +486,7 @@ def delete_student_group():
         return jsonify({"error": "يرجى تحديد اسم المجموعة أو الجناح المراد حذفه"}), 400
 
     try:
-        students = Student.query.filter_by(group_name=group_name).all()
+        students = college_students().filter_by(group_name=group_name).all()
         count = len(students)
         if count == 0:
             return jsonify({"error": f"لم يتم العثور على دارسين في ({group_name})"}), 404
@@ -484,9 +511,9 @@ def clear_student_bio():
 
     try:
         if group_name:
-            students = Student.query.filter_by(group_name=group_name).all()
+            students = college_students().filter_by(group_name=group_name).all()
         elif student_ids:
-            students = Student.query.filter(Student.id.in_(student_ids)).all()
+            students = college_students().filter(Student.id.in_(student_ids)).all()
         else:
             return jsonify({"error": "يرجى تحديد الدارسين أو المجموعة لمسح بياناتهم الشاملة"}), 400
 
@@ -506,8 +533,8 @@ def clear_student_bio():
 @csrf_protect
 def clear_all_students():
     try:
-        Attendance.query.delete()
-        Student.query.delete()
+        college_attendance().delete(synchronize_session=False)
+        college_students().delete(synchronize_session=False)
         db.session.commit()
         return jsonify({"message": "All students and attendance records have been deleted successfully"})
     except Exception as e:
@@ -520,7 +547,7 @@ def clear_all_students():
 @admin_required
 @csrf_protect
 def update_manual_deduction(id):
-    student = db.get_or_404(Student, id)
+    student = get_student_or_404(id)
     data = json_body()
     if "manual_deduction" not in data:
         return jsonify({"error": "Missing manual_deduction field"}), 400
@@ -550,7 +577,7 @@ def attendance_api():
         if data["status"] not in valid_status_codes():
             return jsonify({"error": f"Unknown status: {data['status']}"}), 400
         if isinstance(data["student_id"], bool) or not isinstance(data["student_id"], int) \
-                or db.session.get(Student, data["student_id"]) is None:
+                or college_students().filter(Student.id == data["student_id"]).first() is None:
             return jsonify({"error": "Student not found"}), 404
         record = Attendance.query.filter_by(student_id=data["student_id"], date=date_obj).first()
         if record:
@@ -565,11 +592,11 @@ def attendance_api():
     if date_str:
         try:
             date_obj = datetime.strptime(date_str, "%Y-%m-%d").date()
-            records = Attendance.query.filter_by(date=date_obj).all()
+            records = college_attendance().filter_by(date=date_obj).all()
         except ValueError:
             return jsonify({"error": "Invalid date format. Use YYYY-MM-DD"}), 400
     else:
-        records = Attendance.query.all()
+        records = college_attendance().all()
     return jsonify([
         {"id": r.id, "student_id": r.student_id, "date": r.date.isoformat(), "status": r.status}
         for r in records
@@ -586,7 +613,7 @@ def attendance_range_api():
         return jsonify({"error": "Invalid date format. Use YYYY-MM-DD"}), 400
     if start_date > end_date:
         return jsonify({"error": "Start date must be before end date"}), 400
-    records = Attendance.query.filter(Attendance.date >= start_date, Attendance.date <= end_date).all()
+    records = college_attendance().filter(Attendance.date >= start_date, Attendance.date <= end_date).all()
     return jsonify([
         {"id": r.id, "student_id": r.student_id, "date": r.date.isoformat(), "status": r.status}
         for r in records
@@ -680,7 +707,7 @@ def import_excel_api():
             group_name = str(row_data[group_col] or "").strip()
             if not name:
                 continue
-            student = Student.query.filter_by(name=name, group_name=group_name).first()
+            student = college_students().filter_by(name=name, group_name=group_name).first()
             if not student:
                 student = Student(rank=rank, name=name, country=country, group_name=group_name,
                                   college_id=current_user.college_id)
@@ -791,7 +818,7 @@ def import_student_bio():
             name_col = 1 if len(headers) > 1 else 0
 
         # Build in-memory candidate list of all existing students for fast, accurate matching
-        all_existing_students = Student.query.all()
+        all_existing_students = college_students().all()
         candidate_students = []
         for s in all_existing_students:
             c_name = clean_arabic_text(s.name)
@@ -888,7 +915,7 @@ def merge_duplicate_students():
     Body: {"apply": true} to write; anything else only returns the plan.
     """
     data = json_body()
-    plan = plan_duplicate_merges()
+    plan = plan_duplicate_merges(college_students())
     if data.get("apply") is not True:
         return jsonify({**plan, "applied": False})
     try:
@@ -916,7 +943,7 @@ def _student_summary(s):
             "has_bio": bool(s.bio_data and json.loads(s.bio_data))}
 
 
-def plan_duplicate_merges():
+def plan_duplicate_merges(students_query):
     """Group students by normalized name and decide which record to keep.
 
     The kept record is the one holding attendance (it carries the real group);
@@ -924,7 +951,7 @@ def plan_duplicate_merges():
     more than one record with attendance, bio data, or a manual deduction.
     """
     by_key = {}
-    for s in Student.query.order_by(Student.id).all():
+    for s in students_query.order_by(Student.id).all():
         by_key.setdefault(compact_arabic_text(s.name), []).append(s)
 
     merges, skipped = [], []
@@ -985,7 +1012,7 @@ def apply_duplicate_merges(merges):
 @bp.route("/api/students/bio-columns", methods=["GET"])
 @login_required
 def get_bio_columns():
-    students = Student.query.filter(Student.bio_data.isnot(None)).all()
+    students = college_students().filter(Student.bio_data.isnot(None)).all()
     all_keys = set()
     for s in students:
         if s.bio_data:
@@ -1015,8 +1042,8 @@ def export_excel():
         if current_date.weekday() not in [3, 4]:
             dates.append(current_date)
         current_date += timedelta(days=1)
-    students = Student.query.order_by(Student.group_name, Student.rank).all()
-    records = Attendance.query.filter(Attendance.date >= start_date, Attendance.date <= end_date).all()
+    students = college_students().order_by(Student.group_name, Student.rank).all()
+    records = college_attendance().filter(Attendance.date >= start_date, Attendance.date <= end_date).all()
     attendance_dict = {(r.student_id, r.date): r.status for r in records}
     wb = Workbook()
     ws = wb.active

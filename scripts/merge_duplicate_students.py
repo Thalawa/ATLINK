@@ -34,7 +34,14 @@ def main():
 
     with app.app_context():
         before = (Student.query.count(), Attendance.query.count())
-        plan = plan_duplicate_merges()
+        # Duplicates are only searched within one college (same name in two colleges = two people)
+        plan = {"merges": [], "skipped": []}
+        college_ids = [c for (c,) in db.session.query(Student.college_id).distinct()]
+        for college_id in college_ids:
+            part = plan_duplicate_merges(Student.query.filter(
+                Student.college_id.is_(None) if college_id is None else Student.college_id == college_id))
+            plan["merges"] += part["merges"]
+            plan["skipped"] += part["skipped"]
         for m in plan["merges"]:
             print("KEEP   ", describe(m["keep"]))
             for r in m["remove"]:

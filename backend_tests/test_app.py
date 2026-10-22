@@ -24,6 +24,14 @@ class AttendanceAppTestCase(unittest.TestCase):
             if not Settings.query.filter_by(key="statuses").first():
                 settings = Settings(key="statuses", value=json.dumps(STATUSES_CONFIG))
                 db.session.add(settings)
+            # Test college: the admin and fixtures belong to it (data is isolated per college)
+            from models import College
+            college = College.query.filter_by(name="كلية الاختبار").first()
+            if not college:
+                college = College(name="كلية الاختبار")
+                db.session.add(college)
+                db.session.flush()
+            self.college_id = college.id
             # Create or update default admin user for tests
             admin = User.query.filter_by(username="admin").first()
             if not admin:
@@ -32,6 +40,7 @@ class AttendanceAppTestCase(unittest.TestCase):
             else:
                 admin.password_changed = True
                 admin.role = "admin"
+            admin.college_id = college.id
             admin.set_password("admin")
             db.session.commit()
         # Authenticate client
@@ -184,7 +193,7 @@ class AttendanceAppTestCase(unittest.TestCase):
 
         # Custom statuses are then valid for attendance
         with app.app_context():
-            s = Student(rank="r", name="n", country="c", group_name="g")
+            s = Student(college_id=self.college_id, rank="r", name="n", country="c", group_name="g")
             db.session.add(s)
             db.session.commit()
             s_id = s.id
@@ -193,7 +202,7 @@ class AttendanceAppTestCase(unittest.TestCase):
 
     def test_attendance_rejects_unknown_status_and_student(self):
         with app.app_context():
-            s = Student(rank="r", name="n", country="c", group_name="g")
+            s = Student(college_id=self.college_id, rank="r", name="n", country="c", group_name="g")
             db.session.add(s)
             db.session.commit()
             s_id = s.id
@@ -224,7 +233,7 @@ class AttendanceAppTestCase(unittest.TestCase):
 
     def test_manual_deduction_validation(self):
         with app.app_context():
-            s = Student(rank="r", name="n", country="c", group_name="g")
+            s = Student(college_id=self.college_id, rank="r", name="n", country="c", group_name="g")
             db.session.add(s)
             db.session.commit()
             s_id = s.id
@@ -244,16 +253,16 @@ class AttendanceAppTestCase(unittest.TestCase):
         """Mirror the production pattern: old record with attendance + real group,
         newer record from the bio import with bio data and the default group."""
         with app.app_context():
-            old = Student(rank="عقيد أح", name="أسامة عبد الرحيم صبري", country="المشاه", group_name="السابعة")
+            old = Student(college_id=self.college_id, rank="عقيد أح", name="أسامة عبد الرحيم صبري", country="المشاه", group_name="السابعة")
             db.session.add(old)
             db.session.flush()
             db.session.add_all([
                 Attendance(student_id=old.id, date=date(2026, 7, 20), status="late"),
                 Attendance(student_id=old.id, date=date(2026, 7, 21), status="absent"),
             ])
-            new = Student(rank="عقيد أح", name="اسامه عبد الرحيم صبرى", country="المشاه", group_name="الأولى",
+            new = Student(college_id=self.college_id, rank="عقيد أح", name="اسامه عبد الرحيم صبرى", country="المشاه", group_name="الأولى",
                           bio_data=json.dumps({"الهاتف": "0100"}, ensure_ascii=False))
-            other = Student(rank="r", name="شخص آخر", country="c", group_name="الثانية")
+            other = Student(college_id=self.college_id, rank="r", name="شخص آخر", country="c", group_name="الثانية")
             db.session.add_all([new, other])
             db.session.commit()
             return old.id, new.id
@@ -287,8 +296,8 @@ class AttendanceAppTestCase(unittest.TestCase):
 
     def test_merge_duplicates_moves_attendance_from_removed_record(self):
         with app.app_context():
-            a = Student(rank="r", name="محمد علي", country="c", group_name="الثانية")
-            b = Student(rank="r", name="محمد على", country="c", group_name="الأولى")
+            a = Student(college_id=self.college_id, rank="r", name="محمد علي", country="c", group_name="الثانية")
+            b = Student(college_id=self.college_id, rank="r", name="محمد على", country="c", group_name="الأولى")
             db.session.add_all([a, b])
             db.session.flush()
             db.session.add(Attendance(student_id=b.id, date=date(2026, 7, 22), status="medical"))
@@ -304,8 +313,8 @@ class AttendanceAppTestCase(unittest.TestCase):
 
     def test_merge_duplicates_skips_likely_different_people(self):
         with app.app_context():
-            a = Student(rank="r", name="أحمد محمود", country="c", group_name="الثانية")
-            b = Student(rank="r", name="احمد محمود", country="c", group_name="الثالثة")
+            a = Student(college_id=self.college_id, rank="r", name="أحمد محمود", country="c", group_name="الثانية")
+            b = Student(college_id=self.college_id, rank="r", name="احمد محمود", country="c", group_name="الثالثة")
             db.session.add_all([a, b])
             db.session.flush()
             db.session.add_all([Attendance(student_id=a.id, date=date(2026, 7, 20), status="late"),
@@ -330,7 +339,7 @@ class AttendanceAppTestCase(unittest.TestCase):
     def test_photo_size_limit(self):
         import base64
         with app.app_context():
-            s = Student(rank="r", name="n", country="c", group_name="g")
+            s = Student(college_id=self.college_id, rank="r", name="n", country="c", group_name="g")
             db.session.add(s)
             db.session.commit()
             s_id = s.id
@@ -459,6 +468,111 @@ class AttendanceAppTestCase(unittest.TestCase):
             self.assertEqual(Student.query.count(), 3)
             self.assertEqual({s.college_id for s in Student.query.all()}, {cid})
 
+    # --- Multi-college stage 1.2: data isolation between colleges ---
+
+    def _setup_two_colleges(self):
+        """College A = the test college (self.app's admin). College B gets its own admin
+        and one student with the same name as A's student."""
+        from models import College, User
+        with app.app_context():
+            a = Student(college_id=self.college_id, rank="عقيد", name="أحمد سامي فوزي", country="مصر",
+                        group_name="الأولى", manual_deduction=1.5,
+                        bio_data=json.dumps({"سري_أ": "قيمة أ"}, ensure_ascii=False))
+            db.session.add(a)
+            db.session.flush()
+            db.session.add_all([Attendance(student_id=a.id, date=date(2026, 7, 20), status="late"),
+                                Attendance(student_id=a.id, date=date(2026, 7, 21), status="absent")])
+            college_b = College(name="كلية ب")
+            db.session.add(college_b)
+            db.session.flush()
+            b = Student(college_id=college_b.id, rank="عقيد", name="احمد سامى فوزى", country="مصر",
+                        group_name="الأولى")
+            admin_b = User(username="admin_b", email="b@test.com", role="admin", password_changed=True,
+                           college_id=college_b.id)
+            admin_b.set_password("admin_b_pw")
+            db.session.add_all([b, admin_b])
+            db.session.commit()
+            ids = (a.id, b.id, college_b.id)
+        client_b = app.test_client()
+        client_b.post('/login', data={'username': 'admin_b', 'password': 'admin_b_pw'})
+        return ids, client_b
+
+    def _college_a_snapshot(self):
+        with app.app_context():
+            students = [(s.id, s.rank, s.name, s.country, s.group_name, s.manual_deduction, s.bio_data, s.photo)
+                        for s in Student.query.filter_by(college_id=self.college_id).order_by(Student.id)]
+            ids = [s[0] for s in students]
+            att = sorted((x.student_id, x.date, x.status) for x in Attendance.query.filter(Attendance.student_id.in_(ids)))
+            return students, att
+
+    def test_college_isolation_reads(self):
+        (a_id, b_id, _), b = self._setup_two_colleges()
+        names = [s["name"] for s in b.get('/api/students').get_json()]
+        self.assertEqual(names, ["احمد سامى فوزى"])
+        self.assertEqual(b.get('/api/attendance?date=2026-07-20').get_json(), [])
+        self.assertEqual(b.get('/api/attendance').get_json(), [])
+        self.assertEqual(b.get('/api/attendance/range?start=2026-07-01&end=2026-07-31').get_json(), [])
+        self.assertNotIn("سري_أ", b.get('/api/students/bio-columns').get_json())
+        res = b.post('/api/export', json={"start_date": "2026-07-19", "end_date": "2026-07-22"})
+        self.assertEqual(res.status_code, 200)
+        ws = openpyxl.load_workbook(io.BytesIO(res.data)).active
+        exported = [row[1] for row in ws.iter_rows(min_row=2, values_only=True)]
+        self.assertEqual(exported, ["احمد سامى فوزى"])
+        # College A's admin still sees only A
+        self.assertEqual([s["id"] for s in self.app.get('/api/students').get_json()], [a_id])
+
+    def test_college_isolation_writes_cannot_touch_other_college(self):
+        (a_id, b_id, _), b = self._setup_two_colleges()
+        before = self._college_a_snapshot()
+        photo = "data:image/png;base64,iVBORw0KGgo="
+        # Direct access by id -> 404 (indistinguishable from a missing student)
+        self.assertEqual(b.put(f'/api/students/{a_id}', json={"name": "x"}).status_code, 404)
+        self.assertEqual(b.post(f'/api/students/{a_id}', json={"name": "x"}).status_code, 404)
+        self.assertEqual(b.post(f'/api/students/{a_id}/photo', json={"photo": photo}).status_code, 404)
+        self.assertEqual(b.delete(f'/api/students/{a_id}/photo').status_code, 404)
+        self.assertEqual(b.patch(f'/api/students/{a_id}/manual-deduction', json={"manual_deduction": 9}).status_code, 404)
+        self.assertEqual(b.post('/api/attendance', json={"student_id": a_id, "date": "2026-07-22", "status": "absent"}).status_code, 404)
+        self.assertEqual(b.delete(f'/api/students/{a_id}').status_code, 404)
+        # Bulk operations silently skip other colleges' records
+        self.assertEqual(b.post('/api/students/bulk-delete', json={"student_ids": [a_id]}).get_json()["deleted_count"], 0)
+        self.assertEqual(b.post('/api/students/clear-bio', json={"student_ids": [a_id]}).get_json()["cleared_count"], 0)
+        # Group operations use B's students only (B has a student in "الأولى" too)
+        self.assertEqual(b.post('/api/students/clear-bio', json={"group_name": "الأولى"}).get_json()["cleared_count"], 1)
+        # Merge: same name in two colleges are two people
+        self.assertEqual(b.post('/api/students/merge-duplicates', json={"apply": True}).get_json()["merged_groups"], 0)
+        # Imports: A's name in B's file creates/updates B's data only
+        wb = openpyxl.Workbook()
+        wb.active.append(["الرتبة", "الاسم", "الدولة", "الجماعة", "الاثنين\n20/7"])
+        wb.active.append(["عقيد", "أحمد سامي فوزي", "مصر", "الأولى", "عيادة"])
+        buf = io.BytesIO(); wb.save(buf); buf.seek(0)
+        self.assertEqual(b.post('/api/import-excel', data={'file': (buf, 'a.xlsx'), 'year': '2026'},
+                                content_type='multipart/form-data').status_code, 200)
+        wb = openpyxl.Workbook()
+        wb.active.append(["الاسم", "الهاتف"])
+        wb.active.append(["أحمد سامي فوزي", "999"])
+        buf = io.BytesIO(); wb.save(buf); buf.seek(0)
+        self.assertEqual(b.post('/api/students/import-bio', data={'file': (buf, 'b.xlsx')},
+                                content_type='multipart/form-data').status_code, 200)
+        # Delete group / clear all: only B
+        b.post('/api/students/delete-group', json={"group_name": "الأولى"})
+        self.assertEqual(b.post('/api/students/clear-all').status_code, 200)
+        self.assertEqual(b.get('/api/students').get_json(), [])
+        # College A is exactly as before
+        self.assertEqual(self._college_a_snapshot(), before)
+
+    def test_account_without_college_sees_nothing(self):
+        from models import User
+        self._setup_two_colleges()
+        with app.app_context():
+            u = User(username="academy_view", email="av@test.com", role="user", password_changed=True)
+            u.set_password("academy_pw")
+            db.session.add(u)
+            db.session.commit()
+        c = app.test_client()
+        c.post('/login', data={'username': 'academy_view', 'password': 'academy_pw'})
+        self.assertEqual(c.get('/api/students').get_json(), [])
+        self.assertEqual(c.get('/api/attendance').get_json(), [])
+
     def test_register_is_admin_only(self):
         from models import User
         form = {'username': 'newuser', 'email': 'newuser@test.com',
@@ -476,7 +590,7 @@ class AttendanceAppTestCase(unittest.TestCase):
 
         # Regular (non-admin) user: also refused
         with app.app_context():
-            u = User(username="plain", email="plain@test.com", role="user", password_changed=True)
+            u = User(college_id=self.college_id, username="plain", email="plain@test.com", role="user", password_changed=True)
             u.set_password("plainpass")
             db.session.add(u)
             db.session.commit()
@@ -516,7 +630,7 @@ class AttendanceAppTestCase(unittest.TestCase):
         # 2. Viewer dashboard
         with app.app_context():
             from models import User
-            viewer = User(username="dash_viewer", email="dash_viewer@test.com", role="viewer", password_changed=True)
+            viewer = User(college_id=self.college_id, username="dash_viewer", email="dash_viewer@test.com", role="viewer", password_changed=True)
             viewer.set_password("dashpass")
             db.session.add(viewer)
             db.session.commit()
@@ -567,9 +681,9 @@ class AttendanceAppTestCase(unittest.TestCase):
     def test_update_student_api_admin_only(self):
         with app.app_context():
             from models import Student, User
-            s = Student(rank="نقيب", name="أحمد علي", country="مصر", group_name="جماعة 1", bio_data='{"هاتف": "0100000000"}')
+            s = Student(college_id=self.college_id, rank="نقيب", name="أحمد علي", country="مصر", group_name="جماعة 1", bio_data='{"هاتف": "0100000000"}')
             db.session.add(s)
-            viewer = User(username="viewer_user", email="viewer@test.com", role="viewer", password_changed=True)
+            viewer = User(college_id=self.college_id, username="viewer_user", email="viewer@test.com", role="viewer", password_changed=True)
             viewer.set_password("viewer123")
             db.session.add(viewer)
             db.session.commit()
@@ -638,7 +752,7 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.app.post('/login', data={'username': 'admin', 'password': 'admin'})
         with app.app_context():
             from models import Student
-            s = Student(rank="مقدم", name="طالب صورة", country="مصر", group_name="جماعة 1")
+            s = Student(college_id=self.college_id, rank="مقدم", name="طالب صورة", country="مصر", group_name="جماعة 1")
             db.session.add(s)
             db.session.commit()
             s_id = s.id
@@ -687,7 +801,7 @@ class AttendanceAppTestCase(unittest.TestCase):
 
     def test_student_photo_rejects_non_image_values(self):
         with app.app_context():
-            s = Student(rank="مقدم", name="طالب", country="مصر", group_name="جماعة 1")
+            s = Student(college_id=self.college_id, rank="مقدم", name="طالب", country="مصر", group_name="جماعة 1")
             db.session.add(s)
             db.session.commit()
             s_id = s.id
@@ -718,7 +832,7 @@ class AttendanceAppTestCase(unittest.TestCase):
 
     def test_attendance_api(self):
         with app.app_context():
-            s = Student(rank="R1", name="S1", country="C1", group_name="G1")
+            s = Student(college_id=self.college_id, rank="R1", name="S1", country="C1", group_name="G1")
             db.session.add(s)
             db.session.commit()
             s_id = s.id
@@ -741,7 +855,7 @@ class AttendanceAppTestCase(unittest.TestCase):
     def test_change_password(self):
         with app.app_context():
             from models import User
-            user = User(username="admin_test", email="admin_test@test.com", role="admin")
+            user = User(college_id=self.college_id, username="admin_test", email="admin_test@test.com", role="admin")
             user.set_password("oldpass123")
             db.session.add(user)
             db.session.commit()
@@ -790,7 +904,7 @@ class AttendanceAppTestCase(unittest.TestCase):
         # Create user with password_changed=False
         with app.app_context():
             from models import User
-            user = User(username="force_test", email="force_test@test.com", role="admin")
+            user = User(college_id=self.college_id, username="force_test", email="force_test@test.com", role="admin")
             user.set_password("oldpass123")
             user.password_changed = False
             db.session.add(user)
@@ -859,9 +973,9 @@ class AttendanceAppTestCase(unittest.TestCase):
         # 1. Add students to database
         with app.app_context():
             from models import Student
-            s1 = Student(rank="مقدم", name="طالب تجربة 1", country="مصر", group_name="الجناح التجريبي", bio_data='{"هاتف": "123"}')
-            s2 = Student(rank="عقيد", name="طالب تجربة 2", country="مصر", group_name="الجناح التجريبي", bio_data='{"هاتف": "456"}')
-            s3 = Student(rank="رائد", name="طالب تجربة 3", country="الكويت", group_name="جناح آخر", bio_data='{"هاتف": "789"}')
+            s1 = Student(college_id=self.college_id, rank="مقدم", name="طالب تجربة 1", country="مصر", group_name="الجناح التجريبي", bio_data='{"هاتف": "123"}')
+            s2 = Student(college_id=self.college_id, rank="عقيد", name="طالب تجربة 2", country="مصر", group_name="الجناح التجريبي", bio_data='{"هاتف": "456"}')
+            s3 = Student(college_id=self.college_id, rank="رائد", name="طالب تجربة 3", country="الكويت", group_name="جناح آخر", bio_data='{"هاتف": "789"}')
             db.session.add_all([s1, s2, s3])
             db.session.commit()
             id1, id2, id3 = s1.id, s2.id, s3.id
@@ -901,8 +1015,8 @@ class AttendanceAppTestCase(unittest.TestCase):
         with app.app_context():
             from models import Student
             # Create students with standard spellings
-            s1 = Student(rank="عميد أح", name="أسامة عبد الرحيم صبري نصار", country="مشاه", group_name="الأولى")
-            s2 = Student(rank="عقيد", name="مصطفى الشناوي عبد الغفار البدري", country="مشاه", group_name="الثانية")
+            s1 = Student(college_id=self.college_id, rank="عميد أح", name="أسامة عبد الرحيم صبري نصار", country="مشاه", group_name="الأولى")
+            s2 = Student(college_id=self.college_id, rank="عقيد", name="مصطفى الشناوي عبد الغفار البدري", country="مشاه", group_name="الثانية")
             db.session.add_all([s1, s2])
             db.session.commit()
 
