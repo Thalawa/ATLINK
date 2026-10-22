@@ -220,10 +220,12 @@ def index():
 @bp.route("/dashboard")
 @login_required
 def dashboard():
+    if current_user.is_academy_admin():
+        # the academy has its own page; it does not edit college data
+        return redirect(url_for("academy.index"))
     return render_template(
         "index.html",
         is_admin=current_user.is_college_admin(),
-        is_academy_admin=current_user.is_academy_admin(),
     )
 
 

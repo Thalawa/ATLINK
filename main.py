@@ -86,8 +86,10 @@ def create_app(test_config=None):
     # Register blueprints
     from routes.auth import bp as auth_bp
     from routes.api import bp as api_bp
+    from routes.academy import bp as academy_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(api_bp)
+    app.register_blueprint(academy_bp)
 
     @app.errorhandler(413)
     def request_too_large(e):

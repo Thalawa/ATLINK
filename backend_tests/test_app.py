@@ -709,10 +709,10 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.assertNotIn('إيقاف الخادم', college)
         self.assertIn('id="btnPreviewMerge"', college)
         self.assertNotIn('id="addStatusForm"', college)
-        academy = self._academy_client().get('/dashboard').data.decode('utf-8')
+        # the academy works from its own page (stage 2.2)
+        academy = self._academy_client().get('/academy').data.decode('utf-8')
         self.assertIn('إيقاف الخادم', academy)
         self.assertIn('id="addStatusForm"', academy)
-        self.assertIn('const IS_ADMIN = false;', academy)
         user = self._user_client().get('/dashboard').data.decode('utf-8')
         self.assertNotIn('إيقاف الخادم', user)
         self.assertNotIn('showSettingsModal()" class', user)
@@ -745,6 +745,85 @@ class AttendanceAppTestCase(unittest.TestCase):
             self.assertTrue(res.headers['Location'].endswith('/force-password-change'))
             with file_app.app_context():
                 db.session.remove(); db.engine.dispose()
+
+    # --- Multi-college stage 2.2: academy management page ---
+
+    def test_academy_page_access(self):
+        academy = self._academy_client()
+        self.assertEqual(academy.get('/academy').status_code, 200)
+        # academy accounts are sent to their page instead of the college dashboard
+        res = academy.get('/dashboard')
+        self.assertEqual(res.status_code, 302)
+        self.assertTrue(res.headers['Location'].endswith('/academy'))
+        # college admins / users / visitors cannot open it
+        res = self.app.get('/academy')
+        self.assertTrue(res.headers['Location'].endswith('/dashboard'))
+        self.assertTrue(self._user_client().get('/academy').headers['Location'].endswith('/dashboard'))
+        self.assertIn('/login', app.test_client().get('/academy').headers['Location'])
+
+    def test_academy_apis_are_academy_only(self):
+        from models import User
+        with app.app_context():
+            uid = User.query.filter_by(username="admin").one().id
+        for client in (self.app, self._user_client()):
+            self.assertEqual(client.get('/api/academy/colleges').status_code, 403)
+            self.assertEqual(client.post('/api/academy/colleges', json={"name": "x"}).status_code, 403)
+            self.assertEqual(client.put(f'/api/academy/colleges/{self.college_id}', json={"name": "x"}).status_code, 403)
+            self.assertEqual(client.get('/api/academy/users').status_code, 403)
+            self.assertEqual(client.post(f'/api/academy/users/{uid}/reset-password', json={"password": "123456"}).status_code, 403)
+
+    def test_academy_manages_colleges(self):
+        academy = self._academy_client()
+        self._one_student()
+        listed = {c["name"]: c for c in academy.get('/api/academy/colleges').get_json()}
+        self.assertEqual(listed["كلية الاختبار"]["students"], 1)
+        self.assertEqual(listed["كلية الاختبار"]["users"], 1)  # the test college admin
+        # create
+        res = academy.post('/api/academy/colleges', json={"name": " كلية الدفاع الوطني ", "director_title": "مدير الكلية"})
+        self.assertEqual(res.status_code, 201, res.data)
+        new_id = res.get_json()["id"]
+        self.assertEqual(res.get_json()["name"], "كلية الدفاع الوطني")
+        for bad in ({}, {"name": "  "}, {"name": "كلية الدفاع الوطني"}, {"name": "x" * 101}):
+            self.assertEqual(academy.post('/api/academy/colleges', json=bad).status_code, 400, bad)
+        # update
+        res = academy.put(f'/api/academy/colleges/{new_id}', json={"director_name": "لواء / اختبار"})
+        self.assertEqual(res.get_json()["director_name"], "لواء / اختبار")
+        self.assertEqual(academy.put(f'/api/academy/colleges/{new_id}', json={"name": "كلية الاختبار"}).status_code, 400)
+        self.assertEqual(academy.put('/api/academy/colleges/99999', json={"name": "x"}).status_code, 404)
+
+    def test_academy_resets_passwords(self):
+        from models import User
+        academy = self._academy_client()
+        users = {u["username"]: u for u in academy.get('/api/academy/users').get_json()}
+        self.assertEqual(users["admin"]["role"], "college_admin")
+        self.assertEqual(users["admin"]["college"], "كلية الاختبار")
+        uid = users["admin"]["id"]
+        self.assertEqual(academy.post(f'/api/academy/users/{uid}/reset-password', json={"password": "123"}).status_code, 400)
+        self.assertEqual(academy.post(f'/api/academy/users/{users["academy_admin"]["id"]}/reset-password',
+                                      json={"password": "123456"}).status_code, 400)  # not their own account
+        self.assertEqual(academy.post('/api/academy/users/99999/reset-password', json={"password": "123456"}).status_code, 404)
+        self.assertEqual(academy.post(f'/api/academy/users/{uid}/reset-password', json={"password": "new-pass-9"}).status_code, 200)
+        res = app.test_client().post('/login', data={'username': 'admin', 'password': 'new-pass-9'})
+        self.assertTrue(res.headers['Location'].endswith('/force-password-change'))
+
+    def test_academy_creates_account_via_json(self):
+        academy = self._academy_client()
+        res = academy.post('/register', json={"username": "head2", "email": "head2@t.com", "password": "secret1",
+                                              "password_confirm": "secret1", "role": "college_admin",
+                                              "college_id": str(self.college_id)})
+        self.assertEqual(res.status_code, 201, res.data)
+        users = {u["username"]: u for u in academy.get('/api/academy/users').get_json()}
+        self.assertEqual((users["head2"]["role"], users["head2"]["college"]), ("college_admin", "كلية الاختبار"))
+
+    def test_dashboard_is_read_only_for_regular_users(self):
+        user = self._user_client().get('/dashboard').data.decode('utf-8')
+        self.assertIn('const IS_ADMIN = false;', user)
+        self.assertNotIn('showImportModal()" class', user)
+        self.assertNotIn('showAddStudentModal()" class', user)
+        self.assertIn('showExportModal()" class', user)  # reading/exporting is allowed
+        admin = self.app.get('/dashboard').data.decode('utf-8')
+        self.assertIn('showImportModal()" class', admin)
+        self.assertIn('showAddStudentModal()" class', admin)
 
     def test_register_is_admin_only(self):
         from models import User

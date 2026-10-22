@@ -504,14 +504,6 @@
                 <i class="fas fa-sign-out-alt"></i>
                 <span>خروج</span>
             </a>
-            {% if is_academy_admin %}
-            <!-- Stops the server for every college -->
-            <button onclick="exitApp()"
-                class="bg-gray-800 hover:bg-black text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-all shadow-lg active:scale-95">
-                <i class="fas fa-power-off"></i>
-                <span>إيقاف الخادم</span>
-            </button>
-            {% endif %}
             <button onclick="showBioDataModal()" class="btn btn-purple flex items-center gap-2 shadow-sm"><i
                     class="fas fa-id-card"></i> البيانات الشاملة والكشوفات</button>
             <button onclick="showSearchResultsModal()" class="btn btn-teal flex items-center gap-2 shadow-sm"><i
@@ -522,17 +514,21 @@
             <button onclick="showComprehensiveReportModal()"
                 class="btn bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2 shadow-sm"><i
                     class="fas fa-list-alt"></i> تقرير شامل</button>
-            {% if is_admin or is_academy_admin %}
+            {% if is_admin %}
             <button onclick="showSettingsModal()" class="btn btn-gray"><i class="fas fa-cog"></i> إعدادات</button>
             {% endif %}
             <button onclick="showChangePasswordModal()" class="btn btn-amber flex items-center gap-2"><i
                     class="fas fa-key"></i> تغيير كلمة المرور</button>
+            {% if is_admin %}
             <button onclick="showImportModal()" class="btn bg-indigo-700 hover:bg-indigo-800 text-white"><i
                     class="fas fa-file-import"></i>
                 استيراد اليومية</button>
+            {% endif %}
             <button onclick="showExportModal()" class="btn btn-green"><i class="fas fa-file-excel"></i> تصدير</button>
+            {% if is_admin %}
             <button onclick="showAddStudentModal()" class="btn btn-blue"><i class="fas fa-plus"></i> إضافة طالب</button>
-            {% if is_admin or is_academy_admin %}
+            {% endif %}
+            {% if is_admin %}
             <a href="{{ url_for('auth.register') }}" class="btn btn-gray"><i class="fas fa-user-plus"></i> إنشاء حساب مستخدم</a>
             {% endif %}
         </div>
@@ -1141,47 +1137,7 @@
                         class="fas fa-times text-xl"></i></button>
             </div>
 
-            {% if is_academy_admin %}
-            <p class="text-sm text-gray-600 mb-6 font-bold">
-                تعديل الحالات، الألوان، وقيمة الخصم — موحّدة لكل الكليات. (الحالات الأساسية لا يمكن حذفها ولكن يمكن تعديلها).
-            </p>
-
-            <div id="statusesList" class="space-y-3 mb-6">
-                <!-- Statuses loaded dynamically -->
-            </div>
-
-            <hr class="my-6 border-gray-200">
-            <h4 class="font-bold text-lg mb-4">إضافة حالة جديدة</h4>
-
-            <form id="addStatusForm"
-                class="grid grid-cols-1 md:grid-cols-5 gap-3 bg-gray-50 p-4 rounded-lg border border-gray-200">
-                <div>
-                    <label class="block text-sm font-bold text-gray-700">الرمز الإنجليزي</label>
-                    <input type="text" name="code" required placeholder="e.g., mission"
-                        class="mt-1 w-full border rounded p-2">
-                </div>
-                <div>
-                    <label class="block text-sm font-bold text-gray-700">الاسم عرض</label>
-                    <input type="text" name="ar" required placeholder="مأمورية" class="mt-1 w-full border rounded p-2">
-                </div>
-                <div>
-                    <label class="block text-sm font-bold text-gray-700">نقاط الخصم</label>
-                    <input type="number" name="weight" step="0.25" min="0" required placeholder="e.g., 0"
-                        class="mt-1 w-full border rounded p-2 text-red-600 font-bold">
-                </div>
-                <div>
-                    <label class="block text-sm font-bold text-gray-700">اللون</label>
-                    <input type="color" name="color" value="#3b82f6"
-                        class="mt-1 w-full h-10 border rounded cursor-pointer">
-                </div>
-                <div class="flex items-end">
-                    <button type="submit" class="btn btn-blue w-full h-[42px] mt-1"><i class="fas fa-plus"></i>
-                        إضافة</button>
-                </div>
-            </form>
-            {% else %}
             <p class="text-sm text-gray-600 mb-2 font-bold">الحالات ودرجات الخصم موحّدة لكل الكليات وتعدّلها إدارة الأكاديمية.</p>
-            {% endif %}
 
             {% if is_admin %}
             <hr class="my-6 border-gray-200">
@@ -2635,7 +2591,7 @@
             document.getElementById('exportModal').classList.remove('hidden');
         }
         function hideExportModal() { document.getElementById('exportModal').classList.add('hidden'); }
-        function showSettingsModal() { document.getElementById('settingsModal').classList.remove('hidden'); loadStatusesForModal(); }
+        function showSettingsModal() { document.getElementById('settingsModal').classList.remove('hidden'); }
         function hideSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
         function showChangePasswordModal() {
             const alertBox = document.getElementById('changePasswordAlert');
@@ -4704,10 +4660,10 @@
                     rangeDeductions += (statusData.weight || 0);
 
                     const td = document.createElement('td');
-                    td.className = `text-center cursor-pointer transition-colors status-${status}`;
+                    td.className = `text-center ${IS_ADMIN ? 'cursor-pointer' : ''} transition-colors status-${status}`;
                     td.textContent = statusData.ar || status;
                     td.title = `${dateStr} | خصم: ${statusData.weight || 0}`;
-                    td.onclick = () => cycleStatus(student.id, dateStr, td);
+                    if (IS_ADMIN) td.onclick = () => cycleStatus(student.id, dateStr, td);
                     row.appendChild(td);
                 });
 
@@ -4734,7 +4690,11 @@
                 manualInput.min = '0';
                 manualInput.value = student.manual_deduction || 0;
                 manualInput.className = 'w-16 text-center font-bold text-red-600 bg-transparent focus:outline-none focus:bg-white p-1 rounded transition-all';
-                manualInput.onchange = (e) => updateManualDeduction(student.id, e.target.value);
+                if (IS_ADMIN) {
+                    manualInput.onchange = (e) => updateManualDeduction(student.id, e.target.value);
+                } else {
+                    manualInput.readOnly = true;
+                }
                 manualTd.appendChild(manualInput);
                 row.appendChild(manualTd);
 
@@ -5646,84 +5606,6 @@
             }, 300);
         }
 
-        // --- Settings Management (Edit ALL statuses) ---
-        function loadStatusesForModal() {
-            const container = document.getElementById('statusesList');
-            if (!container) return;  // statuses are edited by the academy admin only
-            container.innerHTML = '';
-
-            // Iterate over the unified allStatuses map
-            const allStatuses = getAllStatuses();
-
-            for (const [code, data] of Object.entries(allStatuses)) {
-                const wt = data.weight || 0;
-                const isDefault = Object.keys(DEFAULT_STATUS_OPTIONS).includes(code);
-
-                const div = document.createElement('div');
-                div.className = 'flex flex-wrap items-center gap-4 bg-white p-3 rounded-lg border border-gray-200 shadow-sm';
-                div.innerHTML = `
-                    <div class="flex-1 min-w-[200px] flex items-center gap-3">
-                        <input type="color" value="${escapeHtml(data.color)}" class="status-color-input w-8 h-8 rounded cursor-pointer border-0 p-0">
-                        <div>
-                            <input type="text" value="${escapeHtml(data.ar || code)}" class="status-name-input font-bold text-gray-800 border-b border-dashed border-gray-400 focus:outline-none focus:border-blue-500 bg-transparent">
-                            <div class="text-xs text-gray-500 uppercase mt-1">${escapeHtml(code)}</div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2 bg-gray-50 p-2 rounded border border-gray-200">
-                        <label class="text-sm font-bold text-gray-700">خصم:</label>
-                        <input type="number" step="0.25" min="0" value="${escapeHtml(wt)}" 
-                            class="status-weight-input w-16 border border-gray-300 rounded px-1 py-1 text-center font-bold text-red-600">
-                    </div>
-                    ${isDefault ?
-                        '<span class="text-xs bg-gray-100 text-gray-500 px-2 py-2 rounded w-10 text-center" title="لا يمكن حذف الحالات الأساسية"><i class="fas fa-lock"></i></span>' :
-                        `<button type="button" class="status-delete-btn text-red-500 hover:text-white hover:bg-red-600 border border-red-200 bg-red-50 p-2 rounded w-10 transition-colors"><i class="fas fa-trash"></i></button>`
-                    }
-                `;
-                div.querySelector('.status-color-input').onchange = (e) => updateStatusColor(code, e.target.value);
-                div.querySelector('.status-name-input').onchange = (e) => updateStatusName(code, e.target.value);
-                div.querySelector('.status-weight-input').onchange = (e) => updateStatusWeight(code, e.target.value);
-                const statusDeleteBtn = div.querySelector('.status-delete-btn');
-                if (statusDeleteBtn) statusDeleteBtn.onclick = () => deleteStatus(code);
-                container.appendChild(div);
-            }
-        }
-
-        async function updateStatusWeight(code, weight) {
-            if (!customStatuses[code]) customStatuses[code] = { ...DEFAULT_STATUS_OPTIONS[code] };
-            customStatuses[code].weight = parseFloat(weight) || 0;
-            await saveStatuses();
-            renderTable();
-        }
-
-        async function updateStatusColor(code, color) {
-            if (!customStatuses[code]) customStatuses[code] = { ...DEFAULT_STATUS_OPTIONS[code] };
-            customStatuses[code].color = color;
-            await saveStatuses();
-            updateStatusClasses();
-            updateStatistics();
-            renderTable();
-        }
-
-        async function updateStatusName(code, name) {
-            if (!customStatuses[code]) customStatuses[code] = { ...DEFAULT_STATUS_OPTIONS[code] };
-            customStatuses[code].ar = name;
-            await saveStatuses();
-            loadStatusesForModal();
-            updateStatistics();
-            renderTable();
-        }
-
-        async function deleteStatus(code) {
-            if (confirm('هل أنت متأكد من الحذف؟')) {
-                delete customStatuses[code];
-                await saveStatuses();
-                loadStatusesForModal();
-                updateStatusClasses();
-                updateStatistics();
-                renderTable();
-            }
-        }
-
         // --- Bio Data & Student Deletion Functions ---
         let currentBioDeleteSubTab = 'student';
 
@@ -6106,15 +5988,6 @@
             }
         }
 
-        async function saveStatuses() {
-            await fetch('/api/settings', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ statuses: customStatuses })
-            });
-            updateStatusClasses();
-        }
-
         // --- Duplicate students merge (admin): preview first, then apply on confirmation ---
         function describeMergeStudent(s) {
             return `${escapeHtml(s.rank)} / ${escapeHtml(s.name)} — ${escapeHtml(s.group_name)}` +
@@ -6181,25 +6054,6 @@
 
         const btnPreviewMerge = document.getElementById('btnPreviewMerge');
         if (btnPreviewMerge) btnPreviewMerge.onclick = previewDuplicateMerge;
-
-        if (document.getElementById('addStatusForm')) document.getElementById('addStatusForm').onsubmit = async (e) => {
-            e.preventDefault();
-            const formData = new FormData(e.target);
-            const data = Object.fromEntries(formData);
-            const code = data.code.toLowerCase().replace(/\s+/g, '_');
-
-            customStatuses[code] = {
-                ar: data.ar,
-                color: data.color,
-                weight: parseFloat(data.weight) || 0
-            };
-
-            await saveStatuses();
-            loadStatusesForModal();
-            updateStatusClasses();
-            renderTable();
-            e.target.reset();
-        };
 
         // --- Standard Forms ---
         document.getElementById('addStudentForm').onsubmit = async (e) => {
@@ -6298,17 +6152,6 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ manual_deduction: val })
                 });
-            }
-        }
-
-        async function exitApp() {
-            if (confirm('هل أنت متأكد من إغلاق البرنامج بالكامل؟')) {
-                try {
-                    await fetch('/api/shutdown', { method: 'POST' });
-                    document.body.innerHTML = '<div class="flex h-screen items-center justify-center bg-gray-900 text-white flex-col gap-4 text-center p-4"> <i class="fas fa-power-off text-6xl text-red-500 animate-pulse"></i> <h1 class="text-3xl font-black">تم إغلاق البرنامج بنجاح</h1> <p class="text-xl">يمكنك الآن إغلاق هذه النافذة في المتصفح.</p> </div>';
-                } catch (e) {
-                    window.close();
-                }
             }
         }
 

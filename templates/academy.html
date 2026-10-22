@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة الأكاديمية | Attendance System</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <link href="{{ url_for('static', filename='css/tailwind.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/all.min.css') }}" rel="stylesheet">
+    <style>
+        @font-face { font-family: 'Cairo'; font-weight: 400; src: url("{{ url_for('static', filename='fonts/cairo-400.ttf') }}") format('truetype'); }
+        @font-face { font-family: 'Cairo'; font-weight: 700; src: url("{{ url_for('static', filename='fonts/cairo-700.ttf') }}") format('truetype'); }
+        @font-face { font-family: 'Cairo'; font-weight: 800; src: url("{{ url_for('static', filename='fonts/cairo-800.ttf') }}") format('truetype'); }
+        body { font-family: 'Cairo', sans-serif; background: #f4f5f7; color: #1f2937; }
+        .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 0.75rem; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+        .btn { padding: .5rem 1rem; border-radius: .5rem; font-weight: 700; display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+        .inp { border: 1px solid #d1d5db; border-radius: .4rem; padding: .35rem .5rem; width: 100%; background: #fff; }
+        /* table fields keep a readable width; the table scrolls sideways on narrow screens */
+        td .inp { min-width: 11rem; }
+        td .inp[type=color] { min-width: 4rem; }
+        td .inp[type=number], td .inp[type=password] { min-width: 8rem; }
+        th, td { padding: .5rem; border-bottom: 1px solid #f3f4f6; text-align: right; vertical-align: middle; }
+        th { background: #f9fafb; font-weight: 800; font-size: .85rem; color: #374151; }
+        .msg { padding: .6rem .8rem; border-radius: .5rem; font-weight: 700; margin-bottom: .75rem; }
+        .msg-ok { background: #dcfce7; color: #166534; } .msg-err { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+
+<body>
+    <header class="text-white" style="background: linear-gradient(135deg, #1e3a8a, #2563eb);">
+        <div class="max-w-6xl mx-auto px-4 py-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h1 class="text-2xl font-black">إدارة الأكاديمية</h1>
+                <p class="opacity-90 font-bold text-sm">الكليات · الحسابات · الحالات ودرجات الخصم الموحّدة</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <span class="btn bg-white bg-opacity-10"><i class="fas fa-user-shield"></i> {{ current_user.username }}</span>
+                <a href="{{ url_for('auth.logout') }}" class="btn bg-red-600 hover:bg-red-700"><i class="fas fa-sign-out-alt"></i> خروج</a>
+                <button type="button" id="btnStopServer" class="btn bg-gray-800 hover:bg-black"><i class="fas fa-power-off"></i> إيقاف الخادم</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+        <div id="globalMsg"></div>
+
+        <!-- Colleges -->
+        <section class="card">
+            <h2 class="text-xl font-black mb-1"><i class="fas fa-university text-blue-700"></i> الكليات</h2>
+            <p class="text-sm text-gray-600 mb-4">الترويسة واسم المدير وصفته تظهر في تقارير الكلية.</p>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead><tr><th>الكلية</th><th>سطر الترويسة</th><th>اسم المدير</th><th>صفة المدير</th><th>الدارسون</th><th>الحسابات</th><th></th></tr></thead>
+                    <tbody id="collegesBody"></tbody>
+                </table>
+            </div>
+            <form id="addCollegeForm" class="grid grid-cols-1 md:grid-cols-5 gap-2 mt-4 bg-gray-50 p-3 rounded-lg border">
+                <input class="inp" name="name" placeholder="اسم الكلية الجديدة" required maxlength="100">
+                <input class="inp" name="header_line" placeholder="سطر الترويسة" maxlength="150">
+                <input class="inp" name="director_name" placeholder="اسم المدير" maxlength="150">
+                <input class="inp" name="director_title" placeholder="صفة المدير" maxlength="150">
+                <button type="submit" class="btn bg-blue-700 hover:bg-blue-800 text-white justify-center"><i class="fas fa-plus"></i> إضافة كلية</button>
+            </form>
+        </section>
+
+        <!-- Accounts -->
+        <section class="card">
+            <h2 class="text-xl font-black mb-1"><i class="fas fa-users-cog text-purple-700"></i> الحسابات</h2>
+            <p class="text-sm text-gray-600 mb-4">إعادة تعيين كلمة المرور تُجبر صاحب الحساب على تغييرها عند الدخول.</p>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead><tr><th>اسم المستخدم</th><th>البريد</th><th>الدور</th><th>الكلية</th><th>الحالة</th><th>كلمة مرور جديدة</th></tr></thead>
+                    <tbody id="usersBody"></tbody>
+                </table>
+            </div>
+            <form id="addUserForm" class="grid grid-cols-1 md:grid-cols-7 gap-2 mt-4 bg-gray-50 p-3 rounded-lg border">
+                <input class="inp" name="username" placeholder="اسم المستخدم" required>
+                <input class="inp" name="email" type="email" placeholder="البريد" required>
+                <input class="inp" name="password" type="password" placeholder="كلمة المرور" required minlength="6" autocomplete="new-password">
+                <input class="inp" name="password_confirm" type="password" placeholder="تأكيدها" required minlength="6" autocomplete="new-password">
+                <select class="inp" name="role"><option value="college_admin">مسؤول كلية</option><option value="user">مستخدم</option></select>
+                <select class="inp" name="college_id" id="userCollegeSelect" required></select>
+                <button type="submit" class="btn bg-purple-700 hover:bg-purple-800 text-white justify-center"><i class="fas fa-user-plus"></i> إنشاء</button>
+            </form>
+        </section>
+
+        <!-- Unified statuses -->
+        <section class="card">
+            <h2 class="text-xl font-black mb-1"><i class="fas fa-sliders-h text-amber-600"></i> الحالات ودرجات الخصم (موحّدة لكل الكليات)</h2>
+            <p class="text-sm text-gray-600 mb-4">أي تغيير هنا يؤثر على درجات دارسي الكليات الثلاث. الحالات الأساسية لا يمكن حذفها.</p>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead><tr><th>الرمز</th><th>الاسم</th><th>اللون</th><th>الخصم</th><th></th></tr></thead>
+                    <tbody id="statusesBody"></tbody>
+                </table>
+            </div>
+            <form id="addStatusForm" class="grid grid-cols-1 md:grid-cols-5 gap-2 mt-4 bg-gray-50 p-3 rounded-lg border">
+                <input class="inp" name="code" placeholder="الرمز الإنجليزي (مثال: mission)" required maxlength="20">
+                <input class="inp" name="ar" placeholder="الاسم (مثال: مأمورية)" required>
+                <input class="inp h-10" name="color" type="color" value="#3b82f6">
+                <input class="inp" name="weight" type="number" step="0.25" min="0" placeholder="الخصم" required>
+                <button type="submit" class="btn bg-gray-700 hover:bg-gray-800 text-white justify-center"><i class="fas fa-plus"></i> إضافة حالة</button>
+            </form>
+            <div class="mt-4 flex justify-end">
+                <button type="button" id="btnSaveStatuses" class="btn bg-amber-600 hover:bg-amber-700 text-white"><i class="fas fa-save"></i> حفظ الحالات</button>
+            </div>
+        </section>
+
+        <!-- Own password -->
+        <section class="card">
+            <h2 class="text-xl font-black mb-3"><i class="fas fa-key text-amber-600"></i> تغيير كلمة مروري</h2>
+            <form id="ownPasswordForm" class="grid grid-cols-1 md:grid-cols-4 gap-2">
+                <input class="inp" name="current_password" type="password" placeholder="كلمة المرور الحالية" required autocomplete="current-password">
+                <input class="inp" name="new_password" type="password" placeholder="الجديدة" required minlength="6" autocomplete="new-password">
+                <input class="inp" name="confirm_password" type="password" placeholder="تأكيدها" required minlength="6" autocomplete="new-password">
+                <button type="submit" class="btn bg-amber-600 hover:bg-amber-700 text-white justify-center">تغيير</button>
+            </form>
+        </section>
+    </main>
+
+    <script>
+        const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+        const DEFAULT_STATUS_CODES = {{ default_status_codes | tojson }};
+        const ROLE_LABELS = { academy_admin: 'إدارة الأكاديمية', college_admin: 'مسؤول كلية', user: 'مستخدم' };
+        let statuses = {};
+
+        async function api(url, method = 'GET', body) {
+            const opts = { method, headers: { 'X-CSRFToken': CSRF } };
+            if (body !== undefined) {
+                opts.headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(body);
+            }
+            const res = await fetch(url, opts);
+            let data = {};
+            try { data = await res.json(); } catch (e) { /* non-JSON */ }
+            if (!res.ok) throw new Error(data.error || `خطأ (${res.status})`);
+            return data;
+        }
+
+        function showMsg(text, ok = true) {
+            const box = document.getElementById('globalMsg');
+            box.className = 'msg ' + (ok ? 'msg-ok' : 'msg-err');
+            box.textContent = text;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Small DOM helpers: values are always set as text/properties, never as HTML
+        function el(tag, props = {}, children = []) {
+            const node = document.createElement(tag);
+            Object.assign(node, props);
+            children.forEach(c => node.append(c));
+            return node;
+        }
+        const cell = (...children) => el('td', {}, children);
+        const input = (value, props = {}) => el('input', Object.assign({ className: 'inp', value: value ?? '' }, props));
+
+        // --- Colleges ---
+        async function loadColleges() {
+            const colleges = await api('/api/academy/colleges');
+            const body = document.getElementById('collegesBody');
+            body.replaceChildren();
+            const select = document.getElementById('userCollegeSelect');
+            select.replaceChildren(...colleges.map(c => el('option', { value: c.id, textContent: c.name })));
+            colleges.forEach(c => {
+                const fields = {
+                    name: input(c.name, { maxLength: 100 }),
+                    header_line: input(c.header_line, { maxLength: 150 }),
+                    director_name: input(c.director_name, { maxLength: 150 }),
+                    director_title: input(c.director_title, { maxLength: 150 }),
+                };
+                const save = el('button', { type: 'button', className: 'btn bg-blue-50 text-blue-800 border border-blue-200', textContent: 'حفظ' });
+                save.onclick = async () => {
+                    try {
+                        await api(`/api/academy/colleges/${c.id}`, 'PUT',
+                            Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.value])));
+                        showMsg(`تم حفظ بيانات ${fields.name.value}`);
+                        await Promise.all([loadColleges(), loadUsers()]);
+                    } catch (e) { showMsg(e.message, false); }
+                };
+                body.append(el('tr', {}, [cell(fields.name), cell(fields.header_line), cell(fields.director_name),
+                    cell(fields.director_title), cell(String(c.students)), cell(String(c.users)), cell(save)]));
+            });
+        }
+
+        document.getElementById('addCollegeForm').onsubmit = async (e) => {
+            e.preventDefault();
+            try {
+                const created = await api('/api/academy/colleges', 'POST', Object.fromEntries(new FormData(e.target)));
+                showMsg(`تمت إضافة ${created.name}`);
+                e.target.reset();
+                await loadColleges();
+            } catch (err) { showMsg(err.message, false); }
+        };
+
+        // --- Accounts ---
+        async function loadUsers() {
+            const users = await api('/api/academy/users');
+            const body = document.getElementById('usersBody');
+            body.replaceChildren();
+            users.forEach(u => {
+                const pw = input('', { type: 'password', placeholder: '6 أحرف على الأقل', autocomplete: 'new-password' });
+                const reset = el('button', { type: 'button', className: 'btn bg-purple-50 text-purple-800 border border-purple-200', textContent: 'تعيين' });
+                reset.onclick = async () => {
+                    try {
+                        const r = await api(`/api/academy/users/${u.id}/reset-password`, 'POST', { password: pw.value });
+                        pw.value = '';
+                        showMsg(r.message);
+                        await loadUsers();
+                    } catch (e) { showMsg(e.message, false); }
+                };
+                const isSelf = u.username === {{ current_user.username | tojson }};
+                body.append(el('tr', {}, [
+                    cell(u.username), cell(u.email), cell(ROLE_LABELS[u.role] || u.role), cell(u.college || '—'),
+                    cell(u.must_change_password ? 'يجب تغيير كلمة المرور' : 'نشط'),
+                    isSelf ? cell('—') : cell(el('div', { className: 'flex gap-1' }, [pw, reset])),
+                ]));
+            });
+        }
+
+        document.getElementById('addUserForm').onsubmit = async (e) => {
+            e.preventDefault();
+            try {
+                await api('/register', 'POST', Object.fromEntries(new FormData(e.target)));
+                showMsg('تم إنشاء الحساب، ويجب على صاحبه تغيير كلمة المرور عند أول دخول');
+                e.target.reset();
+                await Promise.all([loadUsers(), loadColleges()]);
+            } catch (err) { showMsg(err.message, false); }
+        };
+
+        // --- Unified statuses (saved together; the server validates every field) ---
+        async function loadStatuses() {
+            statuses = await api('/api/settings');
+            renderStatuses();
+        }
+
+        function renderStatuses() {
+            const body = document.getElementById('statusesBody');
+            body.replaceChildren();
+            Object.entries(statuses).forEach(([code, s]) => {
+                const name = input(s.ar);
+                name.oninput = () => { statuses[code].ar = name.value; };
+                const color = input(s.color, { type: 'color', className: 'inp h-9' });
+                color.oninput = () => { statuses[code].color = color.value; };
+                const weight = input(s.weight, { type: 'number', step: '0.25', min: '0' });
+                weight.oninput = () => { statuses[code].weight = parseFloat(weight.value); };
+                let action = el('span', { className: 'text-gray-400 text-xs', textContent: 'أساسية' });
+                if (!DEFAULT_STATUS_CODES.includes(code)) {
+                    action = el('button', { type: 'button', className: 'btn bg-red-50 text-red-700 border border-red-200', textContent: 'حذف' });
+                    action.onclick = () => { delete statuses[code]; renderStatuses(); };
+                }
+                body.append(el('tr', {}, [cell(code), cell(name), cell(color), cell(weight), cell(action)]));
+            });
+        }
+
+        document.getElementById('addStatusForm').onsubmit = (e) => {
+            e.preventDefault();
+            const d = Object.fromEntries(new FormData(e.target));
+            const code = d.code.trim().toLowerCase().replace(/\s+/g, '_');
+            if (statuses[code]) { showMsg('يوجد حالة بنفس الرمز', false); return; }
+            statuses[code] = { ar: d.ar.trim(), color: d.color, weight: parseFloat(d.weight) };
+            renderStatuses();
+            e.target.reset();
+            showMsg('أُضيفت الحالة — اضغط «حفظ الحالات» لاعتمادها');
+        };
+
+        document.getElementById('btnSaveStatuses').onclick = async () => {
+            if (!confirm('سيُطبَّق هذا على درجات دارسي كل الكليات. متابعة؟')) return;
+            try {
+                await api('/api/settings', 'POST', { statuses });
+                showMsg('تم حفظ الحالات');
+                await loadStatuses();
+            } catch (e) { showMsg(e.message, false); }
+        };
+
+        // --- Own password / server ---
+        document.getElementById('ownPasswordForm').onsubmit = async (e) => {
+            e.preventDefault();
+            try {
+                const r = await api('/api/change-password', 'POST', Object.fromEntries(new FormData(e.target)));
+                e.target.reset();
+                showMsg(r.message);
+            } catch (err) { showMsg(err.message, false); }
+        };
+
+        document.getElementById('btnStopServer').onclick = async () => {
+            if (!confirm('سيتوقف البرنامج لكل الكليات. هل أنت متأكد؟')) return;
+            try {
+                await api('/api/shutdown', 'POST');
+                document.body.replaceChildren(el('div', { className: 'flex h-screen items-center justify-center text-2xl font-black',
+                    textContent: 'تم إيقاف الخادم. يمكنك إغلاق هذه النافذة.' }));
+            } catch (e) { showMsg(e.message, false); }
+        };
+
+        Promise.all([loadColleges(), loadUsers(), loadStatuses()]).catch(e => showMsg(e.message, false));
+    </script>
+</body>
+
+</html>
