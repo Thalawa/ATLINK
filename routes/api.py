@@ -22,6 +22,50 @@ ALLOWED_PHOTO_MIMES = ("image/png", "image/jpeg", "image/jpg", "image/gif", "ima
 PHOTO_DATA_URI_RE = re.compile(r"^data:image/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=\s]+$")
 
 
+HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+MAX_STATUS_CODE_LEN = 20  # Attendance.status is String(20)
+
+
+def json_body():
+    """Return the JSON object body, or {} if missing/invalid (avoids 415/500 on bad input)."""
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else {}
+
+
+def valid_status_codes():
+    """Status codes accepted for attendance: defaults merged with saved custom statuses (same as the UI)."""
+    return set(STATUSES_CONFIG) | set(get_statuses())
+
+
+def validate_statuses(statuses):
+    """Return an error message for an invalid statuses mapping, or None if it is valid."""
+    if not isinstance(statuses, dict) or not statuses:
+        return "statuses must be a non-empty object"
+    for code, info in statuses.items():
+        if not isinstance(code, str) or not code.strip() or len(code) > MAX_STATUS_CODE_LEN:
+            return f"Invalid status code: {code!r}"
+        if not isinstance(info, dict):
+            return f"Invalid status definition for {code}"
+        if not isinstance(info.get("ar"), str) or not info["ar"].strip():
+            return f"Status {code}: Arabic name is required"
+        if not isinstance(info.get("color"), str) or not HEX_COLOR_RE.match(info["color"]):
+            return f"Status {code}: color must be #RRGGBB"
+        weight = info.get("weight")
+        if isinstance(weight, bool) or not isinstance(weight, (int, float)) or weight < 0:
+            return f"Status {code}: weight must be a non-negative number"
+    return None
+
+
+def parse_manual_deduction(value):
+    """Return a non-negative float, or raise ValueError."""
+    if isinstance(value, bool):
+        raise ValueError
+    result = float(value)
+    if result < 0 or result != result:  # negative or NaN
+        raise ValueError
+    return result
+
+
 def normalize_photo(value):
     """Return a validated photo data URI, None to clear it, or raise ValueError.
 
@@ -160,9 +204,12 @@ def settings_api():
     if request.method == "POST":
         if not current_user.is_admin():
             return jsonify({"error": "Admin access required"}), 403
-        data = request.json
+        data = json_body()
         if "statuses" not in data:
             return jsonify({"error": "Missing statuses field"}), 400
+        error = validate_statuses(data["statuses"])
+        if error:
+            return jsonify({"error": error}), 400
         settings = Settings.query.filter_by(key="statuses").first()
         if settings:
             settings.value = json.dumps(data["statuses"])
@@ -181,22 +228,23 @@ def students_api():
     if request.method == "POST":
         if not current_user.is_admin():
             return jsonify({"error": "Admin access required"}), 403
-        data = request.json
+        data = json_body()
         required_fields = ["rank", "name", "country", "group_name"]
         if not all(field in data for field in required_fields):
             return jsonify({"error": "Missing required fields"}), 400
-        group_name = str(data["group_name"]).strip()
-        if not group_name:
-            return jsonify({"error": "Group name is required"}), 400
+        values = {f: str(data[f] if data[f] is not None else "").strip() for f in required_fields}
+        empty = [f for f in required_fields if not values[f]]
+        if empty:
+            return jsonify({"error": f"Required fields cannot be empty: {', '.join(empty)}"}), 400
         try:
             photo = normalize_photo(data.get("photo"))
         except ValueError as e:
             return jsonify({"error": str(e)}), 400
         student = Student(
-            rank=data["rank"],
-            name=data["name"],
-            country=data["country"],
-            group_name=group_name,
+            rank=values["rank"],
+            name=values["name"],
+            country=values["country"],
+            group_name=values["group_name"],
             photo=photo,
         )
         db.session.add(student)
@@ -269,7 +317,7 @@ def update_student(id):
 
     if "manual_deduction" in data:
         try:
-            student.manual_deduction = float(data["manual_deduction"])
+            student.manual_deduction = parse_manual_deduction(data["manual_deduction"])
         except (ValueError, TypeError):
             return jsonify({"error": "قيمة الخصم الإضافي غير صالحة"}), 400
 
@@ -470,15 +518,15 @@ def clear_all_students():
 @csrf_protect
 def update_manual_deduction(id):
     student = Student.query.get_or_404(id)
-    data = request.json
+    data = json_body()
     if "manual_deduction" not in data:
         return jsonify({"error": "Missing manual_deduction field"}), 400
     try:
-        student.manual_deduction = float(data["manual_deduction"])
-        db.session.commit()
-        return jsonify({"message": "Manual deduction updated successfully"})
-    except ValueError:
-        return jsonify({"error": "Invalid deduction value"}), 400
+        student.manual_deduction = parse_manual_deduction(data["manual_deduction"])
+    except (ValueError, TypeError):
+        return jsonify({"error": "Invalid deduction value (must be a number >= 0)"}), 400
+    db.session.commit()
+    return jsonify({"message": "Manual deduction updated successfully"})
 
 
 @bp.route("/api/attendance", methods=["GET", "POST"])
@@ -488,14 +536,19 @@ def attendance_api():
     if request.method == "POST":
         if not current_user.is_admin():
             return jsonify({"error": "Admin access required"}), 403
-        data = request.json
+        data = json_body()
         required_fields = ["student_id", "date", "status"]
         if not all(field in data for field in required_fields):
             return jsonify({"error": "Missing required fields"}), 400
         try:
-            date_obj = datetime.strptime(data["date"], "%Y-%m-%d").date()
+            date_obj = datetime.strptime(str(data["date"]), "%Y-%m-%d").date()
         except ValueError:
             return jsonify({"error": "Invalid date format. Use YYYY-MM-DD"}), 400
+        if data["status"] not in valid_status_codes():
+            return jsonify({"error": f"Unknown status: {data['status']}"}), 400
+        if isinstance(data["student_id"], bool) or not isinstance(data["student_id"], int) \
+                or db.session.get(Student, data["student_id"]) is None:
+            return jsonify({"error": "Student not found"}), 404
         record = Attendance.query.filter_by(student_id=data["student_id"], date=date_obj).first()
         if record:
             record.status = data["status"]

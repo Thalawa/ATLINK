@@ -141,6 +141,105 @@ class AttendanceAppTestCase(unittest.TestCase):
             # The header row itself must not be imported as a student
             self.assertEqual([s.name for s in Student.query.all()], ["أحمد علي"])
 
+    def test_settings_rejects_invalid_statuses(self):
+        good = {"ar": "حالة", "color": "#112233", "weight": 1}
+        bad_payloads = [
+            None, [], "x", {},                                   # body / statuses not an object
+            {"statuses": None}, {"statuses": []}, {"statuses": {}},
+            {"statuses": {"a": dict(good, ar="")}},             # empty Arabic name
+            {"statuses": {"a": dict(good, color="red")}},       # not #RRGGBB
+            {"statuses": {"a": dict(good, color="#12")}},
+            {"statuses": {"a": dict(good, weight=-1)}},         # negative weight
+            {"statuses": {"a": dict(good, weight="2")}},        # weight as string
+            {"statuses": {"a": "not-a-dict"}},
+            {"statuses": {"x" * 21: good}},                     # longer than the DB column
+        ]
+        for payload in bad_payloads:
+            res = self.app.post('/api/settings', data=json.dumps(payload), content_type='application/json')
+            self.assertEqual(res.status_code, 400, payload)
+        with app.app_context():
+            stored = json.loads(Settings.query.filter_by(key="statuses").first().value)
+        self.assertIn("present", stored)  # nothing was overwritten
+
+    def test_settings_accepts_real_custom_statuses(self):
+        # Copy of the statuses currently saved in the production database
+        real = {
+            "absent": {"ar": "غائب", "color": "#ef4444", "en": "Absent", "weight": 4},
+            "duty": {"ar": "مأمورية", "color": "#c69fad", "weight": 0},
+            "excused": {"ar": "عارضة", "color": "#f59e0b", "en": "Excused", "weight": 2},
+            "hosptal": {"ar": "حجز بالمست", "color": "#00fbff", "weight": 1},
+            "late": {"ar": "تأخير بدون إذن", "color": "#f99a9a", "en": "Late", "weight": 0.5},
+            "late_2": {"ar": "تأخير 2 محاضرة", "color": "#e0f63c", "weight": 1},
+            "late_3": {"ar": "تأخير 3 محاضرة", "color": "#3b82f6", "weight": 1.5},
+            "late_4": {"ar": "تأخير 4 محاضرة", "color": "#a9c8f9", "weight": 2},
+            "late_5": {"ar": "تأخير 5 محاضرة", "color": "#f63cb2", "weight": 2.5},
+            "medical": {"ar": "عيادة", "color": "#3b82f6", "en": "Medical", "weight": 1},
+            "present": {"ar": "حاضر", "color": "#22c55e", "en": "Present", "weight": 0},
+            "x": {"ar": "أذن 1", "color": "#c5ecca", "weight": 0.25},
+            "x2": {"ar": "أذن 2", "color": "#62ea84", "weight": 0.5},
+            "x3": {"ar": "أذن 3", "color": "#00787a", "weight": 0.75},
+        }
+        res = self.app.post('/api/settings', json={"statuses": real})
+        self.assertEqual(res.status_code, 200, res.data)
+
+        # Custom statuses are then valid for attendance
+        with app.app_context():
+            s = Student(rank="r", name="n", country="c", group_name="g")
+            db.session.add(s)
+            db.session.commit()
+            s_id = s.id
+        res = self.app.post('/api/attendance', json={"student_id": s_id, "date": "2026-07-20", "status": "late_2"})
+        self.assertEqual(res.status_code, 201, res.data)
+
+    def test_attendance_rejects_unknown_status_and_student(self):
+        with app.app_context():
+            s = Student(rank="r", name="n", country="c", group_name="g")
+            db.session.add(s)
+            db.session.commit()
+            s_id = s.id
+        cases = [
+            ({"student_id": s_id, "date": "2026-07-20", "status": "xyz"}, 400),
+            ({"student_id": 99999, "date": "2026-07-20", "status": "absent"}, 404),
+            ({"student_id": "1", "date": "2026-07-20", "status": "absent"}, 404),
+            ({"student_id": s_id, "date": "20-07-2026", "status": "absent"}, 400),
+            ({"student_id": s_id, "status": "absent"}, 400),
+        ]
+        for payload, expected in cases:
+            res = self.app.post('/api/attendance', json=payload)
+            self.assertEqual(res.status_code, expected, payload)
+        res = self.app.post('/api/attendance', data="not json", content_type='text/plain')
+        self.assertEqual(res.status_code, 400)
+        with app.app_context():
+            self.assertEqual(Attendance.query.count(), 0)
+
+    def test_add_student_rejects_blank_fields_and_trims(self):
+        for blank in ["", "   ", None]:
+            res = self.app.post('/api/students', json={"rank": "r", "name": blank, "country": "c", "group_name": "g"})
+            self.assertEqual(res.status_code, 400, repr(blank))
+        res = self.app.post('/api/students', json={"rank": " مقدم ", "name": "  أحمد  ", "country": "مصر", "group_name": " الأولى "})
+        self.assertEqual(res.status_code, 201)
+        with app.app_context():
+            s = Student.query.one()
+            self.assertEqual((s.rank, s.name, s.group_name), ("مقدم", "أحمد", "الأولى"))
+
+    def test_manual_deduction_validation(self):
+        with app.app_context():
+            s = Student(rank="r", name="n", country="c", group_name="g")
+            db.session.add(s)
+            db.session.commit()
+            s_id = s.id
+        url = f'/api/students/{s_id}/manual-deduction'
+        for bad in ["abc", -1, None, True, [], "nan"]:
+            res = self.app.patch(url, json={"manual_deduction": bad})
+            self.assertEqual(res.status_code, 400, repr(bad))
+        self.assertEqual(self.app.patch(url, json={}).status_code, 400)
+        self.assertEqual(self.app.patch(url, data="x", content_type='text/plain').status_code, 400)
+        self.assertEqual(self.app.put(f'/api/students/{s_id}', json={"manual_deduction": -3}).status_code, 400)
+        res = self.app.patch(url, json={"manual_deduction": "2.5"})
+        self.assertEqual(res.status_code, 200)
+        with app.app_context():
+            self.assertEqual(db.session.get(Student, s_id).manual_deduction, 2.5)
+
     def test_register_is_admin_only(self):
         from models import User
         form = {'username': 'newuser', 'email': 'newuser@test.com',
@@ -216,7 +315,7 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.assertIn('present', data)
 
         # Test POST
-        new_statuses = {"test": {"ar": "اختبار", "en": "Test", "color": "000000", "weight": 1.0}}
+        new_statuses = {"test": {"ar": "اختبار", "en": "Test", "color": "#000000", "weight": 1.0}}
         response = self.app.post('/api/settings', 
                                  data=json.dumps({"statuses": new_statuses}),
                                  content_type='application/json')
