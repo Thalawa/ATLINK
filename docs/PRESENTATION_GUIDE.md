@@ -2,7 +2,7 @@
 ## نظام تسجيل الحضور والانضباط الذكي (Portable Attendance System)
 
 تم إنشاء ملف العرض التقديمي رسمياً بصيغة **Microsoft PowerPoint (.pptx)** بدقة عالية ونسبة عرض **16:9** وتصميم احترافي:
-📁 **مسار الملف الجاهز:** `d:\MY WORK\attendance-app\Attendance_System_Presentation.pptx`
+📁 **مسار الملف الجاهز:** `docs/Attendance_System_Presentation.pptx` (يُعاد توليده بـ `python docs/create_presentation.py`، ويحتاج مكتبة `python-pptx`)
 
 ---
 

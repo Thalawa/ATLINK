@@ -735,7 +735,8 @@ def create_deck():
     p4.space_before = Pt(6)
 
     # Save presentation
-    output_path = r"d:\MY WORK\attendance-app\Attendance_System_Presentation.pptx"
+    # Saved next to this script (docs/), whatever the project folder is called
+    output_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Attendance_System_Presentation.pptx")
     prs.save(output_path)
     print(f"Presentation saved successfully to: {output_path}")
 
