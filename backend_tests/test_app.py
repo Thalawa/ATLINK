@@ -502,7 +502,7 @@ class AttendanceAppTestCase(unittest.TestCase):
         # Verify database record updated
         with app.app_context():
             from models import Student
-            updated_s = Student.query.get(s_id)
+            updated_s = db.session.get(Student, s_id)
             self.assertEqual(updated_s.name, "أحمد علي محمود")
             self.assertEqual(updated_s.rank, "رائد")
             self.assertEqual(updated_s.country, "الكويت")
@@ -582,7 +582,7 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.assertEqual(res_del.status_code, 200)
         with app.app_context():
             from models import Student
-            s_updated = Student.query.get(s_id)
+            s_updated = db.session.get(Student, s_id)
             self.assertIsNone(s_updated.photo)
 
     def test_student_photo_rejects_non_image_values(self):
@@ -773,7 +773,7 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.assertEqual(res_clear_bio.status_code, 200)
         with app.app_context():
             from models import Student
-            s = Student.query.get(id1)
+            s = db.session.get(Student, id1)
             self.assertIsNone(s.bio_data)
 
         # 3. Test bulk delete by IDs
@@ -783,9 +783,9 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.assertEqual(res_bulk.status_code, 200)
         with app.app_context():
             from models import Student
-            self.assertIsNone(Student.query.get(id1))
-            self.assertIsNone(Student.query.get(id3))
-            self.assertIsNotNone(Student.query.get(id2))
+            self.assertIsNone(db.session.get(Student, id1))
+            self.assertIsNone(db.session.get(Student, id3))
+            self.assertIsNotNone(db.session.get(Student, id2))
 
         # 4. Test delete by group name
         res_grp = self.app.post('/api/students/delete-group',
@@ -794,7 +794,7 @@ class AttendanceAppTestCase(unittest.TestCase):
         self.assertEqual(res_grp.status_code, 200)
         with app.app_context():
             from models import Student
-            self.assertIsNone(Student.query.get(id2))
+            self.assertIsNone(db.session.get(Student, id2))
 
     def test_smart_arabic_matching_and_no_duplicates(self):
         """Verify that Arabic spelling variants match properly and DO NOT create duplicate students."""

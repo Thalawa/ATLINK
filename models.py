@@ -2,9 +2,14 @@
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash
-from datetime import datetime
+from datetime import datetime, timezone
 
 db = SQLAlchemy()
+
+
+def utcnow():
+    """Naive UTC timestamp, same stored format as the deprecated datetime.utcnow()."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class User(UserMixin, db.Model):
@@ -16,7 +21,7 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     role = db.Column(db.String(20), default="user")  # "admin" or "user"
     password_changed = db.Column(db.Boolean, default=False)  # forced password change on first login
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     def set_password(self, password):
         """Hash and set password"""
@@ -51,7 +56,7 @@ class Student(db.Model):
     manual_deduction = db.Column(db.Float, default=0.0)
     bio_data = db.Column(db.Text, nullable=True)  # JSON-encoded extra bio fields (military_id, national_id, phone, address, etc.)
     photo = db.Column(db.Text, nullable=True)  # Base64 data URI or image URL
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     attendances = db.relationship(
         "Attendance", backref="student", lazy=True, cascade="all, delete-orphan"
@@ -81,6 +86,6 @@ class AuditLog(db.Model):
     target_id = db.Column(db.Integer, nullable=True)
     old_value = db.Column(db.Text, nullable=True)
     new_value = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     user = db.relationship("User", backref="audit_logs", lazy=True)

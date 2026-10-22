@@ -2,14 +2,11 @@
 import os
 import secrets
 import sys
-from datetime import datetime
 
 import json
 from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 
-from config import STATUSES_CONFIG, get_statuses
 from csrf import init_csrf
 
 
@@ -80,11 +77,10 @@ def create_app(test_config=None):
 
     @login_manager.user_loader
     def load_user(user_id):
-        from models import User
-        return User.query.get(int(user_id))
+        from models import db, User
+        return db.session.get(User, int(user_id))
 
     # CSRF
-    from csrf import init_csrf
     init_csrf(app)
 
     # Register blueprints

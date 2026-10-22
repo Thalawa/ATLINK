@@ -197,16 +197,6 @@ def dashboard():
     return render_template("index.html", is_admin=is_admin)
 
 
-@bp.route("/register", methods=["GET", "POST"])
-def register():
-    return redirect(url_for("auth.register"))
-
-
-@bp.route("/logout")
-def logout():
-    return redirect(url_for("auth.logout"))
-
-
 @bp.route("/api/settings", methods=["GET", "POST"])
 @login_required
 @csrf_protect
@@ -298,7 +288,7 @@ def students_api():
 @admin_required
 @csrf_protect
 def update_student(id):
-    student = Student.query.get_or_404(id)
+    student = db.get_or_404(Student, id)
     data = request.json or {}
 
     if "rank" in data:
@@ -374,7 +364,7 @@ def update_student(id):
 @admin_required
 @csrf_protect
 def upload_student_photo(id):
-    student = Student.query.get_or_404(id)
+    student = db.get_or_404(Student, id)
     if "file" in request.files:
         file = request.files["file"]
         if file and file.filename:
@@ -413,7 +403,7 @@ def upload_student_photo(id):
 @admin_required
 @csrf_protect
 def delete_student_photo(id):
-    student = Student.query.get_or_404(id)
+    student = db.get_or_404(Student, id)
     student.photo = None
     try:
         db.session.commit()
@@ -428,7 +418,7 @@ def delete_student_photo(id):
 @admin_required
 @csrf_protect
 def delete_student(id):
-    student = Student.query.get_or_404(id)
+    student = db.get_or_404(Student, id)
     name = student.name
     db.session.delete(student)
     db.session.commit()
@@ -529,7 +519,7 @@ def clear_all_students():
 @admin_required
 @csrf_protect
 def update_manual_deduction(id):
-    student = Student.query.get_or_404(id)
+    student = db.get_or_404(Student, id)
     data = json_body()
     if "manual_deduction" not in data:
         return jsonify({"error": "Missing manual_deduction field"}), 400

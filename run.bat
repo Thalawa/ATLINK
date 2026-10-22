@@ -10,12 +10,8 @@ call .\venv\Scripts\activate
 echo Checking/Installing dependencies...
 pip install --prefer-binary -r requirements.txt
 
-echo Applying database migrations...
-python scripts/add_manual_deduction_column.py
-python scripts/fix_db_settings.py
-python scripts/add_password_changed_column.py
-
+rem Database columns are added automatically on startup (init_db in main.py)
 echo.
-echo Starting server via run_app.py ...
-python run_app.py
+echo Starting server via app.py ...
+python app.py
 pause
