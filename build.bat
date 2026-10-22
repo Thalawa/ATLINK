@@ -7,9 +7,10 @@ if not exist venv (
 )
 call .\venv\Scripts\activate
 echo Installing PyInstaller...
-pip install pyinstaller
+pip install pyinstaller==6.20.0
 echo Bundling with PyInstaller...
-pyinstaller --noconfirm --onefile --add-data "templates;templates" --add-data "static;static" --name "AttendanceSystem" app.py
+rem All build settings (entry point, bundled templates/static, exe name) live in the spec file
+pyinstaller --noconfirm AttendanceSystem.spec
 echo.
 echo Build complete! The executable is in the "dist" folder.
 echo You can move "AttendanceSystem.exe" anywhere.

@@ -120,7 +120,7 @@ def run_server(app):
 def init_db(app):
     """Initialize database with default settings and auto-migrate missing columns if needed."""
     import sqlite3
-    from models import db, User, Settings, Student, Attendance
+    from models import db, User, Settings
 
     with app.app_context():
         # Auto-migrate SQLite schema for missing columns in existing databases
