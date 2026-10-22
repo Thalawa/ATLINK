@@ -244,14 +244,14 @@ class AttendanceAppTestCase(unittest.TestCase):
         """Mirror the production pattern: old record with attendance + real group,
         newer record from the bio import with bio data and the default group."""
         with app.app_context():
-            old = Student(rank="عقيد أح", name="أسامة عبد الله حنفي", country="المشاه", group_name="السابعة")
+            old = Student(rank="عقيد أح", name="أسامة عبد الرحيم صبري", country="المشاه", group_name="السابعة")
             db.session.add(old)
             db.session.flush()
             db.session.add_all([
                 Attendance(student_id=old.id, date=date(2026, 7, 20), status="late"),
                 Attendance(student_id=old.id, date=date(2026, 7, 21), status="absent"),
             ])
-            new = Student(rank="عقيد أح", name="اسامه عبد الله حنفى", country="المشاه", group_name="الأولى",
+            new = Student(rank="عقيد أح", name="اسامه عبد الرحيم صبرى", country="المشاه", group_name="الأولى",
                           bio_data=json.dumps({"الهاتف": "0100"}, ensure_ascii=False))
             other = Student(rank="r", name="شخص آخر", country="c", group_name="الثانية")
             db.session.add_all([new, other])
@@ -801,19 +801,19 @@ class AttendanceAppTestCase(unittest.TestCase):
         with app.app_context():
             from models import Student
             # Create students with standard spellings
-            s1 = Student(rank="عميد أح", name="أسامة عبد الله حنفي خليل", country="مشاه", group_name="الأولى")
-            s2 = Student(rank="عقيد", name="محمود المتولي عبد الفتاح الطنبولي", country="مشاه", group_name="الثانية")
+            s1 = Student(rank="عميد أح", name="أسامة عبد الرحيم صبري نصار", country="مشاه", group_name="الأولى")
+            s2 = Student(rank="عقيد", name="مصطفى الشناوي عبد الغفار البدري", country="مشاه", group_name="الثانية")
             db.session.add_all([s1, s2])
             db.session.commit()
 
         # Create Excel with spelling variations:
-        # - "اسامه عبد الله حنفى خليل" (Alef without hamza, Yeh as Alef Maksura)
-        # - "محمودالمتولى عبدالفتاح الطنبولى" (Joined compound names, Alef Maksura)
+        # - "اسامه عبد الرحيم صبرى نصار" (Alef without hamza, Teh Marbuta as Heh, Yeh as Alef Maksura)
+        # - "مصطفىالشناوى عبدالغفار البدرى" (Joined compound names, Alef Maksura)
         wb = openpyxl.Workbook()
         ws = wb.active
         ws.append(["م", "الرقم العسكرى", "الرتبة", "الاسم", "الرقم القومي", "الهاتف", "السلاح"])
-        ws.append([1, "112046", "عميد أح", "اسامه عبد الله حنفى خليل", "27911121400752", "01005363981", "مشاه"])
-        ws.append([2, "112047", "عقيد أح", "محمودالمتولى عبدالفتاح الطنبولى", "28011161300133", "01066436969", "مشاه"])
+        ws.append([1, "900001", "عميد أح", "اسامه عبد الرحيم صبرى نصار", "29001010100011", "01000000001", "مشاه"])
+        ws.append([2, "900002", "عقيد أح", "مصطفىالشناوى عبدالغفار البدرى", "29002020200022", "01000000002", "مشاه"])
 
         excel_io = io.BytesIO()
         wb.save(excel_io)
@@ -833,11 +833,11 @@ class AttendanceAppTestCase(unittest.TestCase):
             students = Student.query.all()
             self.assertEqual(len(students), 2)
             # Verify bio_data was merged into original student
-            matched_s1 = Student.query.filter_by(name="أسامة عبد الله حنفي خليل").first()
+            matched_s1 = Student.query.filter_by(name="أسامة عبد الرحيم صبري نصار").first()
             self.assertIsNotNone(matched_s1)
             bio1 = json.loads(matched_s1.bio_data)
-            self.assertEqual(bio1.get("الرقم العسكرى"), "112046")
-            self.assertEqual(bio1.get("الرقم القومي"), "27911121400752")
+            self.assertEqual(bio1.get("الرقم العسكرى"), "900001")
+            self.assertEqual(bio1.get("الرقم القومي"), "29001010100011")
 
 
 if __name__ == '__main__':
