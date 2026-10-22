@@ -83,6 +83,24 @@ def create_app(test_config=None):
     # CSRF
     init_csrf(app)
 
+    # Accounts with a temporary password (new, reset, or never changed) may only
+    # change it or log out. Redirecting once after login was not enough: any other
+    # URL could be opened directly with the temporary password.
+    PASSWORD_CHANGE_ALLOWED = {"auth.force_password_change", "auth.change_password",
+                               "auth.logout", "auth.login", "static"}
+
+    @app.before_request
+    def require_password_change():
+        from flask import request, redirect, url_for, jsonify
+        from flask_login import current_user
+        if not current_user.is_authenticated or current_user.password_changed:
+            return None
+        if request.endpoint in PASSWORD_CHANGE_ALLOWED:
+            return None
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "يجب تغيير كلمة المرور أولًا"}), 403
+        return redirect(url_for("auth.force_password_change"))
+
     # Register blueprints
     from routes.auth import bp as auth_bp
     from routes.api import bp as api_bp

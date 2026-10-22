@@ -915,6 +915,59 @@ class AttendanceAppTestCase(unittest.TestCase):
             with file_app.app_context():
                 db.session.remove(); db.engine.dispose()
 
+    # --- Forced password change cannot be bypassed ---
+
+    def test_temporary_password_blocks_everything_until_changed(self):
+        from models import User
+        with app.app_context():
+            u = User(college_id=self.college_id, username="temp_admin", email="temp@t.com",
+                     role="college_admin", password_changed=False)
+            u.set_password("temp-pass-1")
+            db.session.add(u)
+            db.session.commit()
+            s = Student(college_id=self.college_id, rank="r", name="دارس", country="c", group_name="g")
+            db.session.add(s)
+            db.session.commit()
+            s_id = s.id
+        c = app.test_client()
+        c.post('/login', data={'username': 'temp_admin', 'password': 'temp-pass-1'})
+        # pages redirect to the change-password page
+        for url in ['/dashboard', '/academy', '/register']:
+            res = c.get(url)
+            self.assertEqual(res.status_code, 302, url)
+            self.assertTrue(res.headers['Location'].endswith('/force-password-change'), url)
+        # API reads and writes are refused
+        self.assertEqual(c.get('/api/students').status_code, 403)
+        self.assertEqual(c.get('/api/attendance').status_code, 403)
+        self.assertEqual(c.post('/api/export', json={"start_date": "2026-07-01", "end_date": "2026-07-02"}).status_code, 403)
+        self.assertEqual(c.put(f'/api/students/{s_id}', json={"name": "x"}).status_code, 403)
+        self.assertEqual(c.post('/api/students/clear-all').status_code, 403)
+        with app.app_context():
+            self.assertEqual(db.session.get(Student, s_id).name, "دارس")
+        # the change-password page and logout stay reachable
+        self.assertEqual(c.get('/force-password-change').status_code, 200)
+        res = c.post('/force-password-change', data={'current_password': 'temp-pass-1',
+                                                      'new_password': 'final-pass-1', 'confirm_password': 'final-pass-1'})
+        self.assertEqual(res.status_code, 302)
+        # after changing it, everything works
+        self.assertEqual(c.get('/dashboard').status_code, 200)
+        self.assertEqual(len(c.get('/api/students').get_json()), 1)
+        self.assertEqual(c.get('/logout').status_code, 302)
+
+    def test_temporary_password_can_use_change_password_api(self):
+        from models import User
+        with app.app_context():
+            u = User(college_id=self.college_id, username="temp_user", email="tu@t.com", role="user", password_changed=False)
+            u.set_password("temp-pass-1")
+            db.session.add(u)
+            db.session.commit()
+        c = app.test_client()
+        c.post('/login', data={'username': 'temp_user', 'password': 'temp-pass-1'})
+        res = c.post('/api/change-password', json={"current_password": "temp-pass-1", "new_password": "final-pass-2",
+                                                    "confirm_password": "final-pass-2"})
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual(c.get('/api/students').status_code, 200)
+
     def test_register_is_admin_only(self):
         from models import User
         form = {'username': 'newuser', 'email': 'newuser@test.com',
