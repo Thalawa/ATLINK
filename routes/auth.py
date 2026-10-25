@@ -1,10 +1,63 @@
 """Authentication routes: login, register, logout, password change."""
+import math
+import threading
+from datetime import datetime, timedelta
+
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, session
 from flask_login import login_user, logout_user, login_required, current_user
 from models import db, User, College, ROLE_COLLEGE_ADMIN, ROLE_USER
 from csrf import csrf_protect
 
 bp = Blueprint("auth", __name__)
+
+# --- Login throttling ----------------------------------------------------------
+# The server is reachable by every college on the network: after MAX_FAILED_LOGINS
+# failed attempts for one account from one machine within LOGIN_WINDOW, further
+# attempts (even with the right password) are refused until the window passes.
+# Keyed by (account, client address) so nobody can lock an admin out from another PC.
+# In memory: enough for the single server process; cleared on restart.
+MAX_FAILED_LOGINS = 5
+LOGIN_WINDOW = timedelta(minutes=15)
+_failed_logins = {}  # (username, ip) -> [datetime, ...]
+_failed_lock = threading.Lock()
+
+
+def _login_key(username):
+    return (str(username).strip().lower(), request.remote_addr or "")
+
+
+def _recent_failures(key, now):
+    """Failures of key still inside the window (drops expired ones)."""
+    times = [t for t in _failed_logins.get(key, []) if now - t < LOGIN_WINDOW]
+    if times:
+        _failed_logins[key] = times
+    else:
+        _failed_logins.pop(key, None)
+    return times
+
+
+def login_locked_minutes(username):
+    """Minutes left before this account may try again from this machine, or 0."""
+    now = datetime.now()
+    with _failed_lock:
+        times = _recent_failures(_login_key(username), now)
+    if len(times) < MAX_FAILED_LOGINS:
+        return 0
+    remaining = LOGIN_WINDOW - (now - times[-MAX_FAILED_LOGINS])
+    return max(1, math.ceil(remaining.total_seconds() / 60))
+
+
+def record_failed_login(username):
+    now = datetime.now()
+    with _failed_lock:
+        key = _login_key(username)
+        _recent_failures(key, now)
+        _failed_logins.setdefault(key, []).append(now)
+
+
+def clear_failed_logins(username):
+    with _failed_lock:
+        _failed_logins.pop(_login_key(username), None)
 
 
 def is_safe_next_url(target):
@@ -27,9 +80,17 @@ def login():
                 return jsonify({"error": error}), 400
             return render_template("login.html", error=error)
 
+        locked = login_locked_minutes(username)
+        if locked:
+            error = f"محاولات دخول فاشلة كثيرة لهذا الحساب. حاول مرة أخرى بعد {locked} دقيقة."
+            if request.is_json:
+                return jsonify({"error": error}), 429
+            return render_template("login.html", error=error), 429
+
         user = User.query.filter_by(username=username).first()
 
         if user and user.check_password(password):
+            clear_failed_logins(username)
             login_user(user)
             # Force password change on first login
             if not user.password_changed:
@@ -39,6 +100,7 @@ def login():
                 return redirect(next_page)
             return redirect(url_for("api.dashboard"))
         else:
+            record_failed_login(username)  # unknown usernames count too (no account guessing)
             error = "Invalid username or password"
             if request.is_json:
                 return jsonify({"error": error}), 401

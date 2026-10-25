@@ -24,6 +24,10 @@
         th { background: #f9fafb; font-weight: 800; font-size: .85rem; color: #374151; }
         .msg { padding: .6rem .8rem; border-radius: .5rem; font-weight: 700; margin-bottom: .75rem; }
         .msg-ok { background: #dcfce7; color: #166534; } .msg-err { background: #fee2e2; color: #991b1b; }
+        /* one section at a time, chosen from the buttons bar */
+        .nav-btn { background: #fff; border: 1px solid #d1d5db; color: #374151; }
+        .nav-btn:hover { background: #eff6ff; }
+        .nav-btn.active { background: #1e3a8a; border-color: #1e3a8a; color: #fff; }
     </style>
 </head>
 
@@ -32,7 +36,7 @@
         <div class="max-w-6xl mx-auto px-4 py-5 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-black">إدارة الأكاديمية</h1>
-                <p class="opacity-90 font-bold text-sm">الكليات · الحسابات · الحالات ودرجات الخصم الموحّدة</p>
+                <p class="opacity-90 font-bold text-sm">المتابعة اليومية والمقارنة · الكليات · الحسابات · الحالات ودرجات الخصم الموحّدة</p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <span class="btn bg-white bg-opacity-10"><i class="fas fa-user-shield"></i> {{ current_user.username }}</span>
@@ -43,15 +47,27 @@
     </header>
 
     <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+        <nav id="sectionNav" class="flex flex-wrap gap-2">
+            <a href="#daily" class="btn nav-btn" data-nav="daily"><i class="fas fa-chart-bar"></i> المتابعة اليومية</a>
+            <a href="#period" class="btn nav-btn" data-nav="period"><i class="fas fa-chart-line"></i> المقارنة على فترة</a>
+            <a href="#colleges" class="btn nav-btn" data-nav="colleges"><i class="fas fa-university"></i> الكليات</a>
+            <a href="#accounts" class="btn nav-btn" data-nav="accounts"><i class="fas fa-users-cog"></i> الحسابات</a>
+            <a href="#statuses" class="btn nav-btn" data-nav="statuses"><i class="fas fa-sliders-h"></i> الحالات ودرجات الخصم</a>
+            <a href="#report" class="btn nav-btn" data-nav="report"><i class="fas fa-signature"></i> ترويسة وتوقيع التقارير</a>
+            <a href="#backup" class="btn nav-btn" data-nav="backup"><i class="fas fa-database"></i> النسخ الاحتياطي</a>
+            <a href="#password" class="btn nav-btn" data-nav="password"><i class="fas fa-key"></i> تغيير كلمة مروري</a>
+        </nav>
         <div id="globalMsg"></div>
 
         <!-- Daily monitoring (read only) -->
-        <section class="card">
+        <section class="card" data-section="daily">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h2 class="text-xl font-black"><i class="fas fa-chart-bar text-green-700"></i> المتابعة اليومية</h2>
                 <div class="flex items-center gap-2">
                     <input type="date" id="dailyDate" class="inp" style="width: auto;">
                     <button type="button" id="btnToday" class="btn bg-gray-100 border">اليوم</button>
+                    <button type="button" id="btnPrintReport" class="btn bg-blue-700 hover:bg-blue-800 text-white"><i class="fas fa-print"></i> طباعة التقرير المجمّع</button>
+                    <button type="button" id="btnWordReport" class="btn bg-blue-50 text-blue-800 border border-blue-200"><i class="fas fa-file-word"></i> تصدير Word</button>
                 </div>
             </div>
             <div id="dailyWeekend" class="msg bg-yellow-50 text-yellow-800 hidden">يوم إجازة (الخميس/الجمعة): لا يُسجَّل فيه حضور.</div>
@@ -66,7 +82,7 @@
         </section>
 
         <!-- Period comparison (read only) -->
-        <section class="card">
+        <section class="card" data-section="period">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h2 class="text-xl font-black"><i class="fas fa-chart-line text-indigo-700"></i> المقارنة على فترة</h2>
                 <div class="flex flex-wrap items-center gap-2">
@@ -94,8 +110,18 @@
                 عمود «أيام بها تسجيل» يكشف الأيام التي لم تُسجِّل فيها الكلية شيئًا. مستويات الخصم بنفس ألوان تصدير Excel (8 / 12 / 16).</p>
         </section>
 
+        <!-- Backups -->
+        <section class="card" data-section="backup">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+                <h2 class="text-xl font-black"><i class="fas fa-database text-teal-700"></i> النسخ الاحتياطي</h2>
+                <button type="button" id="btnBackupNow" class="btn bg-teal-700 hover:bg-teal-800 text-white"><i class="fas fa-save"></i> نسخة احتياطية الآن</button>
+            </div>
+            <div id="backupStatus" class="text-sm"></div>
+            <p class="text-xs text-gray-500 mt-2">نسخة تلقائية عند تشغيل البرنامج ثم يوميًا. مجلد النسخ ومدة الاحتفاظ يُحدَّدان في ملف الإعدادات على جهاز الخادم.</p>
+        </section>
+
         <!-- Colleges -->
-        <section class="card">
+        <section class="card" data-section="colleges">
             <h2 class="text-xl font-black mb-1"><i class="fas fa-university text-blue-700"></i> الكليات</h2>
             <p class="text-sm text-gray-600 mb-4">الترويسة وعنوان اليومية واسم المدير وصفته تظهر في تقارير الكلية.</p>
             <div class="overflow-x-auto">
@@ -115,7 +141,7 @@
         </section>
 
         <!-- Accounts -->
-        <section class="card">
+        <section class="card" data-section="accounts">
             <h2 class="text-xl font-black mb-1"><i class="fas fa-users-cog text-purple-700"></i> الحسابات</h2>
             <p class="text-sm text-gray-600 mb-4">إعادة تعيين كلمة المرور تُجبر صاحب الحساب على تغييرها عند الدخول.</p>
             <div class="overflow-x-auto">
@@ -136,7 +162,7 @@
         </section>
 
         <!-- Unified statuses -->
-        <section class="card">
+        <section class="card" data-section="statuses">
             <h2 class="text-xl font-black mb-1"><i class="fas fa-sliders-h text-amber-600"></i> الحالات ودرجات الخصم (موحّدة لكل الكليات)</h2>
             <p class="text-sm text-gray-600 mb-4">أي تغيير هنا يؤثر على درجات دارسي الكليات الثلاث. الحالات الأساسية لا يمكن حذفها.</p>
             <div class="overflow-x-auto">
@@ -157,8 +183,21 @@
             </div>
         </section>
 
+        <!-- Academy report header / signature -->
+        <section class="card" data-section="report">
+            <h2 class="text-xl font-black mb-1"><i class="fas fa-signature text-blue-700"></i> ترويسة وتوقيع تقارير الأكاديمية</h2>
+            <p class="text-sm text-gray-600 mb-4">تظهر في التقرير اليومي المجمّع (الطباعة وملف Word).</p>
+            <form id="reportSettingsForm" class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <label class="text-sm font-bold">سطر الترويسة<input class="inp mt-1" name="header_line" maxlength="200"></label>
+                <label class="text-sm font-bold">عنوان التقرير<input class="inp mt-1" name="title" maxlength="200"></label>
+                <label class="text-sm font-bold">اسم الموقّع<input class="inp mt-1" name="signature_name" maxlength="200"></label>
+                <label class="text-sm font-bold">صفة الموقّع<input class="inp mt-1" name="signature_title" maxlength="200"></label>
+                <div class="md:col-span-2 flex justify-end"><button type="submit" class="btn bg-blue-700 hover:bg-blue-800 text-white"><i class="fas fa-save"></i> حفظ</button></div>
+            </form>
+        </section>
+
         <!-- Own password -->
-        <section class="card">
+        <section class="card" data-section="password">
             <h2 class="text-xl font-black mb-3"><i class="fas fa-key text-amber-600"></i> تغيير كلمة مروري</h2>
             <form id="ownPasswordForm" class="grid grid-cols-1 md:grid-cols-4 gap-2">
                 <input class="inp" name="current_password" type="password" placeholder="كلمة المرور الحالية" required autocomplete="current-password">
@@ -187,6 +226,26 @@
             if (!res.ok) throw new Error(data.error || `خطأ (${res.status})`);
             return data;
         }
+
+        // --- Sections: only the one named in the URL hash is shown (default: daily) ---
+        const SECTIONS = [...document.querySelectorAll('section[data-section]')];
+        SECTIONS.filter(sec => sec.dataset.section !== 'daily').forEach(sec => {
+            const back = document.createElement('a');
+            back.href = '#daily';
+            back.className = 'btn bg-gray-100 border text-sm mb-3';
+            back.innerHTML = '<i class="fas fa-arrow-right"></i> رجوع للمتابعة اليومية';
+            sec.prepend(back);
+        });
+        function showSection() {
+            const wanted = location.hash.slice(1);
+            const id = SECTIONS.some(sec => sec.dataset.section === wanted) ? wanted : 'daily';
+            SECTIONS.forEach(sec => sec.classList.toggle('hidden', sec.dataset.section !== id));
+            document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === id));
+            const box = document.getElementById('globalMsg');  // a message belongs to the section it came from
+            box.className = ''; box.textContent = '';
+        }
+        window.addEventListener('hashchange', showSection);
+        showSection();
 
         function showMsg(text, ok = true) {
             const box = document.getElementById('globalMsg');
@@ -476,7 +535,134 @@
         document.querySelectorAll('[data-days]').forEach(b => b.onclick = () => setLastDays(Number(b.dataset.days)));
         document.getElementById('btnPeriod').onclick = () => loadPeriod().catch(e => showMsg(e.message, false));
 
-        Promise.all([loadDaily(), setLastDays(7), loadColleges(), loadUsers(), loadStatuses()]).catch(e => showMsg(e.message, false));
+        // --- Academy report settings ---
+        async function loadReportSettings() {
+            const st = await api('/api/academy/report-settings');
+            const f = document.getElementById('reportSettingsForm');
+            Object.entries(st).forEach(([k, v]) => { if (f.elements[k]) f.elements[k].value = v; });
+        }
+        document.getElementById('reportSettingsForm').onsubmit = async (e) => {
+            e.preventDefault();
+            try {
+                await api('/api/academy/report-settings', 'PUT', Object.fromEntries(new FormData(e.target)));
+                showMsg('تم حفظ ترويسة وتوقيع تقارير الأكاديمية');
+            } catch (err) { showMsg(err.message, false); }
+        };
+
+        // --- Consolidated daily report (print / Word). The report is built as HTML, so EVERY
+        // value goes through escapeHtml (names come from imported Excel files). ---
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return '';
+            return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        const DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+        function buildReportHtml(d) {
+            const e = escapeHtml, st = d.settings;
+            const dayName = DAY_NAMES[new Date(d.date + 'T00:00:00').getDay()];
+            const out = (g) => g.total - g.present;
+            const strengthRow = (r, bold) => `<tr${bold ? ' style="font-weight:bold;background:#f1f5f9"' : ''}>
+                <td>${e(r.name)}</td>
+                <td>${r.egyptian.total}</td><td>${r.egyptian.present}</td><td>${out(r.egyptian)}</td>
+                <td>${r.foreign.total}</td><td>${r.foreign.present}</td><td>${out(r.foreign)}</td>
+                <td>${r.total}</td><td>${r.present}</td><td>${r.total - r.present}</td>
+                <td>${r.rate === null ? '—' : r.rate + '%'}</td></tr>`;
+            const used = Object.keys(d.statuses).filter(c => d.academy.by_status[c]);
+            const statusRow = (r, bold) => `<tr${bold ? ' style="font-weight:bold;background:#f1f5f9"' : ''}><td>${e(r.name)}</td>
+                ${used.map(c => `<td>${r.by_status[c] || 0}</td>`).join('')}<td>${r.infractions}</td><td>${r.deductions}</td></tr>`;
+            const lists = d.colleges.map(c => `
+                <h3>${e(c.name)} — المخالفون (${c.infraction_list.length})</h3>
+                ${c.infraction_list.length ? `<table><thead><tr><th>م</th><th>الرتبة</th><th>الاسم</th><th>الجماعة</th><th>مصري / وافد</th><th>الحالة</th><th>الخصم</th></tr></thead><tbody>
+                ${c.infraction_list.map((s, i) => `<tr><td>${i + 1}</td><td>${e(s.rank)}</td><td style="text-align:right">${e(s.name)}</td><td>${e(s.group_name)}</td>
+                    <td>${s.foreign ? 'وافد' : 'مصري'}</td><td>${e(s.status)}</td><td>${s.weight}</td></tr>`).join('')}
+                </tbody></table>` : '<p>لا توجد مخالفات.</p>'}`).join('');
+            return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${e(st.title)} ${e(d.date)}</title>
+                <style>
+                    body { font-family: 'Simplified Arabic', Tahoma, Arial, sans-serif; direction: rtl; margin: 24px; color: #000; }
+                    .head { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 12px; }
+                    h1 { text-align: center; font-size: 18pt; text-decoration: underline; margin: 8px 0; }
+                    h2 { font-size: 13pt; margin: 18px 0 6px; } h3 { font-size: 12pt; margin: 14px 0 6px; }
+                    table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 10.5pt; }
+                    th, td { border: 1px solid #000; padding: 4px 6px; text-align: center; }
+                    th { background: #e2e8f0; }
+                    .sig { margin-top: 40px; text-align: center; width: 40%; margin-right: auto; font-weight: bold; }
+                </style></head><body>
+                <div class="head"><div>${e(st.header_line)}<br>إدارة الأكاديمية</div><div>التاريخ: ${e(d.date)}م</div></div>
+                <h1>${e(st.title)}</h1>
+                <div style="text-align:center;font-weight:bold">عن يوم ${dayName} الموافق ${e(d.date)}م${d.is_weekend ? ' (يوم إجازة)' : ''}</div>
+                <h2>أولاً: القوة والموجود والخارج</h2>
+                <table><thead>
+                    <tr><th rowspan="2">الكلية</th><th colspan="3">مصريون</th><th colspan="3">وافدون</th><th colspan="3">الإجمالي</th><th rowspan="2">نسبة الحضور</th></tr>
+                    <tr><th>القوة</th><th>الموجود</th><th>الخارج</th><th>القوة</th><th>الموجود</th><th>الخارج</th><th>القوة</th><th>الموجود</th><th>الخارج</th></tr>
+                </thead><tbody>${d.colleges.map(r => strengthRow(r, false)).join('')}${strengthRow(d.academy, true)}</tbody></table>
+                <h2>ثانياً: المخالفات حسب الحالة</h2>
+                ${used.length ? `<table><thead><tr><th>الكلية</th>${used.map(c => `<th>${e(d.statuses[c].ar)}</th>`).join('')}<th>الإجمالي</th><th>الخصم</th></tr></thead>
+                <tbody>${d.colleges.map(r => statusRow(r, false)).join('')}${statusRow(d.academy, true)}</tbody></table>` : '<p>لا توجد مخالفات في هذا اليوم.</p>'}
+                <h2>ثالثاً: كشوف المخالفين</h2>${lists}
+                <div class="sig"><div>التوقيع /</div><div style="margin-top:30px">${e(st.signature_name)}</div><div>${e(st.signature_title)}</div></div>
+                </body></html>`;
+        }
+
+        async function fetchDailyReport() {
+            const day = document.getElementById('dailyDate').value;
+            return api(`/api/academy/daily-report?date=${encodeURIComponent(day)}`);
+        }
+
+        document.getElementById('btnPrintReport').onclick = async () => {
+            const win = window.open('', '_blank');
+            if (!win) { showMsg('يرجى السماح بالنوافذ المنبثقة لطباعة التقرير', false); return; }
+            try {
+                const d = await fetchDailyReport();
+                win.document.open();
+                win.document.write(buildReportHtml(d));
+                win.document.close();
+                win.focus();
+                setTimeout(() => win.print(), 300);
+            } catch (e) { win.close(); showMsg(e.message, false); }
+        };
+
+        document.getElementById('btnWordReport').onclick = async () => {
+            try {
+                const d = await fetchDailyReport();
+                const blob = new Blob(['﻿', buildReportHtml(d)], { type: 'application/msword;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = el('a', { href: url, download: `التقرير_اليومي_المجمع_${d.date}.doc` });
+                document.body.append(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            } catch (e) { showMsg(e.message, false); }
+        };
+
+        // --- Backups ---
+        function renderBackup(b) {
+            const s = b.status || {};
+            const line = (label, value, cls = '') => el('div', { className: `py-0.5 ${cls}` }, [
+                el('span', { className: 'font-bold', textContent: `${label}: ` }), String(value ?? '—')]);
+            const box = document.getElementById('backupStatus');
+            const state = s.ok === undefined ? line('الحالة', 'لم تُؤخذ أي نسخة بعد', 'text-gray-600')
+                : s.ok ? line('آخر نسخة', `ناجحة — ${s.last_success}`, 'text-green-700')
+                : line('آخر محاولة', `فشلت — ${s.last_attempt}: ${s.error}`, 'text-red-700');
+            box.replaceChildren(
+                state,
+                s.ok === false && s.last_success ? line('آخر نسخة ناجحة', s.last_success) : '',
+                line('مجلد النسخ', b.backup_dir || 'غير محدد — يجب تحديده في ملف الإعدادات', b.backup_dir ? '' : 'text-red-700'),
+                line('مدة الاحتفاظ', `${b.keep_days} يومًا`),
+                line('ملف الإعدادات على الخادم', b.config_file, 'text-gray-500'),
+            );
+        }
+        async function loadBackup() { renderBackup(await api('/api/academy/backup')); }
+        document.getElementById('btnBackupNow').onclick = async () => {
+            try {
+                const b = await api('/api/academy/backup', 'POST');
+                renderBackup(b);
+                showMsg(b.status.ok ? 'تم أخذ نسخة احتياطية بنجاح' : `فشل النسخ الاحتياطي: ${b.status.error}`, b.status.ok);
+            } catch (e) { showMsg(e.message, false); }
+        };
+
+        Promise.all([loadDaily(), setLastDays(7), loadColleges(), loadUsers(), loadStatuses(), loadReportSettings(), loadBackup()])
+            .catch(e => showMsg(e.message, false));
     </script>
 </body>
 

@@ -3,13 +3,14 @@
 The academy admin manages the academy-wide setup but never edits students or
 attendance; college data stays with each college admin.
 """
+import json
+from datetime import datetime, date, timedelta
+
 from flask import Blueprint, render_template, redirect, url_for, jsonify, request, session
 from flask_login import login_required, current_user
 from sqlalchemy import func
 
-from datetime import datetime, date, timedelta
-
-from models import db, College, Student, User, Attendance
+from models import db, College, Student, User, Attendance, Settings
 from config import academy_admin_required, STATUSES_CONFIG, get_statuses, is_foreign_country
 from csrf import csrf_protect
 from routes.api import json_body, VIEW_COLLEGE_KEY
@@ -307,3 +308,102 @@ def period_api():
     if (end - start).days + 1 > MAX_PERIOD_DAYS:
         return jsonify({"error": f"الفترة أطول من {MAX_PERIOD_DAYS} يومًا"}), 400
     return jsonify(period_summary(start, end))
+
+
+# --- Consolidated daily report (read only) -----------------------------------
+REPORT_SETTINGS_KEY = "academy_report"
+REPORT_SETTINGS_DEFAULTS = {
+    "header_line": "الأكاديمية العسكرية للدراسات العليا والإستراتيجية",
+    "title": "التقرير اليومي المجمّع لتمام دارسي الأكاديمية",
+    "signature_name": "",
+    "signature_title": "",
+}
+REPORT_SETTINGS_MAX = 200
+
+
+def load_report_settings():
+    row = Settings.query.filter_by(key=REPORT_SETTINGS_KEY).first()
+    stored = {}
+    if row:
+        try:
+            stored = json.loads(row.value)
+        except (TypeError, ValueError):
+            stored = {}
+    return {k: str(stored.get(k, default) or "") for k, default in REPORT_SETTINGS_DEFAULTS.items()}
+
+
+@bp.route("/api/academy/report-settings", methods=["GET", "PUT"])
+@login_required
+@academy_admin_required
+@csrf_protect
+def report_settings_api():
+    if request.method == "GET":
+        return jsonify(load_report_settings())
+    data = json_body()
+    values = load_report_settings()
+    for key in REPORT_SETTINGS_DEFAULTS:
+        if key in data:
+            value = str(data[key] if data[key] is not None else "").strip()
+            if len(value) > REPORT_SETTINGS_MAX:
+                return jsonify({"error": f"{key} is too long (max {REPORT_SETTINGS_MAX})"}), 400
+            values[key] = value
+    row = Settings.query.filter_by(key=REPORT_SETTINGS_KEY).first()
+    if row is None:
+        row = Settings(key=REPORT_SETTINGS_KEY, value="{}")
+        db.session.add(row)
+    row.value = json.dumps(values, ensure_ascii=False)
+    db.session.commit()
+    return jsonify(values)
+
+
+@bp.route("/api/academy/daily-report")
+@login_required
+@academy_admin_required
+def daily_report_api():
+    """Daily summary + the list of students with an infraction, per college."""
+    day_str = request.args.get("date")
+    try:
+        day = datetime.strptime(day_str, "%Y-%m-%d").date() if day_str else date.today()
+    except ValueError:
+        return jsonify({"error": "Invalid date format. Use YYYY-MM-DD"}), 400
+    summary = daily_summary(day)
+    statuses = {**STATUSES_CONFIG, **get_statuses()}
+    rows = (db.session.query(Student.college_id, Student.rank, Student.name, Student.group_name, Student.country,
+                             Attendance.status)
+            .join(Attendance, Attendance.student_id == Student.id)
+            .filter(Attendance.date == day, Attendance.status != "present", Student.college_id.isnot(None))
+            .order_by(Student.college_id, Student.group_name, Student.name).all())
+    infractions = {}
+    for college_id, rank, name, group_name, country, status in rows:
+        info = statuses.get(status, {})
+        infractions.setdefault(college_id, []).append({
+            "rank": rank, "name": name, "group_name": group_name,
+            "foreign": is_foreign_country(country),
+            "status": info.get("ar", status), "weight": float(info.get("weight", 0) or 0),
+        })
+    for college in summary["colleges"]:
+        college["infraction_list"] = infractions.get(college["id"], [])
+    summary["settings"] = load_report_settings()
+    return jsonify(summary)
+
+
+# --- Backups (status + run now) ------------------------------------------------
+@bp.route("/api/academy/backup", methods=["GET", "POST"])
+@login_required
+@academy_admin_required
+@csrf_protect
+def backup_api():
+    import backup
+    from flask import current_app
+    from main import database_file
+    instance_path = current_app.config["INSTANCE_PATH"]
+    if request.method == "POST":
+        db_file = database_file(current_app)
+        if db_file is None:
+            return jsonify({"error": "No database file to back up"}), 400
+        status = backup.run_backup(db_file, instance_path)
+    else:
+        status = backup.load_status(instance_path)
+    config = backup.load_config(instance_path)
+    return jsonify({"status": status, "backup_dir": config["backup_dir"], "keep_days": config["backup_keep_days"],
+                    "config_file": backup.config_path(instance_path)})

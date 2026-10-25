@@ -6,15 +6,24 @@ from main import create_app
 from models import db, Student, Settings, Attendance
 from datetime import date
 
+import tempfile
+
 # In-memory database: tests must never touch instance/attendance.db
+# (and a temporary instance folder for server_config.json / backup status)
+TEST_INSTANCE = tempfile.mkdtemp(prefix="attendance-test-instance-")
+import atexit, shutil
+atexit.register(shutil.rmtree, TEST_INSTANCE, ignore_errors=True)
 app = create_app({
     "TESTING": True,
     "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
     "SECRET_KEY": "test-secret-key",
+    "INSTANCE_PATH": TEST_INSTANCE,
 })
 
 class AttendanceAppTestCase(unittest.TestCase):
     def setUp(self):
+        import routes.auth
+        routes.auth._failed_logins.clear()  # login throttling state is per process
         self.app = app.test_client()
         with app.app_context():
             db.create_all()
@@ -1155,6 +1164,259 @@ class AttendanceAppTestCase(unittest.TestCase):
         academy.get('/logout')
         with academy.session_transaction() as sess:
             self.assertNotIn("academy_view_college_id", sess)
+
+    # --- Multi-college stage 3.4: consolidated daily report ---
+
+    def test_academy_report_settings(self):
+        academy = self._academy_client()
+        st = academy.get('/api/academy/report-settings').get_json()
+        self.assertEqual(st["header_line"], "الأكاديمية العسكرية للدراسات العليا والإستراتيجية")
+        self.assertEqual((st["signature_name"], st["signature_title"]), ("", ""))
+        res = academy.put('/api/academy/report-settings', json={"signature_name": " لواء / مدير الأكاديمية ",
+                                                                 "signature_title": "مدير الأكاديمية", "unknown": "x"})
+        self.assertEqual(res.status_code, 200)
+        st = academy.get('/api/academy/report-settings').get_json()
+        self.assertEqual((st["signature_name"], st["signature_title"]), ("لواء / مدير الأكاديمية", "مدير الأكاديمية"))
+        self.assertNotIn("unknown", st)
+        self.assertEqual(academy.put('/api/academy/report-settings', json={"title": "x" * 201}).status_code, 400)
+        # unified statuses are untouched by this separate settings row
+        self.assertIn("present", academy.get('/api/settings').get_json())
+        for client in (self.app, self._user_client()):
+            self.assertEqual(client.get('/api/academy/report-settings').status_code, 403)
+            self.assertEqual(client.put('/api/academy/report-settings', json={"title": "x"}).status_code, 403)
+
+    def test_academy_daily_report_lists_infractions(self):
+        b_id = self._two_colleges_with_attendance()
+        academy = self._academy_client()
+        d = academy.get('/api/academy/daily-report?date=2026-07-20').get_json()
+        a = next(c for c in d["colleges"] if c["id"] == self.college_id)
+        b = next(c for c in d["colleges"] if c["id"] == b_id)
+        self.assertEqual([(s["name"], s["status"], s["weight"], s["foreign"]) for s in a["infraction_list"]],
+                         [("أ1", "غائب", 4.0, False), ("أ3", "تأخير", 0.5, True)])
+        self.assertEqual([(s["name"], s["status"], s["foreign"]) for s in b["infraction_list"]], [("ب1", "عيادة", True)])
+        # same numbers as the daily monitoring
+        self.assertEqual((a["present"], a["infractions"], a["egyptian"], a["foreign"]),
+                         (2, 2, {"total": 3, "present": 2}, {"total": 1, "present": 0}))
+        self.assertIn("signature_name", d["settings"])
+        self.assertEqual(academy.get('/api/academy/daily-report?date=bad').status_code, 400)
+        self.assertEqual(self.app.get('/api/academy/daily-report').status_code, 403)
+
+    # --- Stage 4.1: concurrent use on a real database file ---
+
+    def test_concurrent_writes_from_several_colleges(self):
+        """3 colleges x 4 parallel clients each save 15 attendance records at the same
+        time on a file database: no request may fail and no record may be lost."""
+        import tempfile, os, threading, sqlite3
+        from datetime import timedelta
+        from main import init_db
+        from models import College, User
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "load.db")
+            file_app = self._app_on_file(path)
+            file_app.config["TESTING"] = True
+            init_db(file_app)
+            plan = []  # (username, [student ids])
+            with file_app.app_context():
+                for ci in range(3):
+                    college = College(name=f"كلية الحمل {ci}")
+                    db.session.add(college)
+                    db.session.flush()
+                    for t in range(4):
+                        u = User(username=f"load_{ci}_{t}", email=f"load_{ci}_{t}@t.com", role="college_admin",
+                                 password_changed=True, college_id=college.id)
+                        u.set_password("load-pass")
+                        db.session.add(u)
+                        students = [Student(college_id=college.id, rank="r", name=f"د{ci}-{t}-{k}", country="c",
+                                            group_name="g") for k in range(15)]
+                        db.session.add_all(students)
+                        db.session.flush()
+                        plan.append((u.username, [s.id for s in students]))
+                db.session.commit()
+            errors, barrier = [], threading.Barrier(len(plan))
+
+            def worker(username, student_ids):
+                c = file_app.test_client()
+                c.post('/login', data={'username': username, 'password': 'load-pass'})
+                barrier.wait()  # start all writers together
+                for i, sid in enumerate(student_ids):
+                    day = (date(2026, 7, 20) + timedelta(days=i % 3)).isoformat()
+                    res = c.post('/api/attendance', json={"student_id": sid, "date": day, "status": "absent"})
+                    if res.status_code != 201:
+                        errors.append((username, res.status_code, res.data[:80]))
+
+            threads = [threading.Thread(target=worker, args=p) for p in plan]
+            for t in threads: t.start()
+            for t in threads: t.join(timeout=120)
+            self.assertEqual(errors, [])
+            with file_app.app_context():
+                self.assertEqual(Attendance.query.count(), 3 * 4 * 15)
+                db.session.remove(); db.engine.dispose()
+            check = sqlite3.connect(path)
+            mode = check.execute("PRAGMA journal_mode").fetchone()[0]
+            check.close()
+            self.assertEqual(mode, "wal")
+
+    # --- Stage 4.2: daily backups ---
+
+    def _backup_env(self, d, rows=5):
+        """A file database with some rows + an instance folder configured to back up into d/share."""
+        import os, sqlite3
+        db_path = os.path.join(d, "live.db")
+        c = sqlite3.connect(db_path)
+        c.executescript("PRAGMA journal_mode=WAL; CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT);")
+        c.executemany("INSERT INTO t (v) VALUES (?)", [(f"r{i}",) for i in range(rows)])
+        c.commit(); c.close()
+        inst, share = os.path.join(d, "instance"), os.path.join(d, "share")
+        os.makedirs(inst); os.makedirs(share)
+        with open(os.path.join(inst, "server_config.json"), "w", encoding="utf-8") as f:
+            json.dump({"backup_dir": share, "backup_keep_days": 30}, f)
+        return db_path, inst, share
+
+    def test_backup_creates_checked_copy(self):
+        import tempfile, os, sqlite3, backup
+        with tempfile.TemporaryDirectory() as d:
+            db_path, inst, share = self._backup_env(d, rows=7)
+            status = backup.run_backup(db_path, inst, today=date(2026, 10, 22))
+            self.assertTrue(status["ok"], status)
+            target = os.path.join(share, "attendance_2026-10-22.db")
+            self.assertEqual(status["last_file"], target)
+            c = sqlite3.connect(target)
+            self.assertEqual(c.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertEqual(c.execute("SELECT count(*) FROM t").fetchone()[0], 7)
+            c.close()
+            self.assertEqual(sorted(os.listdir(share)), ["attendance_2026-10-22.db"])  # no temp files left
+            self.assertNotIn("backup_in_progress.db", os.listdir(inst))
+            self.assertTrue(backup.load_status(inst)["ok"])
+
+    def test_backup_is_consistent_while_writing(self):
+        import tempfile, os, sqlite3, threading, backup
+        with tempfile.TemporaryDirectory() as d:
+            db_path, inst, share = self._backup_env(d, rows=1000)
+            stop = threading.Event()
+
+            def writer():
+                c = sqlite3.connect(db_path, timeout=30)
+                while not stop.is_set():
+                    c.execute("INSERT INTO t (v) VALUES ('x')"); c.commit()
+                c.close()
+            t = threading.Thread(target=writer); t.start()
+            try:
+                statuses = [backup.run_backup(db_path, inst, today=date(2026, 10, 22)) for _ in range(5)]
+            finally:
+                stop.set(); t.join()
+            self.assertTrue(all(s["ok"] for s in statuses), statuses)
+            c = sqlite3.connect(os.path.join(share, "attendance_2026-10-22.db"))
+            self.assertEqual(c.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertGreaterEqual(c.execute("SELECT count(*) FROM t").fetchone()[0], 1000)
+            c.close()
+
+    def test_backup_prunes_only_old_backup_files(self):
+        import tempfile, os, backup
+        with tempfile.TemporaryDirectory() as d:
+            for name in ["attendance_2026-08-01.db", "attendance_2026-09-22.db", "attendance_2026-09-23.db",
+                         "attendance_2026-10-21.db", "notes.txt", "attendance_live.db", "attendance_2026-01-01.db.partial",
+                         "other_2026-01-01.db"]:
+                open(os.path.join(d, name), "w").close()
+            removed = backup.prune_backups(d, 30, today=date(2026, 10, 22))  # cutoff 2026-09-22
+            self.assertEqual(sorted(removed), ["attendance_2026-08-01.db"])
+            self.assertEqual(sorted(os.listdir(d)), ["attendance_2026-01-01.db.partial", "attendance_2026-09-22.db",
+                                                      "attendance_2026-09-23.db", "attendance_2026-10-21.db",
+                                                      "attendance_live.db", "notes.txt", "other_2026-01-01.db"])
+
+    def test_backup_failure_is_reported_not_raised(self):
+        import tempfile, os, backup
+        with tempfile.TemporaryDirectory() as d:
+            db_path, inst, share = self._backup_env(d)
+            # missing folder (share unreachable)
+            with open(os.path.join(inst, "server_config.json"), "w", encoding="utf-8") as f:
+                json.dump({"backup_dir": os.path.join(d, "no-such-share")}, f)
+            status = backup.run_backup(db_path, inst)
+            self.assertFalse(status["ok"])
+            self.assertIn("غير متاح", status["error"])
+            self.assertFalse(backup.load_status(inst)["ok"])
+            # no folder configured; config file created with defaults when missing
+            os.remove(os.path.join(inst, "server_config.json"))
+            status = backup.run_backup(db_path, inst)
+            self.assertFalse(status["ok"])
+            self.assertEqual(backup.load_config(inst), {"backup_dir": "", "backup_keep_days": 30})
+            self.assertTrue(os.path.exists(os.path.join(inst, "server_config.json")))
+            self.assertEqual(os.listdir(share), [])
+
+    def test_backup_api(self):
+        import os, backup
+        academy = self._academy_client()
+        res = academy.get('/api/academy/backup')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.get_json()["keep_days"], 30)
+        self.assertEqual(os.path.dirname(res.get_json()["config_file"]), TEST_INSTANCE)
+        res = academy.post('/api/academy/backup')  # in-memory test database: nothing to back up
+        self.assertEqual(res.status_code, 400)
+        for client in (self.app, self._user_client()):
+            self.assertEqual(client.get('/api/academy/backup').status_code, 403)
+            self.assertEqual(client.post('/api/academy/backup').status_code, 403)
+
+    # --- Stage 4.3: login throttling ---
+
+    def _login(self, client, password, username="admin", ip="10.0.0.1", as_json=False):
+        env = {"REMOTE_ADDR": ip}
+        if as_json:
+            return client.post('/login', json={"username": username, "password": password}, environ_base=env)
+        return client.post('/login', data={"username": username, "password": password}, environ_base=env)
+
+    def test_login_locked_after_five_failures(self):
+        c = app.test_client()
+        for _ in range(5):
+            self.assertEqual(self._login(c, "wrong").status_code, 200)  # form shows the error page
+        # 6th attempt refused, even with the right password
+        res = self._login(c, "admin")
+        self.assertEqual(res.status_code, 429)
+        self.assertIn("حاول مرة أخرى بعد 15 دقيقة", res.data.decode("utf-8"))
+        self.assertEqual(self._login(c, "admin", as_json=True).status_code, 429)
+        self.assertEqual(c.get('/dashboard').status_code, 302)  # not logged in
+
+    def test_login_lock_is_per_account_and_machine(self):
+        c = app.test_client()
+        for _ in range(5):
+            self._login(c, "wrong", ip="10.0.0.1")
+        self.assertEqual(self._login(c, "admin", ip="10.0.0.1").status_code, 429)
+        # same account from another machine: not locked (nobody can lock an admin out remotely)
+        self.assertEqual(self._login(app.test_client(), "admin", ip="10.0.0.2").status_code, 302)
+        # another account from the locked machine: not locked
+        from models import User
+        with app.app_context():
+            u = User(college_id=self.college_id, username="other_acc", email="oa@t.com", role="user", password_changed=True)
+            u.set_password("other-pass")
+            db.session.add(u)
+            db.session.commit()
+        self.assertEqual(self._login(app.test_client(), "other-pass", username="other_acc", ip="10.0.0.1").status_code, 302)
+        # case/space variations of the username share the same counter
+        self.assertEqual(self._login(c, "admin", username=" ADMIN ", ip="10.0.0.1").status_code, 429)
+
+    def test_successful_login_resets_counter_and_lock_expires(self):
+        from datetime import datetime, timedelta
+        import routes.auth as auth
+        c = app.test_client()
+        for _ in range(4):
+            self._login(c, "wrong")
+        self.assertEqual(self._login(c, "admin").status_code, 302)   # success clears the 4 failures
+        c.get('/logout')
+        for _ in range(4):
+            self._login(c, "wrong")
+        self.assertEqual(self._login(c, "admin").status_code, 302)   # still allowed (4 < 5)
+        c.get('/logout')
+        for _ in range(5):
+            self._login(c, "wrong")
+        self.assertEqual(self._login(c, "admin").status_code, 429)
+        # after the window the failures expire
+        key = ("admin", "10.0.0.1")
+        auth._failed_logins[key] = [t - timedelta(minutes=16) for t in auth._failed_logins[key]]
+        self.assertEqual(self._login(c, "admin").status_code, 302)
+
+    def test_unknown_usernames_are_throttled_too(self):
+        c = app.test_client()
+        for _ in range(5):
+            self.assertEqual(self._login(c, "x", username="no_such_user").status_code, 200)
+        self.assertEqual(self._login(c, "x", username="no_such_user").status_code, 429)
 
     def test_register_is_admin_only(self):
         from models import User

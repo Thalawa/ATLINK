@@ -57,6 +57,7 @@ def create_app(test_config=None):
         static_folder=resource_path('static'),
     )
     app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{os.path.join(instance_path, 'attendance.db')}"
+    app.config["INSTANCE_PATH"] = instance_path  # server_config.json / backup status live here
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     if os.environ.get("SECRET_KEY"):
         app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
@@ -69,6 +70,7 @@ def create_app(test_config=None):
 
     from models import db
     db.init_app(app)
+    configure_sqlite(app)
 
     login_manager = LoginManager()
     login_manager.init_app(app)
@@ -127,16 +129,62 @@ def create_app(test_config=None):
 
 
 def run_server(app):
-    """Run the development server.
+    """Serve the app with waitress (production server, several colleges at once).
 
-    Debug mode exposes the Werkzeug debugger (remote code execution), so it is
-    off unless ATTENDANCE_DEBUG=1. Listens on all interfaces by default so other
-    devices on the network can connect; override with ATTENDANCE_HOST.
+    ATTENDANCE_DEBUG=1 uses Flask's development server instead; it exposes the
+    Werkzeug debugger (remote code execution), so it is for development only.
+    Listens on all interfaces by default so the colleges can connect over the
+    network; override with ATTENDANCE_HOST / ATTENDANCE_PORT.
     """
     debug = os.environ.get("ATTENDANCE_DEBUG") == "1"
     host = os.environ.get("ATTENDANCE_HOST", "0.0.0.0")
     port = int(os.environ.get("ATTENDANCE_PORT", "5000"))
-    app.run(debug=debug, host=host, port=port)
+    if debug:
+        app.run(debug=True, host=host, port=port)
+        return
+
+    import socket
+    from waitress import serve
+    shown = socket.gethostname() if host == "0.0.0.0" else host
+    print("=" * 60)
+    print(" Attendance System is running")
+    print(f" Colleges open:  http://{shown}:{port}")
+    print(f" On this PC:     http://127.0.0.1:{port}")
+    print(" Keep this window open; close it to stop the server.")
+    print("=" * 60, flush=True)
+    from backup import start_daily_backups
+    start_daily_backups(database_file(app), app.config["INSTANCE_PATH"])
+    serve(app, host=host, port=port, threads=8)
+
+
+def database_file(app):
+    """Path of the SQLite database file, or None for an in-memory database."""
+    uri = app.config.get("SQLALCHEMY_DATABASE_URI", "")
+    path = uri[len("sqlite:///"):] if uri.startswith("sqlite:///") else ""
+    return path if path and path != ":memory:" else None
+
+
+def configure_sqlite(app):
+    """Settings for several colleges writing at the same time.
+
+    WAL lets readers work while one connection writes; busy_timeout makes a
+    writer wait for the lock instead of failing at once with "database is locked".
+    """
+    from sqlalchemy import event
+    from models import db
+
+    with app.app_context():
+        engine = db.engine
+        if engine.dialect.name != "sqlite":
+            return
+
+        @event.listens_for(engine, "connect")
+        def _sqlite_pragmas(dbapi_conn, _record):
+            cursor = dbapi_conn.cursor()
+            cursor.execute("PRAGMA busy_timeout = 15000")
+            if engine.url.database not in (None, "", ":memory:"):
+                cursor.execute("PRAGMA journal_mode = WAL")
+            cursor.close()
 
 
 # The original single-college installation; its report header/signature were
