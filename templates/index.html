@@ -451,6 +451,18 @@
         }
 
         /* Deduction Level Threshold Colors (8% green, 12% yellow, 16% red) */
+        /* comprehensive report: multi-select filter dropdowns */
+        .comp-multi { position: relative; }
+        .comp-multi > summary { list-style: none; cursor: pointer; min-width: 10rem; max-width: 16rem; padding: .5rem .75rem; border: 1px solid #d1d5db;
+            border-radius: .375rem; background: #fff; font-size: .875rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .comp-multi > summary::-webkit-details-marker { display: none; }
+        .comp-multi > summary::after { content: ' ▾'; color: #6b7280; }
+        .comp-multi[data-active="1"] > summary { border-color: #4f46e5; background: #eef2ff; color: #3730a3; }
+        .comp-multi-list { position: absolute; z-index: 30; top: 100%; right: 0; margin-top: .25rem; min-width: 14rem; max-height: 18rem; overflow-y: auto;
+            background: #fff; border: 1px solid #d1d5db; border-radius: .5rem; box-shadow: 0 10px 20px rgba(0,0,0,.12); padding: .4rem; }
+        .comp-multi-list label { display: flex; align-items: center; gap: .5rem; padding: .3rem .4rem; border-radius: .3rem; font-size: .875rem; cursor: pointer; }
+        .comp-multi-list label:hover { background: #f3f4f6; }
+
         .deduction-level-green {
             background-color: #16a34a !important;
             color: #ffffff !important;
@@ -734,6 +746,10 @@
                 <span class="font-bold text-gray-800 text-sm">دارس تم تحديدهم للعمليات المجمعة:</span>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+                <button onclick="showStudentRecordReport(getSelectedStudentIds())"
+                    class="btn btn-blue py-1.5 px-3 text-sm flex items-center gap-1.5 shadow font-bold cursor-pointer">
+                    <i class="fas fa-print"></i> طباعة سجل الحضور والدرجات للمحددين
+                </button>
                 <button onclick="bulkDeleteSelected()"
                     class="btn btn-red py-1.5 px-3 text-sm flex items-center gap-1.5 shadow font-bold cursor-pointer">
                     <i class="fas fa-trash-alt"></i> حذف الدارسين المحددين نهائياً
@@ -1291,6 +1307,7 @@
                         class="text-gray-500 text-sm block">الدرجة النهائية الكلية</span> <span
                         class="font-black text-green-600 text-2xl" id="reportFinalScore"></span></div>
             </div>
+            <p class="text-sm text-gray-600 -mt-4 mb-6 font-bold" id="reportManualDeductionNote"></p>
 
             <h4 class="font-bold text-xl mb-4 text-gray-800"><i class="fas fa-history text-gray-400 ml-2"></i>سجل الحضور
                 والغياب التاريخي</h4>
@@ -1315,8 +1332,32 @@
                     style="background-color: #eef2ff !important; color: #3730a3 !important; border: 1px solid #c7d2fe !important;">
                     <i class="fas fa-id-card" style="color: #4f46e5 !important;"></i> <span>عرض بطاقة وبيانات الدارس</span>
                 </button>
-                <button onclick="hideStudentReportModal()" class="btn btn-gray">إغلاق التقرير</button>
+                <div class="flex items-center gap-2">
+                    <button onclick="showStudentRecordReport([currentReportStudentId])" class="btn btn-blue flex items-center gap-2">
+                        <i class="fas fa-print"></i> طباعة سجل الحضور والدرجات
+                    </button>
+                    <button onclick="hideStudentReportModal()" class="btn btn-gray">إغلاق التقرير</button>
+                </div>
             </div>
+        </div>
+    </div>
+
+    <!-- Attendance & grades record report (one page per student) -->
+    <div id="studentRecordModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[85] pt-6 pb-6 px-3 md:px-6">
+        <div class="bg-white rounded-xl p-6 w-full max-w-5xl w-[94vw] max-h-[92vh] flex flex-col relative text-gray-900 shadow-2xl">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-4 border-b pb-4">
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-800">سجل الحضور والدرجات</h3>
+                    <div class="text-sm text-gray-500 font-bold" id="studentRecordInfo"></div>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="exportStudentRecordToWord()" class="btn bg-blue-700 hover:bg-blue-800 text-white flex items-center gap-2 font-bold shadow-sm">
+                        <i class="fas fa-file-word"></i> تصدير Word</button>
+                    <button onclick="printStudentRecordReport()" class="btn btn-blue flex items-center gap-2"><i class="fas fa-print"></i> طباعة</button>
+                    <button onclick="hideStudentRecordReport()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-2xl"></i></button>
+                </div>
+            </div>
+            <div id="studentRecordPreview" class="overflow-y-auto bg-gray-100 p-4 rounded-lg flex-grow"></div>
         </div>
     </div>
 
@@ -1665,26 +1706,47 @@
                 </div>
             </div>
 
-            <!-- Filter Controls (No Print) -->
-            <div
-                class="mb-6 no-print bg-gray-50 p-4 rounded-lg border border-gray-200 flex flex-wrap gap-6 items-center">
+            <!-- Filter Controls (No Print): all filters apply together -->
+            <div id="compFilters"
+                class="mb-6 no-print bg-gray-50 p-4 rounded-lg border border-gray-200 flex flex-wrap gap-4 items-end">
                 <div>
-                    <label class="block text-xs font-bold text-gray-600 mb-1">نوع التقرير للعرص والطباعة:</label>
-                    <select id="compReportFilter"
-                        class="p-2 border border-gray-300 rounded-md text-sm font-bold w-64 bg-white shadow-sm focus:ring-2 focus:ring-indigo-500"
-                        onchange="renderComprehensiveReport()">
-                        <option value="all">عرض وطباعة جميع الدارسين</option>
-                        <option value="deducted">عرض وطباعة الدارسين المخصوم منهم درجات فقط</option>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">الجماعة:</label>
+                    <details class="comp-multi" data-key="groups" data-label="جميع الجماعات"><summary></summary><div class="comp-multi-list"></div></details>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">الرتبة:</label>
+                    <details class="comp-multi" data-key="ranks" data-label="جميع الرتب"><summary></summary><div class="comp-multi-list"></div></details>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">مصريون / وافدون:</label>
+                    <select id="compOriginFilter" class="p-2 border border-gray-300 rounded-md text-sm font-bold bg-white shadow-sm" onchange="renderComprehensiveReport()">
+                        <option value="all">الكل</option>
+                        <option value="egy">مصريون فقط</option>
+                        <option value="for">وافدون فقط</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-gray-600 mb-1">تصفية بالجماعة:</label>
-                    <select id="compReportGroupFilter"
-                        class="p-2 border border-gray-300 rounded-md text-sm font-bold w-48 bg-white shadow-sm focus:ring-2 focus:ring-indigo-500"
-                        onchange="renderComprehensiveReport()">
-                        <option value="all">جميع الجماعات</option>
-                    </select>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">الدولة / السلاح:</label>
+                    <details class="comp-multi" data-key="countries" data-label="الكل"><summary></summary><div class="comp-multi-list"></div></details>
                 </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">مستوى الخصم:</label>
+                    <details class="comp-multi" data-key="levels" data-label="كل المستويات"><summary></summary><div class="comp-multi-list"></div></details>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">الدرجة النهائية:</label>
+                    <div class="flex items-center gap-1">
+                        <input type="number" id="compScoreMin" min="0" max="100" step="0.5" placeholder="من" class="p-2 border border-gray-300 rounded-md text-sm font-bold bg-white shadow-sm" style="width: 5rem;" oninput="renderComprehensiveReport()">
+                        <span class="font-bold text-sm">إلى</span>
+                        <input type="number" id="compScoreMax" min="0" max="100" step="0.5" placeholder="إلى" class="p-2 border border-gray-300 rounded-md text-sm font-bold bg-white shadow-sm" style="width: 5rem;" oninput="renderComprehensiveReport()">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">بحث (الاسم أو أي بيان):</label>
+                    <input type="text" id="compSearch" placeholder="اكتب للبحث..." class="p-2 border border-gray-300 rounded-md text-sm font-bold bg-white shadow-sm" style="width: 13rem;" oninput="renderComprehensiveReport()">
+                </div>
+                <button type="button" onclick="clearComprehensiveFilters()" class="btn btn-gray text-sm"><i class="fas fa-eraser"></i> مسح التصفية</button>
+                <div class="w-full text-sm font-bold text-indigo-800" id="compFilterSummary"></div>
             </div>
 
             <!-- Official Print Header -->
@@ -2709,16 +2771,113 @@
         function hideStudentReportModal() { document.getElementById('studentReportModal').classList.add('hidden'); }
         function hideStudentBioModal() { document.getElementById('studentBioDetailModal').classList.add('hidden'); }
 
+        // --- Comprehensive report filters (all apply together) ---
+        const COMP_LEVELS = [
+            { value: 'none', label: 'بدون خصم' },
+            { value: 'low', label: 'خصم أقل من 8' },
+            { value: 'w1', label: 'إنذار أول (8 فأكثر)' },
+            { value: 'w2', label: 'إنذار ثانى (12 فأكثر)' },
+            { value: 'w3', label: 'إنذار ثالث (16 فأكثر)' },
+        ];
+
+        function compLevelOf(totalDed) {
+            const d = parseFloat(totalDed) || 0;
+            return d >= 16 ? 'w3' : d >= 12 ? 'w2' : d >= 8 ? 'w1' : d > 0 ? 'low' : 'none';
+        }
+
+        function isForeignCountry(country) {  // same rule as the daily report ("وافدون")
+            if (!country || country.trim() === '') return false;
+            const normalized = country.toLowerCase().trim();
+            const words = normalized.split(/[\s\/\-\,\(\)\.\:]+/);
+            return COUNTRY_WHITELIST.some(c => {
+                const cLower = c.toLowerCase();
+                return cLower.includes(' ') ? normalized.includes(cLower) : words.includes(cLower);
+            });
+        }
+
+        function compMultiBox(key) { return document.querySelector(`#compFilters .comp-multi[data-key="${key}"]`); }
+
+        function compSelected(key) {
+            return [...compMultiBox(key).querySelectorAll('input:checked')].map(cb => cb.value);
+        }
+
+        function fillCompMulti(key, options) {  // options: [{value, label}]
+            const box = compMultiBox(key);
+            const keep = new Set(compSelected(key));
+            box.querySelector('.comp-multi-list').innerHTML = options.map(o => `<label><input type="checkbox" class="w-4 h-4 accent-indigo-600"
+                value="${escapeHtml(o.value)}" ${keep.has(o.value) ? 'checked' : ''} onchange="renderComprehensiveReport()"> ${escapeHtml(o.label)}</label>`).join('');
+        }
+
+        function updateCompMultiSummaries() {
+            document.querySelectorAll('#compFilters .comp-multi').forEach(box => {
+                const labels = [...box.querySelectorAll('input:checked')].map(cb => cb.parentElement.textContent.trim());
+                box.querySelector('summary').textContent = labels.length === 0 ? box.dataset.label
+                    : labels.length <= 2 ? labels.join('، ') : `${labels.length} مختارة`;
+                box.dataset.active = labels.length ? '1' : '0';
+            });
+        }
+
+        function getComprehensiveFiltered() {
+            const groups = new Set(compSelected('groups'));
+            const ranks = new Set(compSelected('ranks'));
+            const countries = new Set(compSelected('countries'));
+            const levels = new Set(compSelected('levels'));
+            const origin = document.getElementById('compOriginFilter').value;
+            const minRaw = document.getElementById('compScoreMin').value;
+            const maxRaw = document.getElementById('compScoreMax').value;
+            const scoreMin = minRaw === '' ? null : parseFloat(minRaw);
+            const scoreMax = maxRaw === '' ? null : parseFloat(maxRaw);
+            const search = document.getElementById('compSearch').value.toLowerCase().trim();
+
+            const list = students.filter(s => {
+                const score = s.total_score !== undefined ? s.total_score : Math.max(0, 100 - (s.total_deductions || 0));
+                if (groups.size && !groups.has(s.group_name || '')) return false;
+                if (ranks.size && !ranks.has((s.rank || '').trim())) return false;
+                if (countries.size && !countries.has((s.country || '').trim())) return false;
+                if (levels.size && !levels.has(compLevelOf(s.total_deductions))) return false;
+                if (origin !== 'all' && isForeignCountry(s.country) !== (origin === 'for')) return false;
+                if (scoreMin !== null && !isNaN(scoreMin) && score < scoreMin) return false;
+                if (scoreMax !== null && !isNaN(scoreMax) && score > scoreMax) return false;
+                if (search) {
+                    const bioText = Object.values(s.bio_data || {}).join(' ');
+                    if (!`${s.name} ${s.rank} ${s.country} ${s.group_name} ${bioText}`.toLowerCase().includes(search)) return false;
+                }
+                return true;
+            });
+            list.sort((a, b) => (a.group_name || '').localeCompare(b.group_name || '') || (a.name || '').localeCompare(b.name || ''));
+
+            // description of the active filters (subtitle of the printout / Word file)
+            const levelLabel = Object.fromEntries(COMP_LEVELS.map(l => [l.value, l.label]));
+            const parts = [];
+            if (groups.size) parts.push(`الجماعة: ${[...groups].join('، ')}`);
+            if (ranks.size) parts.push(`الرتبة: ${[...ranks].join('، ')}`);
+            if (origin !== 'all') parts.push(origin === 'for' ? 'الوافدون فقط' : 'المصريون فقط');
+            if (countries.size) parts.push(`الدولة / السلاح: ${[...countries].join('، ')}`);
+            if (levels.size) parts.push(`مستوى الخصم: ${[...levels].map(l => levelLabel[l]).join('، ')}`);
+            if (scoreMin !== null && !isNaN(scoreMin) || scoreMax !== null && !isNaN(scoreMax))
+                parts.push(`الدرجة النهائية: ${scoreMin ?? 0} إلى ${scoreMax ?? 100}`);
+            if (search) parts.push(`بحث: «${document.getElementById('compSearch').value.trim()}»`);
+            return { list, description: parts.length ? parts.join(' — ') : 'جميع الدارسين' };
+        }
+
+        function clearComprehensiveFilters() {
+            document.querySelectorAll('#compFilters input[type=checkbox]').forEach(cb => { cb.checked = false; });
+            document.getElementById('compOriginFilter').value = 'all';
+            ['compScoreMin', 'compScoreMax', 'compSearch'].forEach(id => { document.getElementById(id).value = ''; });
+            renderComprehensiveReport();
+        }
+
+        // close an open filter list when clicking elsewhere
+        document.addEventListener('click', e => {
+            document.querySelectorAll('#compFilters .comp-multi[open]').forEach(box => { if (!box.contains(e.target)) box.removeAttribute('open'); });
+        });
+
         function showComprehensiveReportModal() {
-            const groupFilterSelect = document.getElementById('compReportGroupFilter');
-            if (groupFilterSelect) {
-                const groups = [...new Set(students.map(s => s.group_name))].filter(Boolean).sort();
-                let optionsHtml = '<option value="all">جميع الجماعات</option>';
-                groups.forEach(g => {
-                    optionsHtml += `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`;
-                });
-                groupFilterSelect.innerHTML = optionsHtml;
-            }
+            const distinct = values => [...new Set(values.map(v => (v || '').trim()))].filter(Boolean).sort((a, b) => a.localeCompare(b));
+            fillCompMulti('groups', distinct(students.map(s => s.group_name)).map(v => ({ value: v, label: v })));
+            fillCompMulti('ranks', distinct(students.map(s => s.rank)).map(v => ({ value: v, label: v })));
+            fillCompMulti('countries', distinct(students.map(s => s.country)).map(v => ({ value: v, label: v })));
+            fillCompMulti('levels', COMP_LEVELS);
 
             document.getElementById('comprehensiveReportModal').classList.remove('hidden');
             renderComprehensiveReport();
@@ -2733,34 +2892,19 @@
         }
 
         function renderComprehensiveReport() {
-            const filterType = document.getElementById('compReportFilter').value;
-            const selectedGroup = document.getElementById('compReportGroupFilter').value;
-
             const todayStr = new Date().toISOString().split('T')[0];
             document.getElementById('compPrintDateDisplay').textContent = todayStr;
 
-            let filtered = [...students];
+            const { list: filtered, description } = getComprehensiveFiltered();
+            updateCompMultiSummaries();
+            document.getElementById('compReportSubTitle').textContent = `${description} - بتاريخ ${todayStr}م`;
+            document.getElementById('compFilterSummary').textContent =
+                `النتيجة: ${filtered.length} من ${students.length} دارس` + (description !== 'جميع الدارسين' ? ` — ${description}` : '');
 
-            if (selectedGroup !== 'all') {
-                filtered = filtered.filter(s => s.group_name === selectedGroup);
-            }
-
-            if (filterType === 'deducted') {
-                filtered = filtered.filter(s => (s.total_deductions || 0) > 0);
-                document.getElementById('compReportSubTitle').textContent = `الدارسين المخصوم منهم درجات فقط - بتاريخ ${todayStr}م`;
-            } else {
-                document.getElementById('compReportSubTitle').textContent = `جميع الدارسين - بتاريخ ${todayStr}م`;
-            }
-
-            filtered.sort((a, b) => {
-                let comp = (a.group_name || '').localeCompare(b.group_name || '');
-                if (comp !== 0) return comp;
-                return (a.name || '').localeCompare(b.name || '');
-            });
-
-            const totalCount = students.length;
-            const totalDeductedCount = students.filter(s => (s.total_deductions || 0) > 0).length;
-            const sumDeductions = students.reduce((acc, s) => acc + (s.total_deductions || 0), 0);
+            // summary cards describe the students shown
+            const totalCount = filtered.length;
+            const totalDeductedCount = filtered.filter(s => (s.total_deductions || 0) > 0).length;
+            const sumDeductions = filtered.reduce((acc, s) => acc + (s.total_deductions || 0), 0);
             const disciplineRate = totalCount > 0 ? (((totalCount - totalDeductedCount) / totalCount) * 100).toFixed(1) : 100;
 
             document.getElementById('compTotalStudentsCount').textContent = filtered.length;
@@ -3134,10 +3278,10 @@
                 const score = student.total_score !== undefined ? student.total_score : Math.max(0, 100 - totalDed);
                 return [
                     { text: idx + 1 },
-                    { text: student.rank || '' },
-                    { text: student.name || '', style: 'text-align: right; font-weight: bold;' },
-                    { text: student.country || '-' },
-                    { text: student.group_name || '' },
+                    { text: escapeHtml(student.rank || '') },
+                    { text: escapeHtml(student.name || ''), style: 'text-align: right; font-weight: bold;' },
+                    { text: escapeHtml(student.country || '-') },
+                    { text: escapeHtml(student.group_name || '') },
                     { text: manual > 0 ? `-${manual}` : '0', style: manual > 0 ? 'color: #dc2626; font-weight: bold;' : '' },
                     { text: totalDed > 0 ? `-${totalDed}` : '0', style: totalDed > 0 ? 'color: #dc2626; font-weight: bold;' : '' },
                     { text: score, style: score < 90 ? 'color: #dc2626; font-weight: bold;' : 'font-weight: bold;' }
@@ -3156,26 +3300,9 @@
         }
 
         function exportComprehensiveReportToWord() {
-            const filterType = document.getElementById('compReportFilter')?.value || 'all';
-            const selectedGroup = document.getElementById('compReportGroupFilter')?.value || 'all';
             const todayStr = new Date().toISOString().split('T')[0];
-
-            let filtered = [...students];
-            if (selectedGroup !== 'all') {
-                filtered = filtered.filter(s => s.group_name === selectedGroup);
-            }
-
-            let subtitle = `جميع الدارسين - الجماعة: ${selectedGroup === 'all' ? 'جميع الجماعات' : selectedGroup}`;
-            if (filterType === 'deducted') {
-                filtered = filtered.filter(s => (s.total_deductions || 0) > 0);
-                subtitle = `الدارسين المخصوم منهم درجات فقط - الجماعة: ${selectedGroup === 'all' ? 'جميع الجماعات' : selectedGroup}`;
-            }
-
-            filtered.sort((a, b) => {
-                let comp = (a.group_name || '').localeCompare(b.group_name || '');
-                if (comp !== 0) return comp;
-                return (a.name || '').localeCompare(b.name || '');
-            });
+            const { list: filtered, description } = getComprehensiveFiltered();  // same filters as the screen
+            const subtitle = escapeHtml(description);
 
             const totalCount = filtered.length;
             const totalDeductedCount = filtered.filter(s => (s.total_deductions || 0) > 0).length;
@@ -3206,10 +3333,10 @@
                 const score = student.total_score !== undefined ? student.total_score : Math.max(0, 100 - totalDed);
                 return [
                     { text: idx + 1 },
-                    { text: student.rank || '' },
-                    { text: student.name || '', style: 'text-align: right; font-weight: bold;' },
-                    { text: student.country || '-' },
-                    { text: student.group_name || '' },
+                    { text: escapeHtml(student.rank || '') },
+                    { text: escapeHtml(student.name || ''), style: 'text-align: right; font-weight: bold;' },
+                    { text: escapeHtml(student.country || '-') },
+                    { text: escapeHtml(student.group_name || '') },
                     { text: manual > 0 ? `-${manual}` : '0', style: manual > 0 ? 'color: #dc2626; font-weight: bold;' : '' },
                     { text: totalDed > 0 ? `-${totalDed}` : '0', style: totalDed > 0 ? 'color: #dc2626; font-weight: bold;' : '' },
                     { text: score, style: score < 90 ? 'color: #dc2626; font-weight: bold;' : 'font-weight: bold;' }
@@ -5277,7 +5404,7 @@
                     html += `<tr class="${isPenalty ? 'bg-red-50' : ''}">
                         <td class="p-3 border-b font-bold text-gray-700">${escapeHtml(r.date)}</td>
                         <td class="p-3 border-b text-center"><span class="px-3 py-1 rounded shadow-sm text-sm text-white font-bold" style="background-color: ${escapeHtml(st.color)}">${escapeHtml(st.ar)}</span></td>
-                        <td class="p-3 border-b text-center ${isPenalty ? 'text-red-600 font-black' : 'text-gray-400'}">${isPenalty ? '-' + w : '0'}</td>
+                        <td class="p-3 border-b text-center ${isPenalty ? 'text-red-600 font-black' : 'text-gray-400'}">${isPenalty ? `<span dir="ltr">-${w}</span>` : '0'}</td>
                     </tr>`;
                 });
 
@@ -5286,15 +5413,176 @@
                 }
 
                 tbody.innerHTML = html;
-                const colorInfo = getDeductionColorInfo(historicalDeduction);
+                // total = attendance + manual deduction, as in the students table and the comprehensive report
+                const student = students.find(s => s.id === studentId);
+                const manual = (student && student.manual_deduction) || 0;
+                const totalDeduction = Math.round((historicalDeduction + manual) * 100) / 100;
+                const colorInfo = getDeductionColorInfo(totalDeduction);
                 const reportDedEl = document.getElementById('reportTotalDeduction');
-                reportDedEl.textContent = historicalDeduction > 0 ? '-' + historicalDeduction : '0';
-                reportDedEl.className = `font-black text-2xl px-2 py-1 rounded transition-colors ${colorInfo.bgClass || 'text-red-600'}`;
-                document.getElementById('reportFinalScore').textContent = 100 - historicalDeduction;
+                reportDedEl.textContent = totalDeduction > 0 ? '-' + totalDeduction : '0';
+                reportDedEl.dir = 'ltr';  // keep the minus sign on the left in RTL
+                reportDedEl.className = `inline-block mt-1 font-black text-2xl px-2 py-1 rounded transition-colors ${colorInfo.bgClass || 'text-red-600'}`;  // inline-block: the coloured box must not cover the label
+                document.getElementById('reportFinalScore').textContent = Math.max(0, Math.round((100 - totalDeduction) * 100) / 100);
+                document.getElementById('reportManualDeductionNote').textContent =
+                    manual > 0 ? `يشمل الإجمالي خصمًا يدويًا قدره ${manual}` : '';
 
             } catch (e) {
                 tbody.innerHTML = '<tr><td colspan="3" class="text-center p-4 text-red-500 font-bold">حدث خطأ في تحميل التقرير.</td></tr>';
             }
+        }
+
+        // --- Attendance & grades record report (one page per student; print / Word) ---
+        const AR_WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        let studentRecordPages = [];  // HTML of each student's page (inline styles: same in preview, print and Word)
+
+        function deductionLevel(ded) {
+            if (ded >= 16) return { text: 'إنذار ثالث', bg: '#dc2626', fg: '#ffffff' };
+            if (ded >= 12) return { text: 'إنذار ثانى', bg: '#facc15', fg: '#1a1a1a' };
+            if (ded >= 8) return { text: 'إنذار أول', bg: '#16a34a', fg: '#ffffff' };
+            return null;
+        }
+
+        function studentRecordPageHtml(s, records, statuses, todayStr) {
+            const F = "font-family: 'Simplified Arabic', 'Cairo', Arial, sans-serif;";
+            const cell = 'border: 1pt solid black; padding: 5pt 6pt; text-align: center;';
+            const head = cell + ' background-color: #f1f5f9; font-weight: bold;';
+            const num = v => Math.round(v * 100) / 100;
+            const minus = v => v ? `<span dir="ltr">-${v}</span>` : '0';  // keep the sign on the left in RTL
+
+            // per status: count and deduction (attendance only; "present" is not listed)
+            const byStatus = {};
+            records.forEach(r => {
+                if (r.status === 'present') return;
+                const st = statuses[r.status] || { ar: r.status, weight: 0 };
+                const row = byStatus[r.status] || (byStatus[r.status] = { ar: st.ar, weight: st.weight || 0, count: 0 });
+                row.count++;
+            });
+            const manual = s.manual_deduction || 0;
+            const total = s.total_deductions || 0;
+            const score = s.total_score !== undefined ? s.total_score : Math.max(0, num(100 - total));
+            const level = deductionLevel(total);
+
+            const summaryRows = Object.values(byStatus).map(b => `<tr>
+                    <td style="${cell}">${escapeHtml(b.ar)}</td><td style="${cell}">${b.count}</td>
+                    <td style="${cell}">${b.weight}</td><td style="${cell}">${minus(num(b.count * b.weight))}</td></tr>`).join('');
+            const infractions = records.filter(r => r.status !== 'present');
+            const detailRows = infractions.map((r, i) => {
+                const st = statuses[r.status] || { ar: r.status, weight: 0 };
+                const w = st.weight || 0;
+                return `<tr><td style="${cell}">${i + 1}</td><td style="${cell}">${escapeHtml(r.date)}</td>
+                    <td style="${cell}">${AR_WEEKDAYS[new Date(r.date + 'T00:00:00').getDay()]}</td>
+                    <td style="${cell}">${escapeHtml(st.ar)}</td><td style="${cell}">${minus(w)}</td></tr>`;
+            }).join('');
+
+            return `<div dir="rtl" style="${F} direction: rtl; text-align: right; color: black; font-size: 11pt;">
+                <table dir="rtl" style="width: 100%; border: none; margin-bottom: 8pt;"><tr>
+                    <td style="border: none; text-align: right; vertical-align: top; font-weight: bold; ${F}">
+                        <div>${escapeHtml(COLLEGE.headerLine1)}</div>
+                        <div style="border-bottom: 2pt solid black; display: inline-block; padding-bottom: 2pt;">${escapeHtml(COLLEGE.headerLine2)}</div></td>
+                    <td style="border: none; text-align: left; vertical-align: top; font-weight: bold; ${F}">التاريــخ : ${todayStr}م</td>
+                </tr></table>
+                <div style="text-align: center; margin: 10pt 0 12pt; font-size: 16pt; font-weight: bold; text-decoration: underline;">سجل الحضور والدرجات</div>
+                <table dir="rtl" style="width: 100%; border-collapse: collapse; margin-bottom: 12pt; ${F}"><tr>
+                    <td style="${head}">الرتبة</td><td style="${cell}">${escapeHtml(s.rank || '-')}</td>
+                    <td style="${head}">الاسم</td><td style="${cell} font-weight: bold;">${escapeHtml(s.name)}</td></tr><tr>
+                    <td style="${head}">الدولة / السلاح</td><td style="${cell}">${escapeHtml(s.country || '-')}</td>
+                    <td style="${head}">الجماعة</td><td style="${cell}">${escapeHtml(s.group_name || '-')}</td></tr></table>
+
+                <div style="font-size: 13pt; font-weight: bold; margin-bottom: 4pt;">أولاً: ملخص الدرجات</div>
+                <table dir="rtl" style="width: 100%; border-collapse: collapse; margin-bottom: 6pt; ${F}">
+                    <tr><td style="${head}">الحالة</td><td style="${head}">العدد</td><td style="${head}">خصم المرة</td><td style="${head}">الخصم</td></tr>
+                    ${summaryRows || `<tr><td colspan="4" style="${cell}">لا توجد مخالفات</td></tr>`}
+                    <tr><td colspan="3" style="${cell} font-weight: bold;">خصم يدوي</td><td style="${cell}">${minus(manual)}</td></tr>
+                    <tr><td colspan="3" style="${head}">إجمالي الخصم</td><td style="${head}">${minus(total)}</td></tr>
+                    <tr><td colspan="3" style="${head}">الدرجة النهائية (من 100)</td><td style="${head} font-size: 13pt;">${score}</td></tr>
+                </table>
+                ${level ? `<div style="margin-bottom: 12pt;"><span style="background-color: ${level.bg}; color: ${level.fg}; font-weight: bold; padding: 2pt 10pt;">${level.text}</span></div>` : '<div style="margin-bottom: 12pt;"></div>'}
+
+                <div style="font-size: 13pt; font-weight: bold; margin-bottom: 4pt;">ثانياً: سجل المخالفات (${infractions.length})</div>
+                <table dir="rtl" style="width: 100%; border-collapse: collapse; ${F}">
+                    <tr><td style="${head} width: 8%;">م</td><td style="${head}">التاريخ</td><td style="${head}">اليوم</td><td style="${head}">الحالة</td><td style="${head}">الخصم</td></tr>
+                    ${detailRows || `<tr><td colspan="5" style="${cell}">لا توجد مخالفات — حاضر في جميع الأيام المسجلة</td></tr>`}
+                </table>
+
+                <table dir="rtl" style="width: 100%; border: none; margin-top: 30pt;"><tr>
+                    <td style="border: none; width: 60%;"></td>
+                    <td style="border: none; width: 40%; text-align: center; font-weight: bold; ${F}">
+                        <div>التوقيع /</div>
+                        <div style="margin-top: 30pt; font-size: 13pt;">${escapeHtml(COLLEGE.signatureName)}</div>
+                        <div style="font-size: 11pt;">${escapeHtml(COLLEGE.signatureTitle)}</div></td>
+                </tr></table>
+            </div>`;
+        }
+
+        async function showStudentRecordReport(ids) {
+            const chosen = (ids || []).filter(Boolean).map(id => students.find(s => s.id === id)).filter(Boolean);
+            if (chosen.length === 0) {
+                alert('يرجى تحديد دارس واحد على الأقل.');
+                return;
+            }
+            const modal = document.getElementById('studentRecordModal');
+            const preview = document.getElementById('studentRecordPreview');
+            modal.classList.remove('hidden');
+            preview.innerHTML = '<div class="text-center p-8 text-gray-500"><i class="fas fa-spinner fa-spin text-2xl"></i><br>جاري تجهيز التقرير...</div>';
+            document.getElementById('studentRecordInfo').textContent = '';
+            try {
+                const res = await fetch('/api/attendance');
+                if (!res.ok) throw new Error();
+                const all = await res.json();
+                const wanted = new Set(chosen.map(s => s.id));
+                const byStudent = {};
+                all.forEach(r => { if (wanted.has(r.student_id)) (byStudent[r.student_id] = byStudent[r.student_id] || []).push(r); });
+                const statuses = getAllStatuses();
+                const todayStr = new Date().toISOString().split('T')[0];
+                studentRecordPages = chosen.map(s => studentRecordPageHtml(
+                    s, (byStudent[s.id] || []).sort((a, b) => a.date.localeCompare(b.date)), statuses, todayStr));
+                preview.innerHTML = studentRecordPages.map(p =>
+                    `<div class="bg-white shadow mx-auto mb-4 p-8" style="max-width: 21cm;">${p}</div>`).join('');
+                document.getElementById('studentRecordInfo').textContent =
+                    `${chosen.length} دارس — كل دارس في صفحة مستقلة — كامل الدورة`;
+            } catch (e) {
+                preview.innerHTML = '<div class="text-center p-8 text-red-600 font-bold">حدث خطأ في تحميل سجلات الحضور.</div>';
+                studentRecordPages = [];
+            }
+        }
+
+        function hideStudentRecordReport() { document.getElementById('studentRecordModal').classList.add('hidden'); }
+
+        function printStudentRecordReport() {
+            if (studentRecordPages.length === 0) return;
+            const win = window.open('', '_blank');
+            if (!win) {
+                alert('يرجى السماح بالنوافذ المنبثقة لطباعة التقرير.');
+                return;
+            }
+            win.document.open();
+            win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>سجل الحضور والدرجات</title>
+                <style>@page { size: A4 portrait; margin: 1.5cm; } body { margin: 0; }
+                .page { page-break-after: always; break-after: page; } .page:last-child { page-break-after: auto; break-after: auto; }</style>
+                </head><body>${studentRecordPages.map(p => `<div class="page">${p}</div>`).join('')}</body></html>`);
+            win.document.close();
+            setTimeout(() => { win.print(); }, 400);
+        }
+
+        function exportStudentRecordToWord() {
+            if (studentRecordPages.length === 0) return;
+            const todayStr = new Date().toISOString().split('T')[0];
+            const pageBreak = '<br clear="all" style="page-break-before: always; mso-break-type: section-break;">';
+            const doc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head><meta charset="utf-8"><title>سجل الحضور والدرجات</title>
+                <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
+                <style>@page Section1 { size: 21.0cm 29.7cm; margin: 1.5cm 1.5cm 1.5cm 1.5cm; } div.Section1 { page: Section1; direction: rtl; }
+                body { font-family: 'Simplified Arabic', Arial, sans-serif; direction: rtl; text-align: right; }</style></head>
+                <body><div class="Section1">${studentRecordPages.join(pageBreak)}</div></body></html>`;
+            const blob = new Blob(['﻿', doc], { type: 'application/msword;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `سجل_الحضور_والدرجات_${todayStr}.doc`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
         function openStudentBioModal(studentId) {
