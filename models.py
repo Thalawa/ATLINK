@@ -81,6 +81,7 @@ class Student(db.Model):
     bio_data = db.Column(db.Text, nullable=True)  # JSON-encoded extra bio fields (military_id, national_id, phone, address, etc.)
     photo = db.Column(db.Text, nullable=True)  # Base64 data URI or image URL
     college_id = db.Column(db.Integer, db.ForeignKey("college.id"), nullable=True, index=True)
+    zk_badge = db.Column(db.String(20), nullable=True, index=True)  # attendance number in ZKTime
     created_at = db.Column(db.DateTime, default=utcnow)
 
     attendances = db.relationship(
@@ -95,6 +96,7 @@ class Attendance(db.Model):
     student_id = db.Column(db.Integer, db.ForeignKey("student.id"), nullable=False)
     date = db.Column(db.Date, nullable=False)
     status = db.Column(db.String(20), nullable=False, default="present")
+    source = db.Column(db.String(10), nullable=True)  # "zk" = written by the ZKTime sync, else manual
 
     __table_args__ = (
         db.UniqueConstraint("student_id", "date", name="unique_attendance"),

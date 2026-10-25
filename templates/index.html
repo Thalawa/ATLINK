@@ -524,6 +524,8 @@
             <button onclick="showImportModal()" class="btn bg-indigo-700 hover:bg-indigo-800 text-white"><i
                     class="fas fa-file-import"></i>
                 استيراد اليومية</button>
+            <button onclick="showZkModal()" class="btn bg-green-700 hover:bg-green-800 text-white"><i
+                    class="fas fa-fingerprint"></i> مزامنة البصمة</button>
             {% endif %}
             <button onclick="showExportModal()" class="btn btn-green"><i class="fas fa-file-excel"></i> تصدير</button>
             {% if is_admin %}
@@ -1157,6 +1159,58 @@
             {% endif %}
         </div>
     </div>
+
+    {% if is_admin %}
+    <!-- ZKTime Sync Modal -->
+    <div id="zkModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center z-[60] pt-6 pb-6 px-3 md:px-6">
+        <div class="bg-white rounded-xl p-6 w-full max-w-5xl w-[92vw] max-h-[90vh] overflow-y-auto relative text-gray-900 shadow-2xl">
+            <div class="flex justify-between items-center mb-2">
+                <h3 class="text-2xl font-bold"><i class="fas fa-fingerprint text-green-700"></i> مزامنة البصمة (ZKTime)</h3>
+                <button onclick="hideZkModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <p class="text-sm text-gray-600 mb-4">تقرأ بصمات الحضور من برنامج ZKTime وتسجّل «تأخير» لمن بصم بعد بداية الدوام وفترة السماح.
+                لا تُغيَّر أي حالة مسجلة يدويًا (عيادة، عارضة، إذن...)، ولا يُسجَّل غياب تلقائيًا: من لم يبصم يظهر في القائمة لتراجعه بنفسك.</p>
+
+            <div class="flex gap-2 border-b mb-4">
+                <button type="button" class="zk-tab px-4 py-2 font-bold border-b-2" data-zk-tab="zkSync">المزامنة</button>
+                <button type="button" class="zk-tab px-4 py-2 font-bold border-b-2" data-zk-tab="zkMapping">ربط الدارسين</button>
+                <button type="button" class="zk-tab px-4 py-2 font-bold border-b-2" data-zk-tab="zkConfig">إعدادات الربط</button>
+            </div>
+
+            <div id="zkSync" class="zk-panel">
+                <div class="flex flex-wrap items-end gap-3">
+                    <label class="text-sm font-bold">من<input type="date" id="zkStart" class="block mt-1 rounded border border-gray-300 p-2"></label>
+                    <label class="text-sm font-bold">إلى<input type="date" id="zkEnd" class="block mt-1 rounded border border-gray-300 p-2"></label>
+                    <button type="button" id="btnZkPreview" class="btn btn-gray"><i class="fas fa-search"></i> معاينة</button>
+                </div>
+                <p id="zkSyncSettings" class="text-xs text-gray-500 mt-2"></p>
+                <div id="zkSyncResult" class="mt-4"></div>
+            </div>
+
+            <div id="zkMapping" class="zk-panel hidden">
+                <p class="text-sm text-gray-600 mb-3">اربط كل رقم حضور في ZKTime بالدارس المقابل. الاقتراحات التلقائية (مظللة بالأصفر) مبنية على الجماعة وبداية الاسم،
+                    لأن ZKTime يقص الأسماء عند 24 حرفًا. راجعها ثم احفظ.</p>
+                <button type="button" id="btnZkLoadMapping" class="btn btn-gray"><i class="fas fa-download"></i> تحميل من ZKTime</button>
+                <div id="zkMappingBox" class="mt-4"></div>
+            </div>
+
+            <div id="zkConfig" class="zk-panel hidden">
+                <div class="grid md:grid-cols-2 gap-4">
+                    <label class="text-sm font-bold md:col-span-2">مسار قاعدة بيانات ZKTime على جهاز الخادم
+                        <input type="text" id="zkMdbPath" dir="ltr" placeholder="C:\Program Files (x86)\ZKTime5.0\att2000.mdb"
+                            class="block w-full mt-1 rounded border border-gray-300 p-2"></label>
+                    <label class="text-sm font-bold">بداية الدوام<input type="time" id="zkStartTime" class="block w-full mt-1 rounded border border-gray-300 p-2"></label>
+                    <label class="text-sm font-bold">دقائق السماح<input type="number" id="zkGrace" min="0" max="240" class="block w-full mt-1 rounded border border-gray-300 p-2"></label>
+                    <label class="text-sm font-bold">آخر وقت لبصمة الحضور
+                        <input type="time" id="zkCutoff" class="block w-full mt-1 rounded border border-gray-300 p-2">
+                        <span class="block text-xs text-gray-500 font-normal mt-1">البصمة بعد هذا الوقت تُعتبر انصرافًا وليست تأخيرًا.</span></label>
+                </div>
+                <button type="button" id="btnZkSaveConfig" class="btn btn-blue mt-4"><i class="fas fa-save"></i> حفظ</button>
+                <div id="zkConfigMsg" class="mt-3 text-sm font-bold"></div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
     <!-- Change Password Modal -->
     <div id="changePasswordModal"
@@ -6064,6 +6118,159 @@
 
         const btnPreviewMerge = document.getElementById('btnPreviewMerge');
         if (btnPreviewMerge) btnPreviewMerge.onclick = previewDuplicateMerge;
+
+        // --- ZKTime sync (admin): settings, linking students to attendance numbers, preview then apply ---
+        const zkJson = { 'Content-Type': 'application/json' };
+        const isoDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+        function showZkTab(id) {
+            document.querySelectorAll('.zk-panel').forEach(p => p.classList.toggle('hidden', p.id !== id));
+            document.querySelectorAll('.zk-tab').forEach(b => {
+                const active = b.dataset.zkTab === id;
+                b.classList.toggle('border-green-700', active);
+                b.classList.toggle('text-green-700', active);
+                b.classList.toggle('border-transparent', !active);
+            });
+        }
+
+        async function showZkModal() {
+            document.getElementById('zkModal').classList.remove('hidden');
+            const res = await fetch('/api/zk/config');
+            const cfg = await res.json();
+            if (!res.ok) { alert(cfg.error); return; }
+            document.getElementById('zkMdbPath').value = cfg.mdb_path || '';
+            document.getElementById('zkStartTime').value = cfg.start_time;
+            document.getElementById('zkGrace').value = cfg.grace_minutes;
+            document.getElementById('zkCutoff').value = cfg.checkin_cutoff;
+            const today = new Date();
+            const start = cfg.last_sync ? new Date(cfg.last_sync) : new Date(today.getTime() - 6 * 86400000);
+            document.getElementById('zkStart').value = isoDate(start);
+            document.getElementById('zkEnd').value = isoDate(today);
+            document.getElementById('zkSyncSettings').textContent =
+                `بداية الدوام ${cfg.start_time} + ${cfg.grace_minutes} دقيقة سماح، وآخر بصمة حضور ${cfg.checkin_cutoff}` +
+                (cfg.last_sync ? ` — آخر مزامنة: ${new Date(cfg.last_sync + 'Z').toLocaleString('ar-EG')}` : '');
+            document.getElementById('zkSyncResult').innerHTML = '';
+            showZkTab(cfg.mdb_path ? 'zkSync' : 'zkConfig');
+        }
+        function hideZkModal() { document.getElementById('zkModal').classList.add('hidden'); }
+
+        async function saveZkConfig() {
+            const msg = document.getElementById('zkConfigMsg');
+            const res = await fetch('/api/zk/config', {
+                method: 'PUT', headers: zkJson, body: JSON.stringify({
+                    mdb_path: document.getElementById('zkMdbPath').value,
+                    start_time: document.getElementById('zkStartTime').value,
+                    grace_minutes: parseInt(document.getElementById('zkGrace').value, 10),
+                    checkin_cutoff: document.getElementById('zkCutoff').value,
+                })
+            });
+            const result = await res.json();
+            msg.className = 'mt-3 text-sm font-bold ' + (res.ok ? 'text-green-700' : 'text-red-700');
+            msg.textContent = res.ok ? 'تم الحفظ.' : result.error;
+            if (res.ok) await showZkModal().then(() => showZkTab('zkConfig'));
+        }
+
+        let zkMapping = null;
+        async function loadZkMapping() {
+            const box = document.getElementById('zkMappingBox');
+            box.innerHTML = '<div class="text-gray-500"><i class="fas fa-spinner fa-spin"></i> جاري القراءة من ZKTime...</div>';
+            const res = await fetch('/api/zk/mapping');
+            zkMapping = await res.json();
+            if (!res.ok) { box.innerHTML = `<div class="p-3 rounded bg-red-50 text-red-700 font-bold">${escapeHtml(zkMapping.error)}</div>`; return; }
+            const groups = {};
+            zkMapping.students.forEach(s => (groups[s.group_name] = groups[s.group_name] || []).push(s));
+            const options = Object.entries(groups).map(([g, list]) =>
+                `<optgroup label="${escapeHtml(g)}">${list.map(s => `<option value="${s.id}">${escapeHtml(s.rank)} / ${escapeHtml(s.name)}</option>`).join('')}</optgroup>`).join('');
+            const linked = zkMapping.users.filter(u => u.student_id).length;
+            const suggested = zkMapping.users.filter(u => !u.student_id && u.suggested_id).length;
+            const missing = zkMapping.students.filter(s => s.badge_missing);
+            let html = `<div class="mb-2 text-sm"><b>${zkMapping.users.length}</b> رقمًا في ZKTime — مربوط: <b>${linked}</b>، اقتراح جديد: <b>${suggested}</b>، بدون دارس: <b>${zkMapping.users.length - linked - suggested}</b></div>`;
+            if (missing.length) {
+                html += `<div class="mb-2 p-2 rounded bg-yellow-50 text-yellow-800 text-sm">أرقام لم تعد موجودة في ZKTime: ${missing.map(s => `${escapeHtml(s.name)} (${escapeHtml(s.zk_badge)})`).join('، ')}</div>`;
+            }
+            html += '<div class="max-h-96 overflow-y-auto border rounded"><table class="w-full text-sm"><thead class="bg-gray-100 sticky top-0"><tr>' +
+                '<th class="p-2 text-right">رقم الحضور</th><th class="p-2 text-right">الاسم في ZKTime</th><th class="p-2 text-right">القسم</th><th class="p-2 text-right">الدارس</th></tr></thead><tbody>';
+            zkMapping.users.forEach(u => {
+                const value = u.student_id || u.suggested_id || '';
+                const isSuggestion = !u.student_id && u.suggested_id;
+                html += `<tr class="border-b ${isSuggestion ? 'bg-yellow-50' : ''}"><td class="p-2">${escapeHtml(u.badge)}</td>
+                    <td class="p-2">${escapeHtml(u.name)}</td><td class="p-2">${escapeHtml(u.dept)}</td>
+                    <td class="p-2"><select class="zk-map w-full rounded border border-gray-300 p-1" data-badge="${escapeHtml(u.badge)}" data-value="${value}">
+                    <option value="">— غير مربوط —</option>${options}</select></td></tr>`;
+            });
+            html += '</tbody></table></div><button type="button" id="btnZkSaveMapping" class="btn btn-blue mt-3"><i class="fas fa-save"></i> حفظ الربط</button>';
+            box.innerHTML = html;
+            box.querySelectorAll('.zk-map').forEach(sel => { sel.value = sel.dataset.value; });
+            document.getElementById('btnZkSaveMapping').onclick = saveZkMapping;
+        }
+
+        async function saveZkMapping() {
+            const mappings = {};
+            const used = {};
+            for (const sel of document.querySelectorAll('.zk-map')) {
+                const id = sel.value ? parseInt(sel.value, 10) : null;
+                if (id && used[id]) {
+                    alert(`نفس الدارس مختار للرقمين ${used[id]} و ${sel.dataset.badge}`);
+                    sel.focus();
+                    return;
+                }
+                if (id) used[id] = sel.dataset.badge;
+                mappings[sel.dataset.badge] = id;
+            }
+            const res = await fetch('/api/zk/mapping', { method: 'PUT', headers: zkJson, body: JSON.stringify({ mappings }) });
+            const result = await res.json();
+            alert(result.message || result.error);
+            if (res.ok) await loadZkMapping();
+        }
+
+        function zkPeopleList(people, withTime) {
+            return people.map(p => `${escapeHtml(p.name)} <span class="text-gray-500">(${escapeHtml(p.group)}${withTime && p.time ? ' — ' + p.time : ''}${p.status ? ' — ' + escapeHtml((getAllStatuses()[p.status] || {}).ar || p.status) : ''})</span>`).join('<br>');
+        }
+
+        async function runZkSync(apply) {
+            const box = document.getElementById('zkSyncResult');
+            if (apply && !confirm('سيتم تسجيل التأخير المعروض في اليومية. الحالات اليدوية لن تتغير. متابعة؟')) return;
+            const days = apply ? Array.from(document.querySelectorAll('.zk-day:checked')).map(c => c.value) : undefined;
+            if (apply && days.length === 0) { alert('لم يُختر أي يوم'); return; }
+            box.innerHTML = '<div class="text-gray-500"><i class="fas fa-spinner fa-spin"></i> جاري القراءة من ZKTime...</div>';
+            const res = await fetch('/api/zk/sync', {
+                method: 'POST', headers: zkJson, body: JSON.stringify({
+                    start: document.getElementById('zkStart').value, end: document.getElementById('zkEnd').value, apply, days
+                })
+            });
+            const r = await res.json();
+            if (!res.ok) { box.innerHTML = `<div class="p-3 rounded bg-red-50 text-red-700 font-bold">${escapeHtml(r.error)}</div>`; return; }
+            const t = r.totals;
+            let html = `<div class="p-3 rounded ${r.applied ? 'bg-green-50 text-green-800' : 'bg-gray-50'} font-bold">
+                ${r.applied ? 'تمت المزامنة' : 'معاينة (لم يُكتب شيء بعد)'}: ${t.days} يوم عمل — تأخير: ${t.late}
+                (جديد ${t.created}${t.removed ? `، إلغاء تأخير سابق ${t.removed}` : ''})، حالات يدوية محفوظة: ${t.kept_manual}، بدون بصمة حضور: ${t.no_punch}</div>`;
+            if (r.unlinked_badges) html += `<div class="mt-2 p-2 rounded bg-yellow-50 text-yellow-800 text-sm">${r.unlinked_badges} رقم حضور بصم ولم يُربط بدارس (راجع «ربط الدارسين»).</div>`;
+            if (t.days === 0) html += '<div class="mt-2 text-gray-600">لا توجد بصمات في هذه الفترة.</div>';
+            if (!r.applied && t.days) html += '<div class="mt-2 text-sm text-gray-600">اختر الأيام التي تُسجَّل. الأيام التي فيها تأخير كثير بشكل غير معتاد (قد يكون الدوام بدأ متأخرًا أو هناك نشاط صباحي) غير مختارة؛ راجعها قبل اختيارها.</div>';
+            r.days.slice().reverse().forEach(d => {
+                // unusual: more than a quarter of those who punched would be late
+                const unusual = d.late.length > 5 && d.late.length > (d.late.length + d.on_time) / 4;
+                const pick = r.applied ? '' : `<input type="checkbox" class="zk-day ml-2" value="${d.date}" ${unusual ? '' : 'checked'} onclick="event.stopPropagation()">`;
+                html += `<details class="mt-2 border rounded ${unusual ? 'border-red-300' : ''}"><summary class="p-2 cursor-pointer font-bold">${pick}${unusual ? '<i class="fas fa-exclamation-triangle text-red-600"></i> ' : ''}${d.date} — تأخير ${d.late.length}، في الموعد ${d.on_time}، بدون بصمة ${d.no_punch.length}${d.kept_manual.length ? `، يدوي ${d.kept_manual.length}` : ''}</summary><div class="p-3 text-sm grid md:grid-cols-3 gap-4">
+                    <div><div class="font-bold text-purple-700 mb-1">تأخير</div>${zkPeopleList(d.late, true) || '—'}</div>
+                    <div><div class="font-bold text-red-700 mb-1">بدون بصمة حضور</div>${zkPeopleList(d.no_punch) || '—'}</div>
+                    <div><div class="font-bold text-blue-700 mb-1">متأخر لكن حالته يدوية (لم تتغير)</div>${zkPeopleList(d.kept_manual, true) || '—'}</div></div></details>`;
+            });
+            if (!r.applied && (t.created || t.updated || t.removed)) {
+                html += '<button type="button" id="btnZkApply" class="btn btn-green mt-3"><i class="fas fa-check"></i> تنفيذ المزامنة</button>';
+            }
+            box.innerHTML = html;
+            const applyBtn = document.getElementById('btnZkApply');
+            if (applyBtn) applyBtn.onclick = () => runZkSync(true);
+            if (r.applied) await loadAttendance();
+        }
+
+        if (document.getElementById('zkModal')) {
+            document.querySelectorAll('.zk-tab').forEach(b => b.onclick = () => showZkTab(b.dataset.zkTab));
+            document.getElementById('btnZkSaveConfig').onclick = saveZkConfig;
+            document.getElementById('btnZkLoadMapping').onclick = loadZkMapping;
+            document.getElementById('btnZkPreview').onclick = () => runZkSync(false);
+        }
 
         // --- Standard Forms ---
         document.getElementById('addStudentForm').onsubmit = async (e) => {

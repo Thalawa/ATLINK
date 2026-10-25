@@ -105,9 +105,11 @@ def create_app(test_config=None):
     from routes.auth import bp as auth_bp
     from routes.api import bp as api_bp
     from routes.academy import bp as academy_bp
+    from routes.zk import bp as zk_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(api_bp)
     app.register_blueprint(academy_bp)
+    app.register_blueprint(zk_bp)
 
     @app.errorhandler(413)
     def request_too_large(e):
@@ -207,6 +209,17 @@ def init_db(app):
                             conn.commit()
                         if "college_id" not in student_cols:
                             cursor.execute("ALTER TABLE student ADD COLUMN college_id INTEGER REFERENCES college(id)")
+                            conn.commit()
+                        if "zk_badge" not in student_cols:
+                            cursor.execute("ALTER TABLE student ADD COLUMN zk_badge VARCHAR(20)")
+                            cursor.execute("CREATE INDEX IF NOT EXISTS ix_student_zk_badge ON student (zk_badge)")
+                            conn.commit()
+                    # Check 'attendance' table columns
+                    cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='attendance'")
+                    if cursor.fetchone():
+                        cursor.execute("PRAGMA table_info(attendance)")
+                        if "source" not in [row[1] for row in cursor.fetchall()]:
+                            cursor.execute("ALTER TABLE attendance ADD COLUMN source VARCHAR(10)")
                             conn.commit()
                     # Check 'college' table columns
                     cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='college'")

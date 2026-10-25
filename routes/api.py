@@ -625,6 +625,7 @@ def attendance_api():
         record = Attendance.query.filter_by(student_id=data["student_id"], date=date_obj).first()
         if record:
             record.status = data["status"]
+            record.source = None  # a manual edit wins over the ZKTime sync from now on
         else:
             record = Attendance(student_id=data["student_id"], date=date_obj, status=data["status"])
             db.session.add(record)
@@ -768,6 +769,7 @@ def import_excel_api():
                     # Upsert: re-importing the same sheet must not violate unique (student_id, date)
                     existing = Attendance.query.filter_by(student_id=student.id, date=att_date).first()
                     if existing:
+                        existing.source = None  # the sheet's status is manual, the ZKTime sync keeps it
                         if existing.status != STATUS_MAP[status_key]:
                             existing.status = STATUS_MAP[status_key]
                             attendance_updated += 1
@@ -1034,6 +1036,8 @@ def apply_duplicate_merges(merges):
                     setattr(keep, field, getattr(dup, field))
             if not keep.photo and dup.photo:
                 keep.photo = dup.photo
+            if not keep.zk_badge and dup.zk_badge:
+                keep.zk_badge = dup.zk_badge
             if not keep.manual_deduction and dup.manual_deduction:
                 keep.manual_deduction = dup.manual_deduction
             # Detach attendance from dup before deleting it: the delete-orphan cascade
