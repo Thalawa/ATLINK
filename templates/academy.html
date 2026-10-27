@@ -40,6 +40,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
                 <span class="btn bg-white bg-opacity-10"><i class="fas fa-user-shield"></i> {{ current_user.username }}</span>
+                <a href="{{ url_for('api.help_page') }}" target="_blank" rel="noopener" class="btn bg-white text-blue-900"><i class="fas fa-question-circle"></i> دليل الاستخدام</a>
                 <a href="{{ url_for('auth.logout') }}" class="btn bg-red-600 hover:bg-red-700"><i class="fas fa-sign-out-alt"></i> خروج</a>
                 <button type="button" id="btnStopServer" class="btn bg-gray-800 hover:bg-black"><i class="fas fa-power-off"></i> إيقاف الخادم</button>
             </div>
@@ -63,7 +64,7 @@
         <section class="card" data-section="daily">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h2 class="text-xl font-black"><i class="fas fa-chart-bar text-green-700"></i> المتابعة اليومية</h2>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <input type="date" id="dailyDate" class="inp" style="width: auto;">
                     <button type="button" id="btnToday" class="btn bg-gray-100 border">اليوم</button>
                     <button type="button" id="btnPrintReport" class="btn bg-blue-700 hover:bg-blue-800 text-white"><i class="fas fa-print"></i> طباعة التقرير المجمّع</button>
@@ -641,12 +642,13 @@
             const line = (label, value, cls = '') => el('div', { className: `py-0.5 ${cls}` }, [
                 el('span', { className: 'font-bold', textContent: `${label}: ` }), String(value ?? '—')]);
             const box = document.getElementById('backupStatus');
+            const when = t => t ? '\u2066' + t.replace('T', ' ').slice(0, 16) + '\u2069' : '';  // LTR isolate: date/time would read backwards in RTL
             const state = s.ok === undefined ? line('الحالة', 'لم تُؤخذ أي نسخة بعد', 'text-gray-600')
-                : s.ok ? line('آخر نسخة', `ناجحة — ${s.last_success}`, 'text-green-700')
-                : line('آخر محاولة', `فشلت — ${s.last_attempt}: ${s.error}`, 'text-red-700');
+                : s.ok ? line('آخر نسخة', `ناجحة — ${when(s.last_success)}`, 'text-green-700')
+                : line('آخر محاولة', `فشلت — ${when(s.last_attempt)}: ${s.error}`, 'text-red-700');
             box.replaceChildren(
                 state,
-                s.ok === false && s.last_success ? line('آخر نسخة ناجحة', s.last_success) : '',
+                s.ok === false && s.last_success ? line('آخر نسخة ناجحة', when(s.last_success)) : '',
                 line('مجلد النسخ', b.backup_dir || 'غير محدد — يجب تحديده في ملف الإعدادات', b.backup_dir ? '' : 'text-red-700'),
                 line('مدة الاحتفاظ', `${b.keep_days} يومًا`),
                 line('ملف الإعدادات على الخادم', b.config_file, 'text-gray-500'),

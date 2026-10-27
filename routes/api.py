@@ -248,6 +248,19 @@ def dashboard():
     )
 
 
+@bp.route("/help")
+@login_required
+def help_page():
+    """User guide. Opens on the part for the user's role; the server guide is academy-only."""
+    if current_user.is_academy_admin():
+        role = "academy"
+    elif current_user.is_college_admin():
+        role = "admin"
+    else:
+        role = "user"
+    return render_template("help.html", role=role)
+
+
 def college_report_info(college):
     """Header/signature used by the dashboard's reports (previously hard-coded for one college)."""
     if college is None:

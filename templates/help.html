@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دليل الاستخدام | Attendance System</title>
+    <link href="{{ url_for('static', filename='css/tailwind.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/all.min.css') }}" rel="stylesheet">
+    <style>
+        @font-face { font-family: 'Cairo'; font-weight: 400; src: url("{{ url_for('static', filename='fonts/cairo-400.ttf') }}") format('truetype'); }
+        @font-face { font-family: 'Cairo'; font-weight: 700; src: url("{{ url_for('static', filename='fonts/cairo-700.ttf') }}") format('truetype'); }
+        @font-face { font-family: 'Cairo'; font-weight: 800; src: url("{{ url_for('static', filename='fonts/cairo-800.ttf') }}") format('truetype'); }
+        body { font-family: 'Cairo', sans-serif; background: #f4f5f7; color: #1f2937; line-height: 1.9; }
+        .btn { padding: .45rem 1rem; border-radius: .5rem; font-weight: 700; display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+        .part-btn { background: #fff; border: 1px solid #d1d5db; color: #374151; }
+        .part-btn.active { background: #1e3a8a; border-color: #1e3a8a; color: #fff; }
+        .topic { background: #fff; border: 1px solid #e5e7eb; border-radius: .75rem; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
+        .topic h3 { font-size: 1.25rem; font-weight: 800; color: #1e3a8a; margin-bottom: .5rem; scroll-margin-top: 1rem; }
+        .topic h4 { font-weight: 800; margin: .9rem 0 .2rem; }
+        .topic ol { list-style: decimal; padding-right: 1.5rem; }
+        .topic ul { list-style: disc; padding-right: 1.5rem; }
+        .topic li { margin: .15rem 0; }
+        /* button names exactly as they appear in the program */
+        .ui { display: inline-block; background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; border-radius: .35rem; padding: 0 .4rem; font-weight: 700; font-size: .92em; line-height: 1.6; }
+        .note { border-radius: .5rem; padding: .6rem .9rem; margin: .75rem 0; font-weight: 700; font-size: .95rem; }
+        .note-warn { background: #fef2f2; border-right: 5px solid #dc2626; color: #7f1d1d; }
+        .note-tip { background: #f0fdf4; border-right: 5px solid #16a34a; color: #14532d; }
+        .note-info { background: #eff6ff; border-right: 5px solid #2563eb; color: #1e3a8a; }
+        pre.cmd { direction: ltr; text-align: left; background: #111827; color: #e5e7eb; border-radius: .5rem; padding: .7rem 1rem; margin: .6rem 0; font-size: .85rem; overflow-x: auto; white-space: pre; }
+        code { direction: ltr; unicode-bidi: isolate; background: #f3f4f6; border-radius: .25rem; padding: 0 .3rem; font-size: .9em; }
+        figure { margin: .9rem 0; }
+        figure img { width: 100%; max-width: 820px; border: 1px solid #d1d5db; border-radius: .5rem; box-shadow: 0 2px 6px rgba(0,0,0,.08); cursor: zoom-in; }
+        figcaption { font-size: .85rem; color: #6b7280; font-weight: 700; margin-top: .3rem; }
+        #toc a { display: block; padding: .2rem .5rem; border-radius: .35rem; font-size: .9rem; font-weight: 700; color: #374151; }
+        #toc a:hover { background: #eef2ff; color: #1e3a8a; }
+        #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.8); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 50; cursor: zoom-out; }
+        #zoom.hidden { display: none; }  /* the id rule above would otherwise beat .hidden */
+        #zoom img { max-width: 100%; max-height: 100%; border-radius: .5rem; }
+        @media print {
+            body { background: #fff; }
+            header, #partNav, aside, #zoom, .no-print { display: none !important; }
+            main { display: block !important; }
+            .topic { border: none; padding: 0; margin-bottom: 1rem; page-break-inside: auto; }
+            figure { page-break-inside: avoid; }
+            figure img { max-width: 15cm; box-shadow: none; cursor: default; }
+            .ui { border-color: #999; }
+            #printTitle { display: block !important; }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="text-white" style="background: linear-gradient(135deg, #1e3a8a, #2563eb);">
+        <div class="max-w-6xl mx-auto px-4 py-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h1 class="text-2xl font-black"><i class="fas fa-book-open"></i> دليل الاستخدام</h1>
+                <p class="opacity-90 font-bold text-sm">نظام تسجيل الحضور — الشرح بالخطوات وأسماء الأزرار كما تظهر في البرنامج</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="window.print()" class="btn bg-white text-blue-900"><i class="fas fa-print"></i> طباعة / حفظ PDF</button>
+                <a href="{{ url_for('api.dashboard') }}" class="btn bg-white bg-opacity-10 border border-white border-opacity-40"><i class="fas fa-arrow-right"></i> رجوع للبرنامج</a>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-6xl mx-auto px-4 py-5">
+        <nav id="partNav" class="flex flex-wrap gap-2 mb-4">
+            <a href="#user" class="btn part-btn" data-part-btn="user"><i class="fas fa-user"></i> المستخدم</a>
+            {% if role != 'user' %}
+            <a href="#admin" class="btn part-btn" data-part-btn="admin"><i class="fas fa-user-shield"></i> مسؤول الكلية</a>
+            {% endif %}
+            {% if role == 'academy' %}
+            <a href="#academy" class="btn part-btn" data-part-btn="academy"><i class="fas fa-landmark"></i> إدارة الأكاديمية</a>
+            <a href="#server" class="btn part-btn" data-part-btn="server"><i class="fas fa-server"></i> دليل الخادم</a>
+            {% endif %}
+        </nav>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
+            <aside class="md:col-span-1">
+                <div class="md:sticky md:top-4 bg-white border rounded-xl p-3">
+                    <input type="search" id="helpSearch" placeholder="ابحث في الدليل..." class="w-full border border-gray-300 rounded-lg px-3 py-2 mb-2 font-bold text-sm">
+                    <div id="searchInfo" class="text-xs font-bold text-gray-500 mb-2"></div>
+                    <div class="text-xs font-black text-gray-500 mb-1">المحتويات</div>
+                    <div id="toc"></div>
+                </div>
+            </aside>
+
+            <main class="md:col-span-3">
+                <h2 id="printTitle" class="hidden text-2xl font-black mb-4"></h2>
+                <div id="noResults" class="topic hidden text-center text-gray-500 font-bold">لا توجد فقرات تحتوي على هذه الكلمة.</div>
+
+{% macro fig(name, caption) -%}
+<figure><img src="{{ url_for('static', filename='help/' ~ name ~ '.jpg') }}" alt="{{ caption }}" loading="lazy"><figcaption>{{ caption }}</figcaption></figure>
+{%- endmacro %}
+
+                <!-- ============================ Part 1: user ============================ -->
+                <section data-part="user" data-title="دليل المستخدم">
+                    <div class="note note-info">حساب <b>المستخدم</b> يعرض بيانات كليته ويطبع تقاريرها، لكنه <b>لا يسجّل الحضور ولا يعدّل البيانات</b>؛ ذلك لمسؤول الكلية.</div>
+
+                    <article class="topic" id="u-login">
+                        <h3>الدخول وتغيير كلمة المرور</h3>
+                        <ol>
+                            <li>افتح المتصفح واكتب عنوان البرنامج الذي أعطاه لك مسؤول الكلية (مثل <span dir="ltr">http://SERVER:5000</span>).</li>
+                            <li>اكتب اسم المستخدم وكلمة المرور ثم اضغط <span class="ui">Login</span>.</li>
+                            <li><b>أول دخول:</b> يطلب البرنامج تغيير كلمة المرور المؤقتة؛ اكتب الحالية ثم الجديدة (6 أحرف على الأقل) مرتين.</li>
+                        </ol>
+                        {{ fig('login', 'صفحة الدخول') }}
+                        <div class="note note-warn">بعد <b>5 محاولات خاطئة</b> خلال 15 دقيقة يُقفل الدخول لهذا الحساب من نفس الجهاز مؤقتًا — حتى بكلمة المرور الصحيحة. انتظر 15 دقيقة أو اطلب من المسؤول إعادة تعيين كلمة المرور.</div>
+                        <p>لتغيير كلمة المرور لاحقًا: زر <span class="ui">تغيير كلمة المرور</span> أعلى الصفحة. وللخروج: <span class="ui">خروج</span>.</p>
+                    </article>
+
+                    <article class="topic" id="u-main">
+                        <h3>الشاشة الرئيسية</h3>
+                        {{ fig('user-main', 'الشاشة الرئيسية لحساب المستخدم') }}
+                        <ul>
+                            <li><b>بطاقات الإحصاء (أعلى الصفحة):</b> عدد الحاضرين وعدد المخالفين <b>اليوم</b>، ثم عدد كل حالة (غائب، عيادة، عارضة...).</li>
+                            <li><b>الفترة:</b> اختر <span class="ui">من تاريخ</span> و<span class="ui">إلى تاريخ</span> ثم <span class="ui">تحديث</span> لعرض أيام هذه الفترة في الجدول.</li>
+                            <li><b>الجماعات:</b> التبويبات <span class="ui">الكل (All)</span> و<span class="ui">الأولى</span> و<span class="ui">الثانية</span>... تعرض دارسي جماعة واحدة.</li>
+                        </ul>
+                    </article>
+
+                    <article class="topic" id="u-table">
+                        <h3>جدول الحضور وألوان الخصم</h3>
+                        {{ fig('table', 'جدول الحضور: كل عمود يوم دراسي، وكل خلية حالة الدارس في ذلك اليوم') }}
+                        <ul>
+                            <li>كل عمود يوم دراسي (الخميس والجمعة إجازة ولا يظهران). الخلية تعرض الحالة بلونها، و«حاضر» إذا لم تُسجَّل حالة.</li>
+                            <li>مرّر الجدول أفقيًا لترى الأعمدة الأخيرة: <span class="ui">الخصم</span> (مجموع خصم الدورة كلها)، و<span class="ui">إضافة خصم</span> (الخصم اليدوي)، و<span class="ui">المجموع (من 100)</span>.</li>
+                        </ul>
+                        {{ fig('table-scores', 'أعمدة الخصم والدرجة النهائية في نهاية الجدول') }}
+                        <h4>ألوان مستوى الخصم</h4>
+                        <ul>
+                            <li><b style="color:#16a34a">أخضر</b> — خصم 8 فأكثر (إنذار أول).</li>
+                            <li><b style="color:#a16207">أصفر</b> — خصم 12 فأكثر (إنذار ثانٍ).</li>
+                            <li><b style="color:#dc2626">أحمر</b> — خصم 16 فأكثر (إنذار ثالث).</li>
+                        </ul>
+                    </article>
+
+                    <article class="topic" id="u-search">
+                        <h3>البحث والتصفية</h3>
+                        <ul>
+                            <li><b>بحث سريع:</b> اكتب في مربع البحث جزءًا من الاسم أو الرتبة أو السلاح أو الجماعة أو أي بيان (مثل الرقم العسكري)؛ يتصفّى الجدول فورًا.</li>
+                            <li><b>بحث متقدم:</b> زر <span class="ui">بحث متقدم بأكثر من بيان</span> يفتح خانات منفصلة (الاسم، الرقم العسكري، الرقم القومي، الهاتف، الجماعة، بيان إضافي) تُطبَّق معًا.</li>
+                            <li><b>قوائم التصفية:</b> <span class="ui">السلاح / الدولة</span> و<span class="ui">الرتبة</span> و<span class="ui">حالة الخصم</span> (المخصوم منهم، بدون خصم، 8 / 12 / 16 فأكثر).</li>
+                            <li><span class="ui">إعادة ضبط</span> يلغي كل التصفيات.</li>
+                            <li><span class="ui">طباعة نتائج البحث</span> يطبع كشفًا بالدارسين الظاهرين حاليًا فقط (والرقم عليه هو عددهم).</li>
+                        </ul>
+                        {{ fig('search', 'البحث المتقدم وقوائم التصفية') }}
+                    </article>
+
+                    <article class="topic" id="u-student">
+                        <h3>تقرير الدارس وبطاقة بياناته</h3>
+                        <ol>
+                            <li>اضغط <b>اسم الدارس</b> (باللون الأزرق) في الجدول.</li>
+                            <li>تظهر نافذة «تقرير الدارس»: الرتبة والسلاح والجماعة، و<b>إجمالي الخصم</b> و<b>الدرجة النهائية</b>، وجدول بكل أيام المخالفات وخصم كل يوم.</li>
+                            <li>إذا كان للدارس خصم يدوي يظهر سطر «يشمل الإجمالي خصمًا يدويًا قدره ...».</li>
+                        </ol>
+                        {{ fig('student-report', 'نافذة تقرير الدارس') }}
+                        <p>زر <span class="ui">البيانات</span> بجانب الاسم (أو <span class="ui">عرض بطاقة وبيانات الدارس</span> في التقرير) يعرض البيانات الشاملة: الرقم العسكري والهاتف والجنسية وغيرها، مع الصورة إن وُجدت. ويمكن طباعة البطاقة أو تصديرها Word.</p>
+                    </article>
+
+                    <article class="topic" id="u-daily">
+                        <h3>التقرير اليومي (يومية التمام)</h3>
+                        <ol>
+                            <li>اضغط <span class="ui">التقرير اليومي</span> أعلى الصفحة.</li>
+                            <li>اختر التاريخ من <span class="ui">اختر تاريخ التقرير</span>.</li>
+                            <li>يظهر إجمالي الحضور و«كشف الدارسين المخالفين (غير الموجودين)» بحالة وخصم كل منهم.</li>
+                            <li><span class="ui">طباعة التقرير</span> للطباعة، أو <span class="ui">تصدير Word</span> لملف يمكن تعديله.</li>
+                        </ol>
+                        {{ fig('daily-report', 'التقرير اليومي للمخالفات') }}
+                        <p><span class="ui">تخصيص التقرير</span> يغيّر سطري الترويسة وعنوان التقرير واسم الموقّع وصفته.</p>
+                        {{ fig('daily-report-design', 'تخصيص ترويسة وتوقيع التقرير اليومي') }}
+                        <div class="note note-info">التخصيص يُحفظ <b>على هذا الجهاز وهذا المتصفح فقط</b>. القيم الافتراضية (اسم الكلية والمدير) تضبطها إدارة الأكاديمية لكل كلية. <span class="ui">إعادة تعيين الافتراضي</span> يرجع إليها.</div>
+                    </article>
+
+                    <article class="topic" id="u-comprehensive">
+                        <h3>التقرير الشامل وتصفياته</h3>
+                        <p>زر <span class="ui">تقرير شامل</span>: كشف بكل دارسي الكلية مع الخصم اليدوي ومجموع الخصومات والدرجة النهائية.</p>
+                        <h4>التصفية بأكثر من بيان (تعمل كلها معًا)</h4>
+                        <ul>
+                            <li><span class="ui">الجماعة</span>، <span class="ui">الرتبة</span>، <span class="ui">الدولة / السلاح</span>: قوائم بمربعات اختيار، ويمكن اختيار أكثر من قيمة.</li>
+                            <li><span class="ui">مصريون / وافدون</span>: الكل، أو مصريون فقط، أو وافدون فقط.</li>
+                            <li><span class="ui">مستوى الخصم</span>: بدون خصم، أقل من 8، إنذار أول، ثانٍ، ثالث (أكثر من مستوى معًا).</li>
+                            <li><span class="ui">الدرجة النهائية</span>: من ... إلى (مثلًا 80 إلى 90).</li>
+                            <li><span class="ui">بحث (الاسم أو أي بيان)</span>.</li>
+                            <li><span class="ui">مسح التصفية</span> يرجع للكل.</li>
+                        </ul>
+                        <p>سطر «النتيجة» تحت التصفيات يعرض العدد والتصفيات المستخدمة، وبطاقات الملخص تُحسب من الدارسين الظاهرين. الطباعة وملف Word يطبعان نفس النتيجة، ويُكتب وصف التصفية في عنوانهما الفرعي.</p>
+                        {{ fig('comprehensive', 'التقرير الشامل مصفّى على مستويات الخصم') }}
+                    </article>
+
+                    <article class="topic" id="u-record">
+                        <h3>سجل الحضور والدرجات (لدارس أو مجموعة)</h3>
+                        <p>تقرير رسمي <b>لكل دارس في صفحة مستقلة</b>: بياناته، وملخص الدرجات (عدد كل حالة وخصمها، الخصم اليدوي، الإجمالي، الدرجة من 100، مستوى الإنذار)، وسجل كل أيام المخالفات بالتاريخ واليوم، وتوقيع مدير الكلية.</p>
+                        <h4>لمجموعة دارسين</h4>
+                        <ol>
+                            <li>علِّم مربعات الاختيار بجانب الدارسين في الجدول (المربع في رأس العمود يحدد كل الظاهرين؛ اختر جماعة أو صفِّ أولًا لتحديدها كلها).</li>
+                            <li>يظهر شريط «دارس تم تحديدهم للعمليات المجمعة»؛ اضغط <span class="ui">طباعة سجل الحضور والدرجات للمحددين</span>.</li>
+                            <li>في نافذة المعاينة: <span class="ui">طباعة</span> أو <span class="ui">تصدير Word</span>.</li>
+                        </ol>
+                        {{ fig('bulk-bar', 'شريط العمليات المجمعة بعد تحديد 3 دارسين') }}
+                        <h4>لدارس واحد</h4>
+                        <p>من نافذة «تقرير الدارس» اضغط <span class="ui">طباعة سجل الحضور والدرجات</span>.</p>
+                        {{ fig('record-report', 'معاينة سجل الحضور والدرجات') }}
+                        <div class="note note-tip">التقرير يشمل <b>كامل الدورة</b>، ونفس الدرجة الظاهرة في الجدول.</div>
+                    </article>
+
+                    <article class="topic" id="u-export">
+                        <h3>تصدير الحضور إلى Excel</h3>
+                        <ol>
+                            <li>اضغط <span class="ui">تصدير</span>.</li>
+                            <li>اختر <span class="ui">من تاريخ</span> و<span class="ui">إلى تاريخ</span>.</li>
+                            <li>اضغط <span class="ui">تصدير ملف Excel</span>؛ يُحمَّل ملف بالدارسين وحالة كل يوم في الفترة.</li>
+                        </ol>
+                        {{ fig('export', 'نافذة التصدير إلى Excel') }}
+                    </article>
+
+                    <article class="topic" id="u-lists">
+                        <h3>الكشوفات المخصصة</h3>
+                        <p>زر <span class="ui">البيانات الشاملة والكشوفات</span> ← تبويب <span class="ui">مولد الكشوفات وتصدير Word</span>:</p>
+                        <ol>
+                            <li>اكتب <span class="ui">عنوان الكشف المخصص</span> و<span class="ui">السطر الفرعي / البيان</span> إن أردت.</li>
+                            <li>اختر <span class="ui">اتجاه الصفحة</span> (رأسي أو أفقي).</li>
+                            <li>علِّم الأعمدة المطلوبة في الكشف (م، الرتبة، الاسم، الرقم العسكري، الهاتف...).</li>
+                            <li>صفِّ بالجماعة أو السلاح أو الرتبة أو البحث.</li>
+                            <li>اضغط <span class="ui">تصدير الكشف Word</span> أو <span class="ui">طباعة الكشف</span> أو <span class="ui">تصدير Excel</span>.</li>
+                        </ol>
+                        {{ fig('bio-builder', 'مولد الكشوفات المخصصة') }}
+                    </article>
+                </section>
+
+                {% if role != 'user' %}
+                <!-- ============================ Part 2: college admin ============================ -->
+                <section data-part="admin" data-title="دليل مسؤول الكلية">
+                    <div class="note note-info">مسؤول الكلية يملك كل ما في <a href="#user" class="underline">دليل المستخدم</a>، ومعه تسجيل الحضور وإدارة الدارسين والحسابات. الأزرار التالية تظهر لحساب المسؤول فقط.</div>
+                    {{ fig('main-top', 'أزرار المسؤول أعلى الصفحة') }}
+
+                    <article class="topic" id="a-attendance">
+                        <h3>تسجيل الحضور اليومي</h3>
+                        <ol>
+                            <li>في جدول الحضور، اضغط <b>خلية الدارس في اليوم المطلوب</b>.</li>
+                            <li>كل ضغطة تنقل الخلية إلى <b>الحالة التالية</b> (غائب، مأمورية، عارضة، ...)؛ استمر في الضغط حتى تصل إلى الحالة المطلوبة.</li>
+                            <li>الحفظ <b>فوري</b> مع كل ضغطة، وتتحدّث الإحصاءات والخصم والدرجة مباشرة.</li>
+                        </ol>
+                        <div class="note note-tip">الدارس الذي لا تُسجَّل له حالة يُعتبر <b>حاضرًا</b>؛ يكفي تسجيل المخالفين فقط. للرجوع إلى «حاضر» استمر في الضغط حتى تظهر.</div>
+                        <div class="note note-info">مرّر مؤشر الفأرة على الخلية ليظهر التاريخ وخصم الحالة. الحالات وأوزان خصمها موحّدة لكل الكليات، وتعدّلها إدارة الأكاديمية.</div>
+                    </article>
+
+                    <article class="topic" id="a-manual">
+                        <h3>الخصم اليدوي</h3>
+                        <p>عمود <span class="ui">إضافة خصم</span> (في نهاية الجدول): اكتب الدرجات المطلوب خصمها خارج الحضور (مثلًا 1.5) ثم اضغط Enter أو انتقل لخانة أخرى. يُضاف إلى إجمالي الخصم ويظهر في كل التقارير.</p>
+                    </article>
+
+                    <article class="topic" id="a-students">
+                        <h3>إضافة دارس وتعديله وحذفه</h3>
+                        <h4>إضافة</h4>
+                        <ol>
+                            <li>زر <span class="ui">إضافة طالب</span>.</li>
+                            <li>اكتب <span class="ui">الرتبة</span> و<span class="ui">الاسم</span> و<span class="ui">الدولة / السلاح</span> و<span class="ui">الجماعة</span>، واختر صورة إن أردت.</li>
+                            <li>اضغط <span class="ui">حفظ</span>.</li>
+                        </ol>
+                        {{ fig('add-student', 'نافذة إضافة طالب') }}
+                        <div class="note note-tip">اكتب الجماعة والسلاح <b>بنفس التهجئة دائمًا</b> (مثل «الأولى» وليس «الاولى»)، لأن التبويبات والتصفيات تعتمد على تطابقها.</div>
+                        <h4>تعديل</h4>
+                        <p>زر <span class="ui">تعديل</span> بجانب اسم الدارس: الرتبة، الاسم بالكامل، السلاح / الدولة، الجماعة، الخصم الإضافي اليدوي، والصورة (تغيير أو حذف).</p>
+                        <h4>حذف</h4>
+                        <p>زر سلة المهملات في عمود <span class="ui">إجراءات</span> (نهاية الجدول).</p>
+                        <div class="note note-warn">حذف الدارس <b>نهائي</b>: تُحذف معه كل سجلات حضوره وبياناته، ولا يمكن التراجع إلا من نسخة احتياطية.</div>
+                    </article>
+
+                    <article class="topic" id="a-import">
+                        <h3>استيراد اليومية من Excel</h3>
+                        <p>لإدخال الدارسين وحالاتهم من ملف Excel دفعة واحدة.</p>
+                        <h4>شكل الملف</h4>
+                        <ul>
+                            <li>أعمدة: <b>الرتبة</b>، <b>الاسم</b>، <b>الدولة / السلاح</b>، <b>الجماعة</b> (بهذه العناوين أو في أول 4 أعمدة).</li>
+                            <li>بعدها عمود لكل يوم، عنوانه سطران: اسم اليوم ثم <b>اليوم/الشهر</b> (مثل «الاثنين» ثم «20/7»).</li>
+                            <li>في كل خلية اسم الحالة كما في البرنامج (غائب، عارضة، ...)؛ الخلية الفارغة = حاضر.</li>
+                        </ul>
+                        <h4>الخطوات</h4>
+                        <ol>
+                            <li>زر <span class="ui">استيراد اليومية</span>.</li>
+                            <li><span class="ui">اختر ملف</span> ثم <span class="ui">اختر الورقة</span> إن كان في الملف أكثر من ورقة.</li>
+                            <li><span class="ui">سنة التواريخ في الملف</span>: اكتب السنة، لأن عناوين الأعمدة فيها اليوم والشهر فقط.</li>
+                            <li>اضغط <span class="ui">استيراد</span>.</li>
+                        </ol>
+                        {{ fig('import', 'نافذة الاستيراد من Excel') }}
+                        <div class="note note-info">الدارس الموجود بنفس <b>الاسم والجماعة</b> لا يتكرر (اختلاف التهجئة يُنشئ دارسًا جديدًا — راجع «دمج الدارسين المكررين»)؛ والاستيراد مرة ثانية لنفس الملف يحدّث الحالات ولا يضاعفها. الحالة من الملف تُعتبر يدوية ولا تغيّرها مزامنة البصمة.</div>
+                    </article>
+
+                    <article class="topic" id="a-bio">
+                        <h3>البيانات الشاملة: الاستيراد والمسح</h3>
+                        <h4>استيراد البيانات الشاملة</h4>
+                        <ol>
+                            <li><span class="ui">البيانات الشاملة والكشوفات</span> ← تبويب <span class="ui">استيراد البيانات الشاملة من Excel</span>.</li>
+                            <li>يمكنك أولًا <span class="ui">تحميل نموذج Excel استرشادي جاهز</span> لمعرفة الشكل.</li>
+                            <li>الملف فيه الاسم والجماعة، وأي أعمدة إضافية (الرقم العسكري، القومي، الهاتف، العنوان...)؛ يتعرّف البرنامج على الأعمدة ويدمجها مع الدارسين <b>حسب الاسم والجماعة</b>.</li>
+                            <li>اختر الملف ثم <span class="ui">بدء استيراد ودمج البيانات</span>.</li>
+                        </ol>
+                        {{ fig('bio-import', 'استيراد البيانات الشاملة') }}
+                        <h4>مسح وإدارة البيانات</h4>
+                        <p>تبويب <span class="ui">مسح وإدارة بيانات الدارسين والمجموعات</span>: لدارس محدد أو لجماعة كاملة، مع عرض بياناتهم قبل التنفيذ:</p>
+                        <ul>
+                            <li><span class="ui">تفريغ البيانات الشاملة فقط</span>: يمسح البيانات الإضافية ويُبقي الدارس وسجلات حضوره.</li>
+                            <li><span class="ui">حذف هذا الدارس وسجلاته نهائياً</span> (أو الجماعة كاملة).</li>
+                        </ul>
+                        {{ fig('bio-delete', 'مسح بيانات دارس: التفريغ أو الحذف النهائي') }}
+                        <div class="note note-warn">الحذف النهائي لدارس أو جماعة <b>لا يمكن التراجع عنه</b> إلا من نسخة احتياطية. راجع الاسم والعدد في رسالة التأكيد قبل الموافقة.</div>
+                    </article>
+
+                    <article class="topic" id="a-bulk">
+                        <h3>العمليات المجمعة</h3>
+                        <p>بعد تحديد دارسين بمربعات الاختيار يظهر الشريط الأحمر وفيه:</p>
+                        <ul>
+                            <li><span class="ui">طباعة سجل الحضور والدرجات للمحددين</span> (انظر <a href="#u-record" class="underline">سجل الحضور والدرجات</a>).</li>
+                            <li><span class="ui">تفريغ البيانات الشاملة للمحددين</span>.</li>
+                            <li><span class="ui">حذف الدارسين المحددين نهائياً</span> — <b>نهائي</b> مثل الحذف الفردي.</li>
+                            <li><span class="ui">إلغاء التحديد</span>.</li>
+                        </ul>
+                    </article>
+
+                    <article class="topic" id="a-zk">
+                        <h3>مزامنة البصمة (ZKTime)</h3>
+                        <p>تقرأ بصمات الحضور من برنامج ZKTime وتسجّل <b>«تأخير»</b> لمن بصم بعد بداية الدوام وفترة السماح.</p>
+                        <div class="note note-info">لا تُغيِّر المزامنة أي حالة مسجّلة يدويًا (عيادة، عارضة، إذن...)، <b>ولا تسجّل غيابًا تلقائيًا</b>: من لم يبصم يظهر في القائمة لتراجعه بنفسك. ولا يُكتب في ZKTime أي شيء.</div>
+                        <h4>1. إعدادات الربط (مرة واحدة)</h4>
+                        <ol>
+                            <li>زر <span class="ui">مزامنة البصمة</span> ← تبويب <span class="ui">إعدادات الربط</span>.</li>
+                            <li><span class="ui">مسار قاعدة بيانات ZKTime على جهاز الخادم</span> (عادة <span dir="ltr">C:\Program Files (x86)\ZKTime5.0\att2000.mdb</span>).</li>
+                            <li><span class="ui">بداية الدوام</span> و<span class="ui">دقائق السماح</span> و<span class="ui">آخر وقت لبصمة الحضور</span> (البصمة بعده تُعتبر انصرافًا).</li>
+                            <li><span class="ui">حفظ</span>.</li>
+                        </ol>
+                        {{ fig('zk-config', 'إعدادات ربط ZKTime') }}
+                        <h4>2. ربط الدارسين (مرة واحدة، ولكل دارس جديد)</h4>
+                        <ol>
+                            <li>تبويب <span class="ui">ربط الدارسين</span> ← <span class="ui">تحميل من ZKTime</span>.</li>
+                            <li>لكل رقم حضور في ZKTime اختر الدارس المقابل. الاقتراحات التلقائية <b>مظللة بالأصفر</b> (مبنية على الجماعة وبداية الاسم، لأن ZKTime يقص الأسماء عند 24 حرفًا) — راجعها ثم احفظ.</li>
+                        </ol>
+                        <h4>3. المزامنة</h4>
+                        <ol>
+                            <li>تبويب <span class="ui">المزامنة</span>: اختر الفترة (<span class="ui">من</span> / <span class="ui">إلى</span>) ثم <span class="ui">معاينة</span>.</li>
+                            <li>راجع المتأخرين ومن لم يبصم، ثم اضغط <span class="ui">تنفيذ المزامنة</span>.</li>
+                        </ol>
+                        <div class="note note-tip">إعادة المزامنة لنفس الأيام آمنة: تصحّح سجلاتها هي فقط. وأي تعديل يدوي لخلية كتبتها المزامنة يصبح يدويًا ولا تغيّره المزامنة بعد ذلك.</div>
+                    </article>
+
+                    <article class="topic" id="a-users">
+                        <h3>حسابات المستخدمين</h3>
+                        <ol>
+                            <li>زر <span class="ui">إنشاء حساب مستخدم</span>.</li>
+                            <li>اكتب اسم المستخدم (Username) والبريد (Email) وكلمة مرور مؤقتة مرتين (6 أحرف على الأقل).</li>
+                            <li>اضغط <span class="ui">Create Account</span>، وأعطِ صاحب الحساب اسمه وكلمة المرور المؤقتة.</li>
+                        </ol>
+                        {{ fig('register', 'صفحة إنشاء حساب مستخدم') }}
+                        <div class="note note-info">الحساب الجديد <b>مستخدم عادي في كليتك</b> (عرض وتقارير فقط)، ويُطلب منه تغيير كلمة المرور عند أول دخول. إعادة تعيين كلمات المرور وحسابات مسؤولي الكليات تتم من إدارة الأكاديمية.</div>
+                    </article>
+
+                    <article class="topic" id="a-settings">
+                        <h3>الإعدادات: دمج الدارسين المكررين</h3>
+                        <p>زر <span class="ui">إعدادات</span> ← <span class="ui">دمج الدارسين المكررين</span>: يبحث عن الدارسين المسجلين أكثر من مرة بتهجئة مختلفة (مثل أسامة / اسامه).</p>
+                        <ol>
+                            <li>اضغط <span class="ui">عرض المكررات</span> وراجع القائمة.</li>
+                            <li>أكِّد الدمج: يبقى السجل الذي لديه سجلات الحضور والجماعة الحقيقية، وتُنقل إليه البيانات الشاملة.</li>
+                        </ol>
+                        <div class="note note-info">الحالات ودرجات الخصم موحّدة لكل الكليات، ولا تُعدَّل من هنا بل من إدارة الأكاديمية.</div>
+                    </article>
+                </section>
+                {% endif %}
+
+                {% if role == 'academy' %}
+                <!-- ============================ Part 3: academy ============================ -->
+                <section data-part="academy" data-title="دليل إدارة الأكاديمية">
+                    <div class="note note-info">حساب <b>إدارة الأكاديمية</b> يتابع كل الكليات ويدير الكليات والحسابات والحالات الموحّدة والنسخ الاحتياطي. لا يسجّل الحضور بنفسه؛ يشاهد الكليات للقراءة فقط.</div>
+
+                    <article class="topic" id="ac-page">
+                        <h3>صفحة الأكاديمية</h3>
+                        <p>بعد الدخول بحساب الأكاديمية تفتح صفحة «إدارة الأكاديمية» على <b>المتابعة اليومية</b>، وفوقها أزرار باقي الأقسام: <span class="ui">المقارنة على فترة</span>، <span class="ui">الكليات</span>، <span class="ui">الحسابات</span>، <span class="ui">الحالات ودرجات الخصم</span>، <span class="ui">ترويسة وتوقيع التقارير</span>، <span class="ui">النسخ الاحتياطي</span>، <span class="ui">تغيير كلمة مروري</span>.</p>
+                        <p>يظهر قسم واحد في كل مرة، وفي كل قسم زر <span class="ui">رجوع للمتابعة اليومية</span>. زر الرجوع في المتصفح والتحديث (F5) يعملان كالمعتاد.</p>
+                    </article>
+
+                    <article class="topic" id="ac-daily">
+                        <h3>المتابعة اليومية</h3>
+                        <ol>
+                            <li>اختر التاريخ، أو اضغط <span class="ui">اليوم</span>.</li>
+                            <li>بطاقة لكل كلية وبطاقة «إجمالي الأكاديمية»: نسبة الحضور، والدارسون والحاضرون والمخالفون، ونسبة حضور المصريين والوافدين.</li>
+                            <li>الجدول: لكل كلية الدارسون والحاضرون والمخالفون ونسبة الحضور والمصريون والوافدون (حاضر/العدد) وخصم اليوم، ثم عمود لكل حالة ظهرت في ذلك اليوم.</li>
+                        </ol>
+                        {{ fig('academy-daily', 'المتابعة اليومية لكل الكليات') }}
+                        <div class="note note-info">«الحاضر» هو من ليس له حالة أخرى مسجّلة في ذلك اليوم، وأي حالة غير «حاضر» تُحسب مخالفة — نفس تعريف التقرير اليومي في الكليات. الخميس والجمعة إجازة.</div>
+                    </article>
+
+                    <article class="topic" id="ac-report">
+                        <h3>التقرير اليومي المجمّع</h3>
+                        <p>من المتابعة اليومية، بعد اختيار التاريخ: <span class="ui">طباعة التقرير المجمّع</span> أو <span class="ui">تصدير Word</span>. يحتوي التقرير:</p>
+                        <ol>
+                            <li>أولاً: القوة والموجود والخارج لكل كلية وللأكاديمية.</li>
+                            <li>ثانياً: المخالفات حسب الحالة.</li>
+                            <li>ثالثاً: كشوف المخالفين لكل كلية.</li>
+                        </ol>
+                        <p>الترويسة والعنوان والتوقيع تُضبط من قسم <a href="#ac-signature" class="underline">ترويسة وتوقيع التقارير</a>.</p>
+                    </article>
+
+                    <article class="topic" id="ac-period">
+                        <h3>المقارنة على فترة</h3>
+                        <ol>
+                            <li>اضغط <span class="ui">آخر 7 أيام</span> أو <span class="ui">آخر 30 يومًا</span>، أو اختر تاريخين ثم <span class="ui">عرض</span>.</li>
+                            <li>الجدول لكل كلية: متوسط الحضور، و<b>أيام بها تسجيل</b>، والمخالفات، ومجموع الخصم، وعدد الدارسين الذين بلغ خصمهم في الفترة 8 / 12 / 16، وعدد كل حالة.</li>
+                            <li>الرسم البياني يعرض نسبة الحضور اليومية لكل كلية وللأكاديمية.</li>
+                        </ol>
+                        {{ fig('academy-period', 'المقارنة بين الكليات على فترة') }}
+                        <div class="note note-tip">عمود <b>«أيام بها تسجيل»</b> يكشف الأيام التي لم تسجّل فيها الكلية أي حالة؛ فالمتوسط يَعتبر من ليس له سجل حاضرًا، وكلية لم تسجّل شيئًا ستظهر بحضور 100%.</div>
+                    </article>
+
+                    <article class="topic" id="ac-colleges">
+                        <h3>الكليات</h3>
+                        <ul>
+                            <li><b>تعديل كلية:</b> عدّل اسمها أو <span class="ui">سطر الترويسة</span> أو <span class="ui">عنوان اليومية</span> أو <span class="ui">اسم المدير</span> و<span class="ui">صفة المدير</span>، ثم <span class="ui">حفظ</span> في نفس السطر. هذه البيانات تظهر في تقارير الكلية.</li>
+                            <li><b>إضافة كلية:</b> املأ السطر الأخير (<span class="ui">اسم الكلية الجديدة</span> وباقي الخانات) ثم <span class="ui">إضافة كلية</span>. بعدها أنشئ لها حساب مسؤول من قسم <a href="#ac-accounts" class="underline">الحسابات</a>.</li>
+                            <li><b>مشاهدة كلية:</b> زر <span class="ui">عرض</span> يفتح لوحة الكلية كما يراها مستخدموها، <b>للقراءة فقط</b>، مع شريط أصفر وزر <span class="ui">العودة لصفحة الأكاديمية</span>.</li>
+                        </ul>
+                        {{ fig('academy-colleges', 'إدارة الكليات') }}
+                        {{ fig('academy-college-view', 'مشاهدة لوحة كلية للقراءة فقط') }}
+                    </article>
+
+                    <article class="topic" id="ac-accounts">
+                        <h3>الحسابات وكلمات المرور</h3>
+                        <h4>إنشاء حساب</h4>
+                        <ol>
+                            <li>في نهاية قسم الحسابات: اسم المستخدم، والبريد، وكلمة مرور مؤقتة مرتين.</li>
+                            <li>اختر الدور: <b>مسؤول كلية</b> (يسجّل الحضور ويدير دارسي كليته) أو <b>مستخدم</b> (عرض وتقارير فقط)، ثم اختر الكلية.</li>
+                            <li>اضغط <span class="ui">إنشاء</span>. صاحب الحساب يغيّر كلمة المرور عند أول دخول.</li>
+                        </ol>
+                        <h4>إعادة تعيين كلمة مرور</h4>
+                        <p>لمن نسي كلمة مروره: اكتب كلمة مرور جديدة (6 أحرف على الأقل) في سطر حسابه ثم <span class="ui">تعيين</span>. سيُطلب منه تغييرها عند الدخول. عمود <b>الحالة</b> يبيّن من لم يغيّر كلمة المرور المؤقتة بعد.</p>
+                        {{ fig('academy-accounts', 'الحسابات وإعادة تعيين كلمات المرور') }}
+                        <div class="note note-warn">لا يمكن إعادة تعيين كلمة مرور <b>حساب الأكاديمية نفسه</b> من هذه الصفحة. إذا نُسيت فالحل من جهاز الخادم — انظر <a href="#sv-passwords" class="underline">دليل الخادم: كلمات المرور</a>.</div>
+                    </article>
+
+                    <article class="topic" id="ac-statuses">
+                        <h3>الحالات ودرجات الخصم (موحّدة لكل الكليات)</h3>
+                        <ul>
+                            <li><b>تعديل:</b> غيّر الاسم أو اللون أو الخصم، ثم اضغط <span class="ui">حفظ الحالات</span> أسفل القسم — بدونه لا يُحفظ شيء.</li>
+                            <li><b>إضافة:</b> في السطر الأخير اكتب الرمز بحروف إنجليزية (مثل <code>mission</code>)، والاسم، واللون، والخصم، ثم <span class="ui">إضافة حالة</span> و<span class="ui">حفظ الحالات</span>.</li>
+                            <li><b>حذف:</b> زر <span class="ui">حذف</span> ثم <span class="ui">حفظ الحالات</span>. الحالات المكتوب بجانبها «أساسية» (حاضر، غائب، عيادة، عارضة، تأخير) لا تُحذف.</li>
+                        </ul>
+                        {{ fig('academy-statuses', 'الحالات ودرجات الخصم') }}
+                        <div class="note note-warn">تغيير خصم حالة يُعيد حساب درجات <b>كل دارسي الكليات بأثر رجعي</b> على كل الأيام المسجّلة.</div>
+                        <div class="note note-warn"><b>لا تحذف حالة مستخدمة في سجلات سابقة:</b> البرنامج لا يمنع ذلك، لكن تلك السجلات ستظهر «حاضر» ويصبح خصمها صفرًا. إن لم تعد تريد حالة، غيّر اسمها أو اتركها.</div>
+                    </article>
+
+                    <article class="topic" id="ac-signature">
+                        <h3>ترويسة وتوقيع تقارير الأكاديمية</h3>
+                        <p><span class="ui">سطر الترويسة</span> و<span class="ui">عنوان التقرير</span> و<span class="ui">اسم الموقّع</span> و<span class="ui">صفة الموقّع</span> ثم <span class="ui">حفظ</span>. تظهر في التقرير اليومي المجمّع (الطباعة وملف Word). أما تقارير كل كلية فترويستها من قسم <a href="#ac-colleges" class="underline">الكليات</a>.</p>
+                        {{ fig('academy-report', 'ترويسة وتوقيع تقارير الأكاديمية') }}
+                    </article>
+
+                    <article class="topic" id="ac-backup">
+                        <h3>النسخ الاحتياطي</h3>
+                        <ul>
+                            <li>يعرض القسم: <b>آخر نسخة</b> (ناجحة أو فشلت وسبب الفشل)، ومجلد النسخ، ومدة الاحتفاظ، ومكان ملف الإعدادات على الخادم.</li>
+                            <li><span class="ui">نسخة احتياطية الآن</span> تأخذ نسخة فورًا (مثلًا قبل تعديل كبير).</li>
+                            <li>البرنامج يأخذ نسخة تلقائيًا عند تشغيله ثم مرة كل يوم.</li>
+                        </ul>
+                        {{ fig('academy-backup', 'حالة النسخ الاحتياطي') }}
+                        <div class="note note-warn">إذا ظهر «مجلد النسخ غير محدد» أو «غير متاح» فالنسخ <b>لا تُحفظ</b>. ضبط المجلد يتم على جهاز الخادم — انظر <a href="#sv-backup" class="underline">دليل الخادم: النسخ الاحتياطي</a>.</div>
+                    </article>
+
+                    <article class="topic" id="ac-stop">
+                        <h3>إيقاف الخادم وتغيير كلمة المرور</h3>
+                        <ul>
+                            <li><span class="ui">تغيير كلمة مروري</span>: الحالية ثم الجديدة مرتين.</li>
+                            <li><span class="ui">إيقاف الخادم</span> (أعلى الصفحة) يوقف البرنامج <b>لكل الكليات</b> بعد التأكيد. لا يعود للعمل إلا بتشغيله من جديد على جهاز الخادم. استخدمه فقط قبل صيانة أو استرجاع نسخة.</li>
+                        </ul>
+                    </article>
+                </section>
+
+                <!-- ============================ Part 4: server (IT) ============================ -->
+                <section data-part="server" data-title="دليل الخادم">
+                    <div class="note note-info">هذا الجزء لمن يدير <b>جهاز الخادم</b> الذي يعمل عليه البرنامج (قسم تقنية المعلومات أو إدارة الأكاديمية). البرنامج يعمل على جهاز واحد، وتدخل إليه الكليات من المتصفح عبر الشبكة.</div>
+
+                    <article class="topic" id="sv-files">
+                        <h3>ملفات البرنامج</h3>
+                        <p>مجلد البرنامج يحتوي:</p>
+                        <ul>
+                            <li><code>AttendanceSystem.exe</code> — البرنامج نفسه.</li>
+                            <li>مجلد <code>instance</code> — <b>كل البيانات</b>:
+                                <ul>
+                                    <li><code>attendance.db</code> (ومعه أحيانًا <code>attendance.db-wal</code> و<code>attendance.db-shm</code>) — قاعدة البيانات.</li>
+                                    <li><code>server_config.json</code> — إعدادات النسخ الاحتياطي.</li>
+                                    <li><code>secret_key</code> — مفتاح جلسات الدخول.</li>
+                                    <li><code>backup_status.json</code> — حالة آخر نسخة احتياطية.</li>
+                                </ul>
+                            </li>
+                        </ul>
+                        <div class="note note-warn">لا تحذف مجلد <code>instance</code> ولا تنقل <code>attendance.db</code> وحده والبرنامج يعمل. لنقل البرنامج لجهاز آخر: أوقفه، ثم انقل المجلد كاملًا (البرنامج ومجلد instance معًا).</div>
+                    </article>
+
+                    <article class="topic" id="sv-run">
+                        <h3>التشغيل والإيقاف</h3>
+                        <ol>
+                            <li>شغّل <code>AttendanceSystem.exe</code>. تظهر نافذة سوداء فيها:
+<pre class="cmd">============================================================
+ Attendance System is running
+ Colleges open:  http://SERVER-NAME:5000
+ On this PC:     http://127.0.0.1:5000
+ Keep this window open; close it to stop the server.
+============================================================</pre></li>
+                            <li><code>SERVER-NAME</code> هو اسم جهاز الخادم، ويظهر في النافذة الفعلية باسمه الحقيقي.</li>
+                            <li><b>اترك النافذة مفتوحة</b> (يمكن تصغيرها). إغلاقها يوقف البرنامج لكل الكليات.</li>
+                            <li>للإيقاف: أغلق النافذة، أو زر <span class="ui">إيقاف الخادم</span> في صفحة الأكاديمية.</li>
+                        </ol>
+                        <div class="note note-warn">البرنامج يحتاج <b>مساحة فارغة على القرص C:</b> (يفك ملفاته في مجلد Windows المؤقت عند كل تشغيل). إذا كان C: ممتلئًا يتوقف فورًا برسالة «Failed to extract».</div>
+                    </article>
+
+                    <article class="topic" id="sv-address">
+                        <h3>عنوان الدخول للكليات</h3>
+                        <ul>
+                            <li>العنوان مكتوب في النافذة السوداء بعد <b>Colleges open</b>، مثل <code>http://ACADEMY-SRV:5000</code>. أعطه للكليات.</li>
+                            <li>إذا لم يعمل اسم الجهاز، استخدم رقمه (IP): افتح «موجه الأوامر» على الخادم واكتب <code>ipconfig</code>، وخذ <b>IPv4 Address</b> (مثل <code>192.168.1.20</code>)، فيصبح العنوان <code>http://192.168.1.20:5000</code>.</li>
+                            <li>على جهاز الخادم نفسه: <code>http://127.0.0.1:5000</code>.</li>
+                        </ul>
+                        <div class="note note-tip">ثبّت رقم IP لجهاز الخادم (من قسم الشبكات) حتى لا يتغيّر العنوان بعد إعادة التشغيل.</div>
+                    </article>
+
+                    <article class="topic" id="sv-firewall">
+                        <h3>الجدار الناري (Firewall)</h3>
+                        <p>عند أول تشغيل قد يسأل Windows عن السماح للبرنامج بالاتصال: اختر <b>السماح</b> على الشبكات الخاصة / شبكة المؤسسة. أو افتح المنفذ يدويًا بأمر واحد في «موجه الأوامر» <b>كمسؤول</b>:</p>
+<pre class="cmd">netsh advfirewall firewall add rule name="Attendance System" dir=in action=allow protocol=TCP localport=5000</pre>
+                        <p>إذا فتحت الكليات العنوان ولم تصل، وكان يعمل على الخادم نفسه (<code>127.0.0.1</code>)، فالسبب غالبًا الجدار الناري.</p>
+                    </article>
+
+                    <article class="topic" id="sv-autostart">
+                        <h3>التشغيل التلقائي مع Windows</h3>
+                        <ol>
+                            <li>اضغط <b>Win + R</b> واكتب <code>shell:startup</code> ثم Enter.</li>
+                            <li>ضع في المجلد الذي يُفتح <b>اختصارًا</b> (Shortcut) لملف <code>AttendanceSystem.exe</code> (زر الفأرة الأيمن على البرنامج ← إنشاء اختصار، ثم انقل الاختصار).</li>
+                        </ol>
+                        <div class="note note-info">بهذه الطريقة يعمل البرنامج بعد <b>تسجيل الدخول</b> إلى Windows. لتشغيله بدون تسجيل دخول يستطيع قسم تقنية المعلومات إنشاء مهمة في «Task Scheduler» تعمل «عند بدء التشغيل»، مع ضبط «Start in» على مجلد البرنامج.</div>
+                        <p><b>منفذ آخر غير 5000</b> (إن كان مشغولًا): أنشئ بجانب البرنامج ملف <code>start.bat</code> فيه:</p>
+<pre class="cmd">set ATTENDANCE_PORT=8080
+start "" "%~dp0AttendanceSystem.exe"</pre>
+                        <p>وشغّل البرنامج منه، واستخدم المنفذ الجديد في العنوان وفي أمر الجدار الناري.</p>
+                    </article>
+
+                    <article class="topic" id="sv-backup">
+                        <h3>ضبط النسخ الاحتياطي</h3>
+                        <ol>
+                            <li>افتح <code>instance\server_config.json</code> بالمفكرة (Notepad). يُنشأ تلقائيًا عند أول تشغيل.</li>
+                            <li>اكتب مسار المجلد المشترك في <code>backup_dir</code> <b>مع مضاعفة كل علامة \</b>، والمدة بالأيام في <code>backup_keep_days</code>:
+<pre class="cmd">{"backup_dir": "\\\\SERVER\\Share\\AttendanceBackups", "backup_keep_days": 30}</pre></li>
+                            <li>احفظ، ثم اضغط <span class="ui">نسخة احتياطية الآن</span> في صفحة الأكاديمية وتأكد أن الحالة «ناجحة».</li>
+                        </ol>
+                        <ul>
+                            <li>اسم النسخة <code>attendance_YYYY-MM-DD.db</code>، نسخة كل يوم، وتُحذف تلقائيًا النسخ الأقدم من المدة المحددة (ملفات النسخ فقط، لا يُحذف أي ملف آخر في المجلد).</li>
+                            <li>تُؤخذ النسخة أولًا على قرص الخادم ويُفحص سلامتها، ثم تُنسخ للمجلد المشترك.</li>
+                            <li>الحساب الذي يعمل به البرنامج على الخادم يحتاج <b>صلاحية كتابة</b> على المجلد المشترك.</li>
+                            <li>إذا انقطع المجلد المشترك لا يتوقف البرنامج؛ يُعيد المحاولة كل ساعة وتظهر الحالة «فشلت» في صفحة الأكاديمية.</li>
+                        </ul>
+                    </article>
+
+                    <article class="topic" id="sv-restore">
+                        <h3>الاسترجاع من نسخة احتياطية</h3>
+                        <ol>
+                            <li>أوقف البرنامج (زر <span class="ui">إيقاف الخادم</span> أو أغلق النافذة السوداء).</li>
+                            <li>في مجلد <code>instance</code> أنشئ مجلدًا باسم <code>before-restore</code>، وانقل إليه <b>الثلاثة معًا</b>: <code>attendance.db</code> و<code>attendance.db-wal</code> و<code>attendance.db-shm</code> (إن وُجدت).</li>
+                            <li>انسخ ملف النسخة المطلوبة (مثل <code>attendance_2026-10-20.db</code>) من المجلد المشترك إلى <code>instance</code>، وغيّر اسمه إلى <code>attendance.db</code>.</li>
+                            <li>شغّل البرنامج وتأكد من البيانات.</li>
+                        </ol>
+                        <div class="note note-warn">كل ما سُجّل بعد تاريخ النسخة سيضيع. لا تترك ملفي <code>-wal</code> و<code>-shm</code> القديمين بجانب النسخة المسترجعة — انقلهما كما في الخطوة 2. احتفظ بمجلد <code>before-restore</code> حتى تتأكد.</div>
+                    </article>
+
+                    <article class="topic" id="sv-passwords">
+                        <h3>كلمات المرور المنسية</h3>
+                        <ul>
+                            <li><b>أي حساب كلية أو مستخدم:</b> من صفحة الأكاديمية ← <a href="#ac-accounts" class="underline">الحسابات</a> ← <span class="ui">تعيين</span>.</li>
+                            <li><b>حساب الأكاديمية نفسه:</b> لا يمكن من الصفحة. يتم بأداة من <b>مجلد الكود المصدري للبرنامج</b> (الجهاز الذي بُني عليه البرنامج وفيه بيئة Python الخاصة به)، مع توجيهها لقاعدة بيانات الخادم:</li>
+                        </ul>
+<pre class="cmd">venv\Scripts\python.exe scripts\reset_admin_password.py academy --db "D:\...\instance\attendance.db"</pre>
+                        <p>يطلب كلمة المرور الجديدة مرتين (لا تظهر أثناء الكتابة)، ويُطلب تغييرها عند الدخول. يمكن تنفيذه والبرنامج يعمل.</p>
+                        <div class="note note-tip">احتياطًا أنشئ <b>حساب أكاديمية ثانيًا</b> بنفس الطريقة: <code>scripts\create_academy_admin.py</code>؛ فيستطيع كل حساب منهما إعادة تعيين كلمة مرور الآخر من صفحة الحسابات.</div>
+<pre class="cmd">venv\Scripts\python.exe scripts\create_academy_admin.py academy2 --db "D:\...\instance\attendance.db"</pre>
+                    </article>
+
+                    <article class="topic" id="sv-update">
+                        <h3>تحديث البرنامج لإصدار جديد</h3>
+                        <ol>
+                            <li>اضغط <span class="ui">نسخة احتياطية الآن</span>، ثم أوقف البرنامج.</li>
+                            <li>انسخ مجلد <code>instance</code> كاملًا إلى مكان آمن (احتياط إضافي).</li>
+                            <li>استبدل <code>AttendanceSystem.exe</code> فقط بالإصدار الجديد. <b>لا تستبدل مجلد instance.</b></li>
+                            <li>شغّل البرنامج؛ يضيف أي أعمدة جديدة في قاعدة البيانات تلقائيًا دون مسح البيانات.</li>
+                        </ol>
+                    </article>
+
+                    <article class="topic" id="sv-problems">
+                        <h3>مشكلات شائعة</h3>
+                        <ul>
+                            <li><b>الكليات لا تفتح البرنامج:</b> تأكد أن النافذة السوداء مفتوحة، ثم جرّب <code>http://127.0.0.1:5000</code> على الخادم. إن عمل هناك فقط: <a href="#sv-firewall" class="underline">الجدار الناري</a>، أو استخدم رقم IP بدل الاسم.</li>
+                            <li><b>البرنامج يُغلق فور تشغيله:</b> غالبًا القرص C: ممتلئ، أو البرنامج يعمل بالفعل (نافذة أخرى مفتوحة) أو المنفذ مستخدم من برنامج آخر.</li>
+                            <li><b>«محاولات دخول فاشلة كثيرة»:</b> قفل مؤقت 15 دقيقة بعد 5 محاولات خاطئة لنفس الحساب من نفس الجهاز. انتظر، أو أعد تشغيل البرنامج (يصفّر العدّاد)، أو أعد تعيين كلمة المرور.</li>
+                            <li><b>النسخ الاحتياطي «فشلت»:</b> اقرأ السبب في صفحة الأكاديمية — غالبًا المجلد المشترك غير متاح أو بلا صلاحية كتابة، أو المسار مكتوب دون مضاعفة <code>\</code>.</li>
+                        </ul>
+                    </article>
+                </section>
+                {% endif %}
+            </main>
+        </div>
+    </div>
+
+    <div id="zoom" class="hidden"><img alt=""></div>
+
+    <script>
+        const ROLE_DEFAULT_PART = {{ {'user': 'user', 'admin': 'admin', 'academy': 'academy'}[role] | tojson }};
+        const PARTS = [...document.querySelectorAll('section[data-part]')];
+        const searchBox = document.getElementById('helpSearch');
+
+        // the part a link or hash points to: "#admin", or a topic id inside a part ("#u-record")
+        function partFromHash() {
+            const id = decodeURIComponent(location.hash.slice(1));
+            if (PARTS.some(p => p.dataset.part === id)) return { part: id, topic: null };
+            const topic = id && document.getElementById(id);
+            const sec = topic && topic.closest('section[data-part]');
+            return sec ? { part: sec.dataset.part, topic } : { part: ROLE_DEFAULT_PART, topic: null };
+        }
+
+        function currentPart() { return PARTS.find(p => !p.classList.contains('hidden')); }
+
+        function buildToc(part) {
+            const toc = document.getElementById('toc');
+            toc.replaceChildren(...[...part.querySelectorAll('article.topic')].filter(a => !a.classList.contains('hidden')).map(a => {
+                const link = document.createElement('a');
+                link.href = '#' + a.id;
+                link.textContent = a.querySelector('h3').textContent;
+                return link;
+            }));
+        }
+
+        function applySearch() {
+            const part = currentPart();
+            const q = searchBox.value.trim().toLowerCase();
+            let shown = 0;
+            part.querySelectorAll('article.topic').forEach(a => {
+                const match = !q || a.textContent.toLowerCase().includes(q);
+                a.classList.toggle('hidden', !match);
+                if (match) shown++;
+            });
+            document.getElementById('noResults').classList.toggle('hidden', shown > 0);
+            document.getElementById('searchInfo').textContent = q ? `${shown} فقرة تحتوي «${searchBox.value.trim()}»` : '';
+            buildToc(part);
+        }
+
+        function showPart() {
+            const { part, topic } = partFromHash();
+            PARTS.forEach(p => p.classList.toggle('hidden', p.dataset.part !== part));
+            document.querySelectorAll('[data-part-btn]').forEach(b => b.classList.toggle('active', b.dataset.partBtn === part));
+            document.getElementById('printTitle').textContent = currentPart().dataset.title;
+            applySearch();
+            if (topic && !topic.classList.contains('hidden')) topic.scrollIntoView();
+            else window.scrollTo(0, 0);
+        }
+
+        searchBox.addEventListener('input', applySearch);
+        window.addEventListener('hashchange', showPart);
+        showPart();
+
+        // click a screenshot to see it full size
+        const zoom = document.getElementById('zoom');
+        document.querySelectorAll('figure img').forEach(img => img.addEventListener('click', () => {
+            zoom.querySelector('img').src = img.src;
+            zoom.classList.remove('hidden');
+        }));
+        zoom.addEventListener('click', () => zoom.classList.add('hidden'));
+    </script>
+</body>
+
+</html>

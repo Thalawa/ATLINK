@@ -1355,6 +1355,35 @@ class AttendanceAppTestCase(unittest.TestCase):
             self.assertEqual(client.get('/api/academy/backup').status_code, 403)
             self.assertEqual(client.post('/api/academy/backup').status_code, 403)
 
+    # --- User guide ---
+
+    def test_help_page_by_role(self):
+        import os, re
+        self.assertEqual(app.test_client().get('/help').status_code, 302)  # login required
+        admin = app.test_client()
+        admin.post('/login', data={'username': 'admin', 'password': 'admin'})
+        clients = {"user": self._user_client(), "admin": admin, "academy": self._academy_client()}
+        pages = {}
+        for role, c in clients.items():
+            res = c.get('/help')
+            self.assertEqual(res.status_code, 200, role)
+            pages[role] = res.data.decode("utf-8")
+        # each role opens on its own part; the academy and server parts are academy-only
+        parts = {role: set(re.findall(r'data-part="(\w+)"', html)) for role, html in pages.items()}
+        self.assertEqual(parts["user"], {"user"})
+        self.assertEqual(parts["admin"], {"user", "admin"})
+        self.assertEqual(parts["academy"], {"user", "admin", "academy", "server"})
+        for role, part in (("user", "user"), ("admin", "admin"), ("academy", "academy")):
+            self.assertIn(f'const ROLE_DEFAULT_PART = "{part}"', pages[role])
+        # every screenshot the guide shows exists
+        static = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static")
+        images = set(re.findall(r'/static/(help/[\w-]+\.jpg)', pages["academy"]))
+        self.assertGreater(len(images), 25)
+        for img in images:
+            self.assertTrue(os.path.exists(os.path.join(static, img)), img)
+        # the guide button is on the college page
+        self.assertIn('href="/help"', admin.get('/dashboard').data.decode("utf-8"))
+
     # --- Stage 4.3: login throttling ---
 
     def _login(self, client, password, username="admin", ip="10.0.0.1", as_json=False):
