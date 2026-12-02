@@ -1097,6 +1097,53 @@ class AttendanceAppTestCase(unittest.TestCase):
         a = next(c for c in d["colleges"] if c["id"] == self.college_id)
         self.assertEqual(a["deductions"], excel_total)
 
+    def test_export_violations(self):
+        """One row per day with a deducting status; repetition counted per student and status in the period."""
+        from models import College
+        with app.app_context():
+            other = College(name="كلية أخرى")
+            db.session.add(other)
+            db.session.flush()
+            egy = Student(college_id=self.college_id, rank="r", name="مصري", country="مشاه", group_name="g",
+                          bio_data=json.dumps({"الرقم القومي": "29001010100011"}, ensure_ascii=False))
+            foreign = Student(college_id=self.college_id, rank="r", name="وافد", country="الكويت", group_name="g",
+                              bio_data=json.dumps({"رقم جواز السفر": "K1234567"}, ensure_ascii=False))
+            no_id = Student(college_id=self.college_id, rank="r", name="بدون", country="اليمن", group_name="g")
+            outsider = Student(college_id=other.id, rank="r", name="خارجي", country="مشاه", group_name="g",
+                               bio_data=json.dumps({"الرقم القومي": "29999999999999"}))
+            db.session.add_all([egy, foreign, no_id, outsider])
+            db.session.flush()
+            db.session.add_all([
+                Attendance(student_id=egy.id, date=date(2026, 7, 15), status="late"),      # before the period
+                Attendance(student_id=egy.id, date=date(2026, 7, 26), status="late"),
+                Attendance(student_id=egy.id, date=date(2026, 7, 25), status="medical"),
+                Attendance(student_id=egy.id, date=date(2026, 7, 20), status="late"),
+                Attendance(student_id=egy.id, date=date(2026, 7, 21), status="present"),   # no deduction
+                Attendance(student_id=foreign.id, date=date(2026, 7, 22), status="absent"),
+                Attendance(student_id=no_id.id, date=date(2026, 7, 22), status="absent"),
+                Attendance(student_id=egy.id, date=date(2026, 8, 5), status="absent"),     # after the period
+                Attendance(student_id=outsider.id, date=date(2026, 7, 22), status="absent"),  # other college
+            ])
+            db.session.commit()
+        res = self.app.post('/api/export/violations', json={"start_date": "2026-07-19", "end_date": "2026-07-31"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual((res.headers["X-Violations-Count"], res.headers["X-Missing-Id-Count"]), ("5", "1"))
+        wb = openpyxl.load_workbook(io.BytesIO(res.data))
+        self.assertEqual(wb.sheetnames, ["العقوبات"])
+        rows = list(wb["العقوبات"].iter_rows(values_only=True))
+        self.assertEqual(rows[0], ("الرقم القومي", "الاسم", "التاريخ", "المخالفة", "التكرار"))
+        from config import STATUSES_CONFIG
+        ar = lambda code: STATUSES_CONFIG[code]["ar"]
+        self.assertEqual([(r[0], r[1], r[2].date(), r[3], r[4]) for r in rows[1:]], [
+            (None, "بدون", date(2026, 7, 22), ar("absent"), 1),
+            ("29001010100011", "مصري", date(2026, 7, 20), ar("late"), 1),
+            ("29001010100011", "مصري", date(2026, 7, 25), ar("medical"), 1),
+            ("29001010100011", "مصري", date(2026, 7, 26), ar("late"), 2),
+            ("K1234567", "وافد", date(2026, 7, 22), ar("absent"), 1),
+        ])
+        self.assertIsInstance(rows[2][0], str)   # stored as text, not a 2.9e13 number
+        self.assertEqual(self.app.post('/api/export/violations', json={"start_date": "x"}).status_code, 400)
+
     def test_academy_period_errors_and_access(self):
         academy = self._academy_client()
         self.assertEqual(academy.get('/api/academy/period?start=2026-07-26&end=2026-07-20').status_code, 400)

@@ -1177,6 +1177,93 @@ def export_excel():
         download_name=f"attendance_{start_date.strftime('%Y%m%d')}_{end_date.strftime('%Y%m%d')}.xlsx",
     )
 
+
+# Bio-data keys holding the student's ID for the violations file, in order of preference:
+# the national ID, else the passport number (foreign students have no national ID).
+VIOLATION_ID_KEYS = ("الرقم القومي", "الرقم القومى", "رقم جواز السفر", "رقم الجواز", "جواز السفر")
+
+
+def student_official_id(student):
+    try:
+        bio = json.loads(student.bio_data) if student.bio_data else {}
+    except ValueError:
+        bio = {}
+    for key in VIOLATION_ID_KEYS:
+        value = str(bio.get(key) or "").strip()
+        if value:
+            return value
+    return ""
+
+
+@bp.route("/api/export/violations", methods=["POST"])
+@login_required
+def export_violations():
+    """One row per day a student has a status with a deduction (the "العقوبات" sheet).
+
+    "التكرار" is the occurrence number of that violation for that student within the
+    period (1, 2, 3...). Students with neither a national ID nor a passport number keep
+    their rows with an empty, highlighted ID cell.
+    """
+    try:
+        data = request.json
+        start_date = datetime.strptime(data["start_date"], "%Y-%m-%d").date()
+        end_date = datetime.strptime(data["end_date"], "%Y-%m-%d").date()
+    except (KeyError, ValueError, TypeError):
+        return jsonify({"error": "Invalid request data. Requires start_date and end_date in YYYY-MM-DD format"}), 400
+    if start_date > end_date:
+        return jsonify({"error": "Start date must be before end date"}), 400
+    statuses = get_statuses()
+    violation_codes = [k for k, v in statuses.items() if (v.get("weight") or 0) > 0]
+    rows = (college_attendance()
+            .join(Student, Attendance.student_id == Student.id)
+            .filter(Attendance.date >= start_date, Attendance.date <= end_date,
+                    Attendance.status.in_(violation_codes))
+            .with_entities(Attendance, Student)
+            .order_by(Student.group_name, Student.name, Student.id, Attendance.date)
+            .all())
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "العقوبات"
+    ws.sheet_view.rightToLeft = True
+    ws.append(["الرقم القومي", "الاسم", "التاريخ", "المخالفة", "التكرار"])
+    for cell in ws[1]:
+        cell.fill = PatternFill(start_color="1f2937", end_color="1f2937", fill_type="solid")
+        cell.font = Font(bold=True, color="ffffff")
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+    no_id_fill = PatternFill(start_color="fde68a", end_color="fde68a", fill_type="solid")
+
+    occurrences = {}   # (student id, status) -> times seen so far in the period
+    missing_ids = 0
+    for attendance, student in rows:
+        key = (student.id, attendance.status)
+        occurrences[key] = occurrences.get(key, 0) + 1
+        official_id = student_official_id(student)
+        ws.append([official_id, student.name, attendance.date,
+                   statuses.get(attendance.status, {}).get("ar", attendance.status), occurrences[key]])
+        id_cell = ws.cell(row=ws.max_row, column=1)
+        id_cell.number_format = "@"   # keep all 14 digits
+        ws.cell(row=ws.max_row, column=3).number_format = "m/d/yyyy"
+        ws.cell(row=ws.max_row, column=5).alignment = Alignment(horizontal="center")
+        if not official_id:
+            id_cell.fill = no_id_fill
+            missing_ids += 1
+    for col, width in zip("ABCDE", (20, 34, 12, 22, 10)):
+        ws.column_dimensions[col].width = width
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    res = send_file(
+        output,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name=f"violations_{start_date.strftime('%Y%m%d')}_{end_date.strftime('%Y%m%d')}.xlsx",
+    )
+    res.headers["X-Violations-Count"] = str(ws.max_row - 1)
+    res.headers["X-Missing-Id-Count"] = str(missing_ids)
+    return res
+
 @bp.route("/api/shutdown", methods=["POST"])
 @login_required
 @academy_admin_required

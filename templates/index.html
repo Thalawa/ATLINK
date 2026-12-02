@@ -1150,8 +1150,10 @@
                 <div class="flex justify-end gap-3 mt-6">
                     <button type="button" onclick="hideExportModal()"
                         class="px-4 py-2 text-gray-600 font-bold">إلغاء</button>
+                    <button type="button" onclick="exportViolations()" class="btn btn-red">تصدير المخالفات</button>
                     <button type="submit" class="btn btn-green">تصدير ملف Excel</button>
                 </div>
+                <p class="text-xs text-gray-500 mt-3">«تصدير المخالفات»: ملف «العقوبات» — صف لكل يوم به حالة عليها خصم: الرقم القومي (أو رقم الجواز)، الاسم، التاريخ، المخالفة، والتكرار (رقم مرة المخالفة للدارس خلال الفترة).</p>
             </form>
         </div>
     </div>
@@ -6638,6 +6640,28 @@
                 document.body.appendChild(a); a.click(); window.URL.revokeObjectURL(url); hideExportModal();
             }
         };
+
+        async function exportViolations() {
+            const form = document.getElementById('exportForm');
+            if (!form.reportValidity()) return;
+            const data = Object.fromEntries(new FormData(form));
+            const res = await fetch('/api/export/violations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                alert(err.error || 'تعذر تصدير المخالفات');
+                return;
+            }
+            const count = res.headers.get('X-Violations-Count');
+            const missing = Number(res.headers.get('X-Missing-Id-Count') || 0);
+            const url = window.URL.createObjectURL(await res.blob());
+            const a = document.createElement('a'); a.href = url; a.download = `violations_${data.start_date}_${data.end_date}.xlsx`;
+            document.body.appendChild(a); a.click(); a.remove(); window.URL.revokeObjectURL(url);
+            hideExportModal();
+            if (missing) {
+                alert(`تم تصدير ${count} مخالفة.
+${missing} مخالفة لدارسين بدون رقم قومي أو رقم جواز — خانة الرقم فيها فارغة ومظللة بالأصفر.`);
+            }
+        }
 
         async function updateManualDeduction(studentId, value) {
             const val = parseFloat(value) || 0;
